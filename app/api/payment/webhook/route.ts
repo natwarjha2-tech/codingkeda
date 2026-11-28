@@ -2,7 +2,9 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { syncStudentOnEnroll } from "@/app/lib/sync-student";
-import { notifyCourseEnrolled, notifyPaymentFailed } from "@/app/lib/notification";
+import { notifyCourseEnrolled, notifyCustom, notifyPaymentFailed } from "@/app/lib/notification";
+import { isSparkPlan } from "@/app/lib/sparks";
+import { creditSparkPurchase } from "@/app/services/sparks.service";
 import { rewardReferrerOnFirstPurchase } from "@/app/lib/referral";
 import { logger } from "@/app/lib/logger";
 import { grantPlanAccess, zenAlphaCourses } from "@/app/services/plan-access.service";
@@ -49,6 +51,23 @@ export async function POST(req: NextRequest) {
       include: { course: true, user: true },
     });
     if (!payment) return apiError(404, "Payment record not found.");
+
+    if ((event === "payment.authorized" || event === "payment.captured") && isSparkPlan(payment.plan)) {
+      // Codo Sparks pack: add sparks only (no course, no enrollment, no referral
+      // reward). creditSparkPurchase is safe if both Razorpay events arrive.
+      await prisma.payment.update({ where: { id: payment.id }, data: { status: "success", razorpayPaymentId } });
+      const added = await creditSparkPurchase({ id: payment.id, userId: payment.userId, plan: payment.plan });
+      if (added > 0) {
+        logger.success("payment-webhook", "sparks_credited", { userId: payment.userId, sparks: added, paymentId: razorpayPaymentId });
+        notifyCustom({
+          userId: payment.userId,
+          title: `⚡ ${added} Codo Sparks added!`,
+          body: "Thank you! Your Codo Sparks are ready. Ask Codo anything about coding.",
+          idempotencyKey: `sparks_purchase:${payment.id}`,
+        }).catch(() => {});
+      }
+      return apiSuccess({ message: "Payment verified and sparks added." });
+    }
 
     if (event === "payment.authorized" || event === "payment.captured") {
       // Razorpay sends authorized and captured for one payment; grant only once.
@@ -104,7 +123,7 @@ export async function POST(req: NextRequest) {
       notifyPaymentFailed({
         userId: payment.userId,
         courseId: payment.courseId ?? "",
-        courseName: payment.course?.title ?? "ZenAlpha",
+        courseName: payment.course?.title ?? (isSparkPlan(payment.plan) ? "Codo Sparks" : "ZenAlpha"),
         orderId: razorpayOrderId,
       }).catch(() => {});
 

@@ -137,5 +137,6 @@ Respond ONLY with valid JSON (no markdown):
   return callGeminiJSON<MultiLangSolution>(prompt, {
     temperature: 0.3,
     maxOutputTokens: 8192,
+    thinkingLevel: "medium", // one-time admin generation: quality over speed
   });
 }

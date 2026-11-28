@@ -122,6 +122,7 @@ Rules:
     const aiResponse = await callGeminiJSON<GenerateQuizResponse>(prompt, {
       temperature: 0.7,
       maxOutputTokens: 4096,
+      thinkingLevel: "medium", // one-time admin generation: quality over speed
     });
 
     if (!aiResponse || !aiResponse.quizzes || !Array.isArray(aiResponse.quizzes) || aiResponse.quizzes.length === 0) {

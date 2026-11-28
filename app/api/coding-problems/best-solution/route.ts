@@ -235,7 +235,8 @@ IMPORTANT RULES:
 Respond ONLY with valid JSON (no markdown):
 {"c":{"code":"complete C code","timeComplexity":"O(...)","spaceComplexity":"O(...)","explanation":"1-2 sentence simple explanation"},"java":{"code":"complete Java code","timeComplexity":"O(...)","spaceComplexity":"O(...)","explanation":"1-2 sentence simple explanation"},"python":{"code":"complete Python code","timeComplexity":"O(...)","spaceComplexity":"O(...)","explanation":"1-2 sentence simple explanation"},"javascript":{"code":"complete JS code","timeComplexity":"O(...)","spaceComplexity":"O(...)","explanation":"1-2 sentence simple explanation"}}`;
 
-  const parsed = await callGeminiJSON<any>(prompt, { temperature: 0.3, maxOutputTokens: 8192 });
+  // Generated once per problem and stored, so allow deeper thinking for correct code.
+  const parsed = await callGeminiJSON<any>(prompt, { temperature: 0.3, maxOutputTokens: 8192, thinkingLevel: "medium" });
   if (!parsed) return null;
 
   // Multi-language format

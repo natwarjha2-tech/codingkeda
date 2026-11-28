@@ -18,6 +18,9 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
   const [reward, setReward] = useState("");
   const started = useRef(Date.now());
   const [full, setFull] = useState(false);
+  const [showScore, setShowScore] = useState(false);
+  const scoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (scoreTimer.current) clearTimeout(scoreTimer.current); }, []);
   useEffect(() => {
     if (!full) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
@@ -26,7 +29,7 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
   }, [full]);
 
   useEffect(() => {
-    setQuizzes(null); setIdx(0); setSel(null); setResults({}); setMsg(""); setReward("");
+    setQuizzes(null); setIdx(0); setSel(null); setResults({}); setMsg(""); setReward(""); setShowScore(false);
     apiCached(`/api/quiz?lessonId=${encodeURIComponent(lessonId)}`, (d) => { setQuizzes(d.quizzes || []); setAttempted(!!d.attempted); started.current = Date.now(); }, { skipIfFresh: true })
       .catch(() => setQuizzes([]));
   }, [lessonId]);
@@ -37,7 +40,10 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
   const q = quizzes[idx];
   const r = results[q.id];
   const answered = Object.keys(results).length;
-  const finished = answered === quizzes.length;
+  const isLast = idx === quizzes.length - 1;
+  // The score card only appears when the student asks for it (or 2 s after a
+  // correct last answer) — so a wrong LAST answer still shows Codo's help first.
+  const finished = answered === quizzes.length && showScore;
   const score = Object.values(results).filter((x) => x.correct).length;
 
   const check = async () => {
@@ -49,6 +55,9 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
         json: { quizId: q.id, selected: sel, courseId, lessonId, timeTaken: Math.round((Date.now() - started.current) / 1000) },
       });
       setResults((s) => ({ ...s, [q.id]: { correct: !!d.correct, correctAnswer: d.correctAnswer, explanation: d.explanation, selected: sel } }));
+      // Last question answered correctly: show the score after a short moment.
+      // Wrong: stay on the question so Codo's help is visible ("See my score" button).
+      if (isLast && d.correct) scoreTimer.current = setTimeout(() => setShowScore(true), 2000);
       if (d.coinsAwarded > 0) {
         setReward(`🪙 +${d.coinsAwarded} coins${d.rank ? ` · Rank #${d.rank}` : ""}${d.badge ? ` · ${d.badge}` : ""}`);
         onCoins();
@@ -59,7 +68,7 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
   };
 
   const next = () => { setIdx((i) => i + 1); setSel(null); setMsg(""); };
-  const retry = () => { setResults({}); setIdx(0); setSel(null); setReward(""); setAttempted(true); started.current = Date.now(); };
+  const retry = () => { setResults({}); setIdx(0); setSel(null); setReward(""); setShowScore(false); setAttempted(true); started.current = Date.now(); };
 
   const letters = ["A", "B", "C", "D", "E", "F"];
 
@@ -118,8 +127,13 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
               {r.explanation && <div className="mt-2 rounded-xl bg-white/5 p-3 text-sm text-white/80">💡 {r.explanation}</div>}
               {!r.correct && <CodoHelp kind="quiz" itemId={q.id} />}
               {reward && <div className="mt-2 font-bold text-amber-300">{reward}</div>}
-              {idx < quizzes.length - 1 && (
+              {!isLast ? (
                 <button onClick={next} className="mt-3 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-extrabold hover:bg-emerald-400">Next Question →</button>
+              ) : (
+                <button onClick={() => { if (scoreTimer.current) clearTimeout(scoreTimer.current); setShowScore(true); }}
+                  className="mt-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-2.5 text-sm font-extrabold text-[#431407] hover:brightness-105">
+                  See my score 🏁
+                </button>
               )}
             </div>
           ) : (

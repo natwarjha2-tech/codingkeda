@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
+import { packForPlan } from "@/app/lib/sparks";
 
 /**
  * GET /api/student/orders
@@ -51,7 +52,7 @@ export async function GET(req: NextRequest) {
     const formattedOrders = orders.map((order) => ({
       id: order.id,
       courseId: order.courseId,
-      courseTitle: order.course?.title ?? "ZenAlpha – 4 subjects",
+      courseTitle: order.course?.title ?? (packForPlan(order.plan) ? `Codo Sparks · ${packForPlan(order.plan)!.sparks} ⚡` : "ZenAlpha – 4 subjects"),
       courseIcon: order.course?.icon ?? null,
       courseColor: order.course?.color ?? null,
       instructor: order.course?.instructor ?? null,

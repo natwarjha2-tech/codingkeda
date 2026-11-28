@@ -1,10 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Send } from "lucide-react";
 import { api } from "../api";
 
-type Msg = { role: "user" | "codo"; text: string };
+type Msg = { role: "user" | "codo"; text: string; out?: boolean };
+type Sparks = { balance: number; freeLeftToday: number; dailyFree: number; canAsk: boolean; guest: boolean };
 
 const QUICK = [
   "What is a for loop?",
@@ -20,7 +22,10 @@ export default function CodoPage() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sparks, setSparks] = useState<Sparks | null>(null);
   const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { api("/api/sparks").then((d) => setSparks(d)).catch(() => {}); }, []);
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs.length]);
 
@@ -32,7 +37,8 @@ export default function CodoPage() {
     setBusy(true);
     try {
       const d = await api("/api/ai-mentor", { method: "POST", json: { question, mode: "general" } });
-      setMsgs((m) => [...m, { role: "codo", text: d.answer || "Hmm, I couldn&apos;t find an answer right now. Try asking differently!" }]);
+      if (d.sparks) setSparks(d.sparks);
+      setMsgs((m) => [...m, { role: "codo", text: d.answer || "Hmm, I couldn't find an answer right now. Try asking differently!", out: !!d.sparksExhausted }]);
     } catch (e) {
       setMsgs((m) => [...m, { role: "codo", text: e instanceof Error ? e.message : "Something went wrong. Please try again!" }]);
     } finally { setBusy(false); }
@@ -51,8 +57,17 @@ export default function CodoPage() {
           <h1 className="text-lg font-extrabold">Codo <span className="text-violet-300">🤖</span></h1>
           <p className="text-xs text-slate-400">Your friendly AI coding buddy · answers instantly from your course material</p>
         </div>
-        <div className="ml-auto flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> Online
+        <div className="ml-auto flex items-center gap-2">
+          {sparks && (
+            <Link href="/my/sparks" title="Codo Sparks: free questions today and your sparks"
+              className="flex items-center gap-2 rounded-full border border-amber-400/30 bg-gradient-to-r from-amber-400/15 to-orange-500/10 px-3 py-1 text-xs font-extrabold text-amber-200 transition hover:from-amber-400/25">
+              {!sparks.guest && <span>🎁 {sparks.freeLeftToday} free</span>}
+              <span>⚡ {sparks.balance}</span>
+            </Link>
+          )}
+          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300 sm:flex">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> Online
+          </div>
         </div>
       </div>
 
@@ -88,6 +103,12 @@ export default function CodoPage() {
                 <div className={`max-w-[80%] rounded-2xl px-5 py-3.5 text-sm leading-relaxed ${m.role === "user" ? "ml-auto rounded-tr-sm bg-gradient-to-br from-violet-600 to-violet-500 shadow-[0_3px_12px_rgba(139,92,246,0.35)]" : "rounded-tl-sm border border-white/10 bg-[#1a1a2e] text-slate-200"}`}>
                   <div className={`mb-0.5 text-[10px] font-bold ${m.role === "user" ? "text-violet-200/70" : "text-sky-400"}`}>{m.role === "user" ? "You" : "🤖 Codo"}</div>
                   <div className="whitespace-pre-wrap">{m.text}</div>
+                  {m.out && (
+                    <Link href={sparks?.guest ? "/signup" : "/my/sparks"}
+                      className="mt-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 text-xs font-extrabold text-[#431407]">
+                      ⚡ {sparks?.guest ? "Sign up free" : "Get more Codo Sparks"}
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}

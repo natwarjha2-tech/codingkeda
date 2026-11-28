@@ -796,6 +796,36 @@ model DailyActivity {
   @@index([userId])
 }
 
+// ── Codo Sparks ⚡ (credits for asking Codo, the AI mentor) ─────────────────
+// Separate from CK coins (rewards / CK Mall): sparks can only be used to ask
+// Codo and can't be turned into discounts. Standalone tables (no foreign keys)
+// → the migration only CREATEs these two new tables; nothing existing changes.
+
+// One row per student: bought/bonus sparks + today's free questions.
+model CodoSparkWallet {
+  userId    String   @id
+  balance   Int      @default(0) // bonus + purchased sparks left
+  freeDay   String   @default("") // IST day ("YYYY-MM-DD") the free counter belongs to
+  freeUsed  Int      @default(0) // free questions used on freeDay
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+// History: sign-up bonus, purchases, questions asked, refunds.
+model CodoSparkTransaction {
+  id           String   @id @default(uuid())
+  userId       String
+  type         String // "BONUS" | "PURCHASE" | "SPENT" | "REFUND"
+  sparks       Int // + added, - used
+  balanceAfter Int
+  reason       String   @default("")
+  /// Payment.id for a purchase — unique, so a payment can never credit twice.
+  paymentId    String?  @unique
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
 // ── Final course test + certificate ─────────────────────────────────────────
 // Standalone tables (no FKs) → the migration only CREATEs new tables; no
 // existing table is touched.

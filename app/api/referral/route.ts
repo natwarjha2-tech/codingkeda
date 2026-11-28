@@ -26,7 +26,8 @@ export async function GET(req: NextRequest) {
     const [referralsMade, myReferral, purchaseCount] = await Promise.all([
       prisma.referral.findMany({ where: { referrerId: userId }, select: { referrerReward: true } }),
       prisma.referral.findUnique({ where: { referreduserId: userId }, select: { id: true } }),
-      prisma.payment.count({ where: { userId, status: "success" } }),
+      // Codo Sparks packs don't count as a first purchase (same rule as applyReferralCode).
+      prisma.payment.count({ where: { userId, status: "success", OR: [{ plan: null }, { NOT: { plan: { startsWith: "sparks_" } } }] } }),
     ]);
 
     const referredCount = referralsMade.length;

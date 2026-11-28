@@ -62,6 +62,8 @@ export async function deleteGuest(userId: string): Promise<boolean> {
     prisma.liveChatReaction.deleteMany({ where: { userId: id } }),
     prisma.liveChatMessage.deleteMany({ where: { senderId: id } }),
     prisma.liveParticipant.deleteMany({ where: { userId: id } }),
+    prisma.codoSparkTransaction.deleteMany({ where: { userId: id } }),
+    prisma.codoSparkWallet.deleteMany({ where: { userId: id } }),
     // Same guard again inside the statement: only a guest row can match.
     prisma.user.deleteMany({ where: { id, role: GUEST_ROLE, email: { endsWith: GUEST_EMAIL_DOMAIN } } }),
   ]);

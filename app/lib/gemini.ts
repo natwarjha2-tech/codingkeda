@@ -16,27 +16,44 @@
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 
 const MODEL_CHAIN = [
-  // Current GA Flash models (verified callable on this account). The old
-  // gemini-2.5/2.0-flash models were retired (404 "no longer available"), and
-  // gemini-3.1-flash also 404s here — both removed. gemini-3.8-flash is the GA
-  // workhorse; gemini-flash-latest is an alias that always points at the newest
-  // Flash (currently resolves to 3.8) as a safety fallback.
-  "gemini-3.8-flash",
+  // Best first, then DIFFERENT models as fallbacks (all listed as available for
+  // this key via ListModels). gemini-flash-latest is only an alias of the newest
+  // Flash, so it is last: it would be overloaded at the same time as 3.8.
+  "gemini-3.8-flash",      // newest, best Flash
+  "gemini-3.6-flash",      // previous Flash — used when 3.8 is busy
+  "gemini-3.5-flash-lite", // fastest, cheapest — last real fallback
   "gemini-flash-latest",
 ];
+
+export type ThinkingLevel = "low" | "medium" | "high";
 
 export interface GeminiConfig {
   temperature?: number;
   maxOutputTokens?: number;
   maxRetries?: number;
   responseMimeType?: string;
+  /**
+   * How long the model "thinks" before answering. Gemini 3.x Flash defaults to
+   * "medium", which is slower AND billed (thinking tokens count as output).
+   * "low" = quick answers for students; use "medium" for one-time admin
+   * generation (solutions, quizzes) where quality matters more than speed.
+   */
+  thinkingLevel?: ThinkingLevel;
 }
 
 const DEFAULT_CONFIG: GeminiConfig = {
   temperature: 0.4,
   maxOutputTokens: 4096,
-  maxRetries: 3,
+  maxRetries: 2,
+  thinkingLevel: "low",
 };
+
+function buildGenerationConfig(opts: GeminiConfig, withThinking: boolean): Record<string, unknown> {
+  const g: Record<string, unknown> = { temperature: opts.temperature, maxOutputTokens: opts.maxOutputTokens };
+  if (opts.responseMimeType) g.responseMimeType = opts.responseMimeType;
+  if (withThinking && opts.thinkingLevel) g.thinkingConfig = { thinkingLevel: opts.thinkingLevel };
+  return g;
+}
 
 /**
  * Call Gemini and return raw text response.
@@ -54,43 +71,41 @@ export async function callGemini(
 
   for (const model of MODEL_CHAIN) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+    let withThinking = true;
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        const generationConfig: Record<string, unknown> = {
-          temperature: opts.temperature,
-          maxOutputTokens: opts.maxOutputTokens,
-        };
-        if (opts.responseMimeType) {
-          generationConfig.responseMimeType = opts.responseMimeType;
-        }
-
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig,
+            generationConfig: buildGenerationConfig(opts, withThinking),
           }),
         });
 
         if (res.ok) {
           const data = await res.json();
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const text = joinParts(data);
           if (text) return text;
-        } else if (res.status === 429) {
-          // Rate limited — wait and retry
-          await sleep(attempt * 2000);
-          continue;
-        } else if (res.status === 503 || res.status === 500) {
-          // Model unavailable — try next model
-          break;
-        } else {
-          break;
+          break; // empty answer (e.g. safety block) — try the next model
         }
+        // A model that doesn't accept the thinking setting: ask once more without it.
+        if (res.status === 400 && withThinking && opts.thinkingLevel) {
+          withThinking = false;
+          attempt--;
+          continue;
+        }
+        // Busy / rate limited: one short retry, then move on to the next model
+        // straight away (a student shouldn't wait 10+ seconds on one model).
+        if (res.status === 429 && attempt < maxRetries) {
+          await sleep(800);
+          continue;
+        }
+        break; // 429 again, 5xx, 402 (no credit), 404 (model gone) → next model
       } catch {
         if (attempt < maxRetries) {
-          await sleep(attempt * 1500);
+          await sleep(600);
           continue;
         }
         break;
@@ -99,6 +114,14 @@ export async function callGemini(
   }
 
   return "";
+}
+
+/** The answer text. Skips "thought" parts, joins the rest. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function joinParts(data: any): string {
+  const parts = data?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts.filter((p) => !p?.thought && typeof p?.text === "string").map((p) => p.text).join("");
 }
 
 /**
@@ -124,22 +147,17 @@ export async function* callGeminiStream(
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${GEMINI_API_KEY}`;
 
     try {
-      const generationConfig: Record<string, unknown> = {
-        temperature: opts.temperature,
-        maxOutputTokens: opts.maxOutputTokens,
-      };
-      if (opts.responseMimeType) {
-        generationConfig.responseMimeType = opts.responseMimeType;
-      }
-
-      const res = await fetch(url, {
+      const send = (withThinking: boolean) => fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig,
+          generationConfig: buildGenerationConfig(opts, withThinking),
         }),
       });
+      let res = await send(true);
+      // A model that doesn't accept the thinking setting: ask once more without it.
+      if (res.status === 400 && opts.thinkingLevel) res = await send(false);
 
       // Model unavailable / rate limited — try the next model in the chain.
       if (!res.ok || !res.body) {
@@ -167,8 +185,7 @@ export async function* callGeminiStream(
           if (!payload || payload === "[DONE]") continue;
           try {
             const json = JSON.parse(payload);
-            const piece: string =
-              json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            const piece: string = joinParts(json);
             if (piece) {
               emittedAny = true;
               yield piece;

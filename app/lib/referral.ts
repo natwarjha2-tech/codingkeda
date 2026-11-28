@@ -69,7 +69,10 @@ export async function applyReferralCode(userId: string, rawCode: string): Promis
   if (already) return { ok: false, status: 409, message: "You have already used a referral code." };
 
   // Not eligible if they've already purchased.
-  const purchaseCount = await prisma.payment.count({ where: { userId, status: "success" } });
+  // Codo Sparks packs don't count as a "first purchase" (only courses/plans do).
+  const purchaseCount = await prisma.payment.count({
+    where: { userId, status: "success", OR: [{ plan: null }, { NOT: { plan: { startsWith: "sparks_" } } }] },
+  });
   if (purchaseCount > 0) {
     return { ok: false, status: 409, message: "Referral codes can only be applied before your first purchase." };
   }

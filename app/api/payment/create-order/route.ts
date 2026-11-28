@@ -6,6 +6,8 @@ import { logger } from "@/app/lib/logger";
 import { isActiveEnrollment } from "@/app/lib/access";
 import { priceFor, ACCESS_DAYS, ZENALPHA_NAME, COUPON_MAX_PERCENT, type PlanId } from "@/app/lib/pricing";
 import { zenAlphaCourses } from "@/app/services/plan-access.service";
+import { SPARKS_NAME, SPARK_PACKS, sparkPlanId } from "@/app/lib/sparks";
+import { isGuestRole } from "@/app/lib/guest";
 import Razorpay from "razorpay";
 
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
@@ -40,6 +42,39 @@ export async function POST(req: NextRequest) {
     if (error) return error;
 
     const body = await req.json().catch(() => ({}));
+
+    // ── Codo Sparks pack (website only). Price comes from SPARK_PACKS on the
+    //    server; no coupon, no course, no enrollment. Guests can't buy. ──
+    if (body?.plan === "sparks") {
+      if (isGuestRole(user!.role)) return apiError(403, "Sign up for free to get Codo Sparks.");
+      const pack = SPARK_PACKS.find((p) => p.id === String(body?.packId ?? ""));
+      if (!pack) return apiError(400, "Please choose a Codo Sparks pack.");
+      const plan = sparkPlanId(pack.id);
+      const amountInPaisa = pack.price * 100;
+      const title = `${SPARKS_NAME} · ${pack.sparks} ⚡`;
+      const razorpayOrder = await getRazorpay().orders.create({
+        amount: amountInPaisa,
+        currency: "INR",
+        receipt: `sparks_${user!.userId.slice(0, 8)}_${Date.now()}`,
+        notes: { userId: user!.userId, plan, courseName: title, sparks: String(pack.sparks) },
+      });
+      const payment = await prisma.payment.create({
+        data: { userId: user!.userId, courseId: null, plan, razorpayOrderId: razorpayOrder.id, amount: amountInPaisa, status: "pending" },
+      });
+      return apiSuccess({
+        orderId: razorpayOrder.id,
+        plan,
+        title,
+        sparks: pack.sparks,
+        amount: pack.price,
+        currency: "INR",
+        keyId: RAZORPAY_KEY_ID,
+        paymentId: payment.id,
+        userName: user!.email || "User",
+        userEmail: user!.email || "",
+      });
+    }
+
     const discountId: string | undefined = body?.discountId ? String(body.discountId) : undefined;
     let plan: PlanId = body?.plan === "zenalpha" ? "zenalpha" : "course";
     let courseId: string | null = typeof body?.courseId === "string" && body.courseId.trim() ? body.courseId.trim() : null;

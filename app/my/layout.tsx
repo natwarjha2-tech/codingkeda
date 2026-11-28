@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Bookmark, BookOpen, Code2, Download, Globe, Gift, GraduationCap, Home, Info, Receipt, Star, Store, LogOut, Menu, RefreshCw, Trophy, User, Video, X } from "lucide-react";
+import { BarChart3, Bookmark, BookOpen, Code2, Download, Globe, Gift, GraduationCap, Home, Info, Receipt, Star, Store, LogOut, Menu, RefreshCw, Trophy, User, Video, X, Zap } from "lucide-react";
 import { CoinsModal, LeaderboardModal, NotificationBell } from "@/components/my/Panels";
 import { clearLocalSession, getToken, isGuestSession, logoutUser } from "@/services/auth";
 import { apiCached, cacheClearUser, cacheDetectUserChange, cachePrefetchAll, cacheSet, tokenTag } from "./api";
@@ -251,6 +251,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
                 head={<><b className="text-sm">🎁 Rewards</b><span className="text-[11px] text-slate-400">Earn and spend your coins</span></>}>
                 <MenuItem href="/my/mall" icon={<Store size={16} />} tint="#fbbf24" label="CK Mall" sub="Spend coins on cool stuff" />
                 <MenuItem href="/my/referral" icon={<Gift size={16} />} tint="#f472b6" label="Refer & Earn" sub="Invite friends, win coins" />
+                <MenuItem href="/my/sparks" icon={<Zap size={16} />} tint="#f59e0b" label="Codo Sparks" sub="Questions for Codo, your AI buddy" />
               </Drop>}
               {guest && (
                 <Link href="/signup" className="hidden h-9 items-center rounded-full bg-gradient-to-r from-amber-400 to-pink-500 px-3.5 text-[13px] font-extrabold text-[#1a1a2e] transition hover:-translate-y-px sm:flex">

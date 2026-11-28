@@ -5,6 +5,7 @@ import { apiSuccess, apiError } from "@/app/lib/response";
 import { callGemini, callGeminiStream, isGeminiConfigured } from "@/app/lib/gemini";
 import { searchChunks, resolveSources } from "@/app/lib/rag";
 import { synthesizeSpeech } from "@/app/api/tts/route";
+import { hasOptionA, isCurrentVoice } from "@/app/lib/speech-text";
 import { logger } from "@/app/lib/logger";
 
 type HelpSource = { name: string; fileUrl: string | null; snippet: string };
@@ -177,6 +178,18 @@ export async function POST(req: NextRequest) {
         where: { kind_itemId_stage: { kind, itemId, stage } },
       });
       if (hit && hit.helpText) {
+        // Audio saved before the "option A" voice fix said "option uh". Re-make
+        // just that audio once (text unchanged) and save it over the old audio,
+        // so this and every later student hears it right.
+        if (hit.audioBase64 && !isCurrentVoice(hit.voice) && hasOptionA(hit.helpText)) {
+          const tts = await synthesizeSpeech(hit.helpText).catch(() => null);
+          if (tts) {
+            await prisma.lessonHelpCache
+              .update({ where: { id: hit.id }, data: { audioBase64: tts.audio, voice: tts.voice } })
+              .catch(() => {});
+            return serveCached({ ...hit, audioBase64: tts.audio, voice: tts.voice }, stage, wantStream);
+          }
+        }
         return serveCached(hit, stage, wantStream);
       }
     } catch (e) {

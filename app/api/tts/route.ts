@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { logger } from "@/app/lib/logger";
+import { speakOptionLetters, tagVoice } from "@/app/lib/speech-text";
 
 /**
  * POST /api/tts
@@ -72,7 +73,8 @@ function escapeXml(s: string): string {
  * heard — the fix for "next user hears the emoji name".
  */
 function cleanForSpeech(text: string): string {
-  return String(text || "")
+  // "option A" → "option ए" so A is said as a letter (not the word "a").
+  return speakOptionLetters(String(text || ""))
     .replace(/```[\s\S]*?```/g, " . Here is a code example on screen. ") // code blocks
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
@@ -185,7 +187,7 @@ export async function synthesizeSpeech(
     const elInput = clean.length > 4500 ? clean.slice(0, 4500) : clean;
     const elCacheKey = `el:${ELEVENLABS_VOICE_ID}:${elInput}`;
     const elCached = CACHE.get(elCacheKey);
-    if (elCached) return { audio: elCached, voice: "elevenlabs:codo" };
+    if (elCached) return { audio: elCached, voice: tagVoice("elevenlabs:codo") };
     const elAudio = await synthesizeElevenLabs(elInput);
     if (elAudio) {
       if (CACHE.size >= CACHE_MAX) {
@@ -193,7 +195,7 @@ export async function synthesizeSpeech(
         if (firstKey) CACHE.delete(firstKey);
       }
       CACHE.set(elCacheKey, elAudio);
-      return { audio: elAudio, voice: "elevenlabs:codo" };
+      return { audio: elAudio, voice: tagVoice("elevenlabs:codo") };
     }
     // ElevenLabs failed — fall through to Google (if configured).
     if (!GOOGLE_TTS_API_KEY) return null;
@@ -205,7 +207,7 @@ export async function synthesizeSpeech(
 
   const cacheKey = `${voice.name}:${input}`;
   const cached = CACHE.get(cacheKey);
-  if (cached) return { audio: cached, voice: voice.name };
+  if (cached) return { audio: cached, voice: tagVoice(voice.name) };
 
   // Lively <prosody> so Codo sounds energetic for kids (brighter + a touch
   // faster). XML-escape the text so stray &, <, > don't break the markup.
@@ -251,7 +253,7 @@ export async function synthesizeSpeech(
   }
   CACHE.set(cacheKey, audioContent);
 
-  return { audio: audioContent, voice: voice.name };
+  return { audio: audioContent, voice: tagVoice(voice.name) };
 }
 
 export async function POST(req: NextRequest) {

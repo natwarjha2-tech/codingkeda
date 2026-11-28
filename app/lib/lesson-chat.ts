@@ -354,15 +354,16 @@ A student asked a doubt about this lesson. Answer using ONLY the study material 
 Rules:
 1. Use ONLY facts from the study material. Do NOT add outside knowledge.
 2. Explain simply and warmly, like talking to a curious child. Short sentences.
-3. Reply in the SAME language the student used.
-4. If the material does not actually contain the answer, reply EXACTLY: "NOT_IN_MATERIAL"
+3. Keep it SHORT: at most 80 words (3-5 sentences). No introduction, no summary. Code only if needed, at most about 15 lines.
+4. Reply in the SAME language the student used.
+5. If the material does not actually contain the answer, reply EXACTLY: "NOT_IN_MATERIAL"
 
 STUDY MATERIAL:
 ${material}
 
 Student's question: ${question}`;
 
-  const answer = await callGemini(prompt, { temperature: 0.4, maxOutputTokens: 1024 });
+  const answer = await callGemini(prompt, { temperature: 0.4, maxOutputTokens: 900 });
 
   if (!answer || answer.includes("NOT_IN_MATERIAL")) {
     // Material didn't actually contain the answer → escalate (visibly) to teacher.

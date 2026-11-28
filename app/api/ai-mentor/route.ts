@@ -6,6 +6,19 @@ import { callGemini, isGeminiConfigured } from "@/app/lib/gemini";
 import { getSignedFileUrlFromUrl, getS3KeyFromUrl } from "@/app/lib/s3";
 import { searchChunks, resolveSources } from "@/app/lib/rag";
 import { logger } from "@/app/lib/logger";
+import { refundQuestion, spendForQuestion, type SparkStatus } from "@/app/services/sparks.service";
+import { GUEST_SPARKS, SPARK_DAILY_FREE, SPARK_SIGNUP_BONUS } from "@/app/lib/sparks";
+
+/**
+ * Codo answers must be short: kids read them faster, and every output token is
+ * billed. The cap leaves room for Hinglish (Devanagari uses more tokens per word)
+ * and a short code block, so answers aren't cut off mid-sentence.
+ */
+const CRISP_RULE =
+  "Keep it SHORT and CLEAR: at most 80 words of explanation (3-5 short sentences or up to 4 bullet points). " +
+  "No long introductions, no repeating the question, no summary at the end. " +
+  "Code only when it helps, at most about 15 lines. If the topic is big, explain the core idea and offer to explain more.";
+const ANSWER_TOKENS = 900;
 
 /**
  * POST /api/ai-mentor
@@ -13,9 +26,18 @@ import { logger } from "@/app/lib/logger";
  * Body: { question, lessonId (optional), mode: "lesson" | "general" }
  */
 export async function POST(req: NextRequest) {
+  // What this question used (so it can be given back if Codo can't answer).
+  let sparkCharge: { usedFree: boolean } | null = null;
+  let sparkStatus: SparkStatus | null = null;
+  const { error, user } = requireAuth(req);
+  if (error) return error;
+  const giveBack = async () => {
+    if (!sparkCharge) return;
+    const s = await refundQuestion(user!.userId, user!.role, sparkCharge.usedFree);
+    sparkCharge = null;
+    if (s) sparkStatus = s;
+  };
   try {
-    const { error, user } = requireAuth(req);
-    if (error) return error;
 
     if (!isGeminiConfigured()) {
       return apiError(503, "AI service not configured.");
@@ -25,6 +47,29 @@ export async function POST(req: NextRequest) {
 
     if (!question?.trim()) {
       return apiError(400, "Question is required.");
+    }
+
+    // ── Codo Sparks ⚡: a free question of today, else 1 spark (admins: unlimited) ──
+    const isAdmin = user!.role === "admin" || user!.role === "super-admin";
+    if (!isAdmin) {
+      let spent: Awaited<ReturnType<typeof spendForQuestion>> | null = null;
+      try {
+        spent = await spendForQuestion(user!.userId, user!.role);
+      } catch (err) {
+        // Wallet tables not there yet / DB hiccup: never block the student.
+        logger.error("ai-mentor", "sparks_unavailable", { userId: user!.userId, error: (err as Error)?.message });
+      }
+      if (spent && !spent.ok) {
+        // 200 (not an error) so every app — website, desktop, mobile — shows this
+        // as Codo's own message without an app update.
+        return apiSuccess({
+          answer: outOfSparksMessage(spent.status.guest),
+          sparksExhausted: true,
+          sparks: spent.status,
+        });
+      }
+      sparkCharge = spent?.ok ? { usedFree: spent.usedFree } : null;
+      sparkStatus = spent?.status ?? null;
     }
 
     // ----------------------------------------------------------------------
@@ -62,9 +107,10 @@ Answer the student's question using ONLY the study material provided below.
 Rules:
 1. Use ONLY facts from the study material. Do NOT add outside knowledge.
 2. Explain simply and warmly, like talking to a curious child. Short sentences.
-3. If helpful, include a small, correct code example drawn from the material.
-4. Reply in the SAME language the student used (English stays English, Hinglish stays Hinglish).
-5. If the material does not actually contain the answer, reply EXACTLY:
+3. ${CRISP_RULE}
+4. If helpful, include ONE small, correct code example drawn from the material.
+5. Reply in the SAME language the student used (English stays English, Hinglish stays Hinglish).
+6. If the material does not actually contain the answer, reply EXACTLY:
 "NOT_IN_MATERIAL"
 
 STUDY MATERIAL:
@@ -74,7 +120,7 @@ Student's question: ${question.trim()}`;
 
         const ragAnswer = await callGemini(ragPrompt, {
           temperature: 0.4,
-          maxOutputTokens: 2048,
+          maxOutputTokens: ANSWER_TOKENS,
         });
 
         // Only use the material-grounded answer if the model actually found it
@@ -88,7 +134,7 @@ Student's question: ${question.trim()}`;
           // Attach document sources (name + open link + Ctrl-F snippet) so the
           // client can show "From your course material" like the quiz Help.
           const sources = await resolveSources(matches);
-          return apiSuccess({ answer: ragAnswer, source: "study_material", sources });
+          return apiSuccess({ answer: ragAnswer, source: "study_material", sources, ...(sparkStatus ? { sparks: sparkStatus } : {}) });
         }
       }
     } catch (ragErr) {
@@ -141,11 +187,9 @@ INSTRUCTIONS:
 1. LANGUAGE: Reply in the SAME language the student uses. English question = English answer. Hinglish = Hinglish. Never default to pure Hindi.
 2. STRICTLY answer ONLY questions related to this specific lesson's content, topic, or subject matter. Do NOT answer general knowledge, off-topic, or unrelated questions.
 3. If the student asks anything NOT related to this lesson, reply EXACTLY with: "Sorry: I give answer only related to this specific lesson. To know the answer of this question, go and ask with Dashboard AI Mentor."
-4. Give DIRECT, ACCURATE, and COMPLETE answers with working code examples when the question is related to the lesson.
-5. Include properly formatted code blocks with language specified.
-6. Keep answers clear, well-structured, and technically correct.
-7. Be concise but thorough — cover the topic completely.
-8. If asked for code related to the lesson topic, give COMPLETE working code, not partial snippets.
+4. Give a DIRECT and ACCURATE answer. ${CRISP_RULE}
+5. Put code in a code block with the language specified.
+6. If the student asks for code, give complete working code, but keep it as short as possible.
 
 Student's question: ${question.trim()}`;
 
@@ -187,27 +231,37 @@ If student asks about a BLOCKED topic, reply EXACTLY with:
 
 INSTRUCTIONS:
 1. LANGUAGE: Reply in the SAME language the student uses. English = English. Hinglish = Hinglish.
-2. Give DIRECT, ACCURATE, and COMPLETE answers with working code examples.
+2. Give a DIRECT and ACCURATE answer. ${CRISP_RULE}
 3. Help with programming, academics, career guidance, and knowledge building.
-4. Include properly formatted code blocks with language specified.
-5. Keep answers clear, well-structured, and technically correct.
-6. If asked for code, give COMPLETE working code, not partial snippets.
-7. Be encouraging, professional, and student-friendly.
+4. Put code in a code block with the language specified.
+5. If the student asks for code, give complete working code, but keep it as short as possible.
+6. Be encouraging and student-friendly.
 
 Student's question: ${question.trim()}`;
     }
 
     // Call Gemini API (uses centralized client with retry + model fallback)
-    const answer = await callGemini(systemPrompt, { temperature: 0.7, maxOutputTokens: 2048 });
+    const answer = await callGemini(systemPrompt, { temperature: 0.5, maxOutputTokens: ANSWER_TOKENS });
 
     if (!answer) {
       logger.warn("ai-mentor", "all_retries_failed", { userId: user!.userId, mode });
+      await giveBack(); // no answer → the question is not charged
       return apiError(429, "AI is currently busy. Please wait a few seconds and try again.");
     }
 
     logger.success("ai-mentor", "response_generated", { userId: user!.userId, mode, answerLength: answer.length });
-    return apiSuccess({ answer });
+    return apiSuccess({ answer, ...(sparkStatus ? { sparks: sparkStatus } : {}) });
   } catch {
+    await giveBack().catch(() => {});
     return apiError(500, "Internal server error.");
   }
+}
+
+function outOfSparksMessage(guest: boolean): string {
+  if (guest) {
+    return `⚡ You've used your ${GUEST_SPARKS} free guest questions.\n\nSign up for free on the CodingKida website to get ${SPARK_SIGNUP_BONUS} Codo Sparks plus ${SPARK_DAILY_FREE} free questions every day!`;
+  }
+  return `⚡ You've used today's ${SPARK_DAILY_FREE} free questions and all your Codo Sparks.\n\n` +
+    `Your free questions come back at midnight, so you can ask me again tomorrow. 🌙\n\n` +
+    `Want to keep going now? Get more Codo Sparks on the CodingKida website (My Classroom → Codo Sparks).`;
 }

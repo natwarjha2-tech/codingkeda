@@ -20,11 +20,14 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 }
 
 const mockOrdersCreate = jest.fn();
-jest.mock("razorpay", () => {
-  return jest.fn().mockImplementation(() => ({
-    orders: { create: (...args: unknown[]) => mockOrdersCreate(...args) },
-  }));
-});
+// A plain constructor (not jest.fn()): jest.config.js has resetMocks: true, which
+// wipes a jest.fn's implementation before every test, so `new Razorpay()` then
+// returned an object without `orders` and every order test crashed with a 500.
+jest.mock("razorpay", () =>
+  function MockRazorpay() {
+    return { orders: { create: (...args: unknown[]) => mockOrdersCreate(...args) } };
+  },
+);
 
 jest.mock("@/app/lib/prisma", () => ({
   prisma: {
