@@ -8,6 +8,7 @@ type LiveClass = {
   id: string; title: string; status: string; scheduledAt: string | null;
   durationMinutes: number | null; instructorName: string; courseTitle: string; agenda: string;
 };
+
 type Rec = { id: string; url?: string | null; duration?: number; hlsStatus?: string };
 type RecCourse = { courseTitle: string; classes: { classId: string; title: string; endedAt?: string; recordings: Rec[] }[] };
 
@@ -34,6 +35,17 @@ export default function LivePage() {
   const [recs, setRecs] = useState<RecCourse[] | null>(null);
   const [now, setNow] = useState(Date.now());
   const [playing, setPlaying] = useState<{ url: string; title: string } | null>(null);
+  const [subject, setSubject] = useState("All");
+
+  // Group classes by subject (course). Live first, then by start time.
+  const sorted = [...(classes ?? [])].sort((a, b) =>
+    (a.status === "live" ? 0 : 1) - (b.status === "live" ? 0 : 1)
+    || (new Date(a.scheduledAt ?? 8.64e15).getTime() - new Date(b.scheduledAt ?? 8.64e15).getTime()));
+  const byName = new Map<string, LiveClass[]>();
+  sorted.forEach((c) => { const k = c.courseTitle || "Other"; byName.set(k, [...(byName.get(k) ?? []), c]); });
+  const subjects = [...byName.entries()].map(([name, items]) => ({ name, n: items.length }));
+  const activeSubject = subject === "All" || byName.has(subject) ? subject : "All";
+  const groups = [...byName.entries()].filter(([name]) => activeSubject === "All" || name === activeSubject).map(([name, items]) => ({ name, items }));
 
   useEffect(() => {
     const load = () =>
@@ -106,8 +118,26 @@ export default function LivePage() {
             </div>
           )}
           {classes && classes.length > 0 && (
+            <>
+            {subjects.length > 1 && (
+              <div className="mb-5 flex flex-wrap gap-2">
+                {[{ name: "All", n: classes.length }, ...subjects].map((s) => (
+                  <button key={s.name} onClick={() => setSubject(s.name)}
+                    className={`rounded-full border px-4 py-1.5 text-sm font-bold transition ${activeSubject === s.name ? "border-violet-400 bg-violet-500/25 text-white" : "border-white/10 bg-white/[0.04] text-slate-400 hover:text-white"}`}>
+                    {s.name} <span className="ml-1 text-xs opacity-70">{s.n}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {groups.map((g) => (
+            <section key={g.name} className="mb-8">
+              <div className="mb-3 flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/20 text-base">📚</span>
+                <h2 className="text-lg font-extrabold">{g.name}</h2>
+                <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs font-semibold text-slate-400">{g.items.length} class{g.items.length === 1 ? "" : "es"}</span>
+              </div>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {classes.map((c) => {
+              {g.items.map((c) => {
                 const live = c.status === "live";
                 return (
                   <div key={c.id} className={`group relative overflow-hidden rounded-2xl border bg-[#161626]/90 p-5 shadow-[0_8px_28px_rgba(0,0,0,0.4)] transition hover:-translate-y-1 ${live ? "border-red-500/40 shadow-[0_8px_28px_rgba(239,68,68,0.15)]" : "border-violet-400/15"}`}>
@@ -152,6 +182,9 @@ export default function LivePage() {
                 );
               })}
             </div>
+            </section>
+            ))}
+            </>
           )}
         </>
       )}

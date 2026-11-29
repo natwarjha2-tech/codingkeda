@@ -41,7 +41,7 @@ export default function CompletedPage() {
       <PageHeader icon="✅" title="Learning Progress" sub="Your learning journey so far 🎉" back="/my/dashboard"
         right={<span className="rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-sm font-bold text-emerald-300">✅ {total} Lesson{total !== 1 ? "s" : ""} Completed</span>} />
       {!list ? <Loading /> : withProgress.length === 0 ? <EmptyState icon="🎬" title="No completed videos yet" text="Watch a lesson to the end to mark it complete." /> : (
-        <div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <div className="flex flex-col gap-5">
           {withProgress.map((c) => {
             const complete = c.progressPercent >= 100;
             const p = c.progressPercent;

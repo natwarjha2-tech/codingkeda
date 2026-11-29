@@ -116,6 +116,8 @@ export interface PublicCourse extends HomeCourse {
   }[];
   quizCount: number;
   exerciseCount: number;
+  /** Final course test, if the course has one (sizes only; no questions or answers). */
+  finalTest: { questions: number; passPercent: number; timeLimitMin: number } | null;
 }
 
 const detailCache = new Map<string, { at: number; course: PublicCourse | null }>();
@@ -147,6 +149,10 @@ export async function getPublicCourse(id: string): Promise<PublicCourse | null> 
     let course: PublicCourse | null = null;
     if (c) {
       const lessons = c.modules.flatMap((m) => m.lessons);
+      const ft = await prisma.finalTest
+        .findUnique({ where: { courseId: c.id }, select: { quizIds: true, passPercent: true, timeLimitMin: true } })
+        .catch(() => null);
+      const ftQuestions = ft && Array.isArray(ft.quizIds) ? ft.quizIds.length : 0;
       course = {
         id: c.id, title: c.title, subtitle: c.subtitle, category: c.category, color: c.color, icon: c.icon,
         rating: c.rating, totalHours: c.totalHours, hasCert: c.hasCert, inZenAlpha: c.inZenAlpha,
@@ -156,6 +162,7 @@ export async function getPublicCourse(id: string): Promise<PublicCourse | null> 
         totalDurationSeconds: lessons.reduce((s, l) => s + durToSeconds(l.duration), 0),
         quizCount: lessons.reduce((s, l) => s + l._count.quizzes, 0),
         exerciseCount: lessons.reduce((s, l) => s + l._count.exercises, 0),
+        finalTest: ft && ftQuestions > 0 ? { questions: ftQuestions, passPercent: ft.passPercent, timeLimitMin: ft.timeLimitMin } : null,
         modules: c.modules.map((m) => ({
           id: m.id, title: m.title,
           lessons: m.lessons.map((l) => ({ id: l.id, title: l.title, duration: l.duration, isFree: l.isFree })),

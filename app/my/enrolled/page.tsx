@@ -46,7 +46,7 @@ export default function EnrolledPage() {
             const left = Math.max(0, c.totalLessons - c.completedLessons);
             const isLast = last?.courseId === c.id;
             return (
-              <Link key={c.id} href={isLast && last?.lessonId ? `/my/lesson/${last.lessonId}?course=${c.id}` : `/my/courses/${c.id}`}
+              <Link key={c.id} href={`/my/courses/${c.id}`}
                 className="group relative flex gap-5 overflow-hidden rounded-[22px] border border-violet-400/15 bg-[#161626]/75 p-6 transition hover:-translate-y-0.5 hover:border-violet-400/40 hover:shadow-[0_12px_30px_rgba(139,92,246,0.12)]">
                 <span className="pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 select-none font-mono text-6xl font-black text-violet-400/[0.05]">{"{ }"}</span>
                 <span className="pointer-events-none absolute -left-4 -top-8 h-36 w-36 rounded-full bg-violet-500/10 blur-2xl" />

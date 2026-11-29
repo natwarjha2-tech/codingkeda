@@ -11,24 +11,6 @@ import { SITE_URL } from "@/app/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
-/** Stored lesson length ("1356", "22:36" or "1:02:03") → "22:36" / "1:02:03", like the apps. */
-function lessonTime(d: string | null | undefined): string {
-  const s = String(d ?? "").trim();
-  if (!s || s === "0" || s === "00:00") return "";
-  let secs = 0;
-  if (!s.includes(":")) secs = parseInt(s, 10) || 0;
-  else {
-    const p = s.split(":").map((x) => parseInt(x, 10) || 0);
-    secs = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + (p[1] || 0);
-  }
-  if (secs <= 0) return "";
-  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), x = secs % 60;
-  const two = (n: number) => String(n).padStart(2, "0");
-  return h ? `${h}:${two(m)}:${two(x)}` : `${two(m)}:${two(x)}`;
-}
-
-const fileIcon = (t: string) => (t === "ppt" ? "📊" : t === "doc" ? "📝" : t === "image" ? "🖼️" : "📄");
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await connection();
   const { id } = await params;
@@ -131,30 +113,36 @@ export default async function CoursePage({ params }: Props) {
                         <span className="text-sm font-black text-[#9CA3AF] w-6">{j + 1}</span>
                         <span className="flex-1 font-semibold text-[#374151]">{l.title}</span>
                         {l.isFree && <span className="rounded-full bg-[#DCFCE7] px-3 py-0.5 text-xs font-black text-[#15803D]">FREE</span>}
-                        {lessonTime(l.duration) && <span className="text-xs font-bold text-[#6B7280]">⏱ {lessonTime(l.duration)}</span>}
                         {!l.isFree && <span className="text-xs" title="For enrolled students">🔒</span>}
                       </li>
                     ))}
                   </ol>
-                  {m.materials.length > 0 && (
-                    <div className="mt-4 border-t border-[#F1EFF8] pt-4">
-                      <div className="mb-2 text-xs font-black uppercase tracking-wide text-[#6B7280]">📎 Course material</div>
-                      <ul className="space-y-2">
-                        {m.materials.map((x) => (
-                          <li key={x.id} className="flex items-center gap-3 rounded-2xl bg-[#FAFAFF] px-4 py-3">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-base shadow-sm">{fileIcon(x.fileType)}</span>
-                            <span className="flex-1 font-semibold text-[#374151]">{x.title}</span>
-                            <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#6B7280]">{x.fileType || "file"}</span>
-                            <span className="flex items-center gap-1 text-xs font-bold text-[#9CA3AF]" title="Unlocks in My Classroom after you enroll">🔒 Enrolled</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
                 </details>
               ))}
               {c.modules.length === 0 && <p className="text-[#6B7280]">Lessons are being added. Check back soon!</p>}
+
+              {/* After the last module: final test + certificate (like the apps) */}
+              {(c.finalTest || c.hasCert) && (
+                <div className="rounded-[24px] border-2 border-[#FDE68A] bg-gradient-to-br from-[#FFFBEB] to-[#FFF7E6] px-5 py-4">
+                  <div className="flex items-center gap-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F59E0B] text-lg text-white">🏁</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-lg font-black">Final test{c.hasCert ? " & certificate" : ""}</div>
+                      <p className="text-sm font-semibold text-[#6B7280]">After the last module, take the final test to finish the course{c.hasCert ? " and get your certificate" : ""}.</p>
+                    </div>
+                    <span className="hidden text-xs sm:inline" title="For enrolled students">🔒</span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2 pl-14 text-xs font-black text-[#92400E]">
+                    {c.finalTest && <span className="rounded-full bg-white px-3 py-1">📝 {c.finalTest.questions} questions</span>}
+                    {c.finalTest && <span className="rounded-full bg-white px-3 py-1">⏱ {c.finalTest.timeLimitMin} min</span>}
+                    {c.finalTest && <span className="rounded-full bg-white px-3 py-1">✅ Pass with {c.finalTest.passPercent}%</span>}
+                    {c.hasCert && <span className="rounded-full bg-white px-3 py-1">🎓 Certificate with your name</span>}
+                  </div>
+                </div>
+              )}
             </div>
+
+
 
             <h2 className="mt-12 text-3xl font-black">Every lesson includes</h2>
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">

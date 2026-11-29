@@ -5,7 +5,7 @@ import { Bell, Trash2, X } from "lucide-react";
 import { api, apiCached } from "@/app/my/api";
 
 /* ───────────── Modal shell ───────────── */
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Modal({ title, onClose, children, width = "max-w-lg" }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; width?: string }) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", h);
@@ -13,7 +13,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-violet-400/25 bg-[#16162a] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className={`flex max-h-[85vh] w-full ${width} flex-col overflow-hidden rounded-2xl border border-violet-400/25 bg-[#16162a] text-white shadow-2xl`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <h2 className="text-lg font-extrabold">{title}</h2>
           <button onClick={onClose} className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close"><X size={18} /></button>
@@ -32,39 +32,41 @@ export function CoinsModal({ onClose }: { onClose: () => void }) {
   const [data, setData] = useState<{ totalCoins: number; transactions: Tx[]; achievements: Ach[] } | null>(null);
   useEffect(() => { apiCached("/api/coins", setData).catch(() => setData({ totalCoins: 0, transactions: [], achievements: [] })); }, []);
   return (
-    <Modal title="My Coins" onClose={onClose}>
+    <Modal title="🪙 My Coins" onClose={onClose} width="max-w-2xl">
       {!data ? <div className="text-white/50">Loading…</div> : (
         <>
-          <div className="rounded-2xl border border-amber-400/25 bg-amber-400/10 p-5 text-center">
-            <div className="text-4xl">🪙</div>
-            <div className="text-4xl font-extrabold text-amber-300">{data.totalCoins}</div>
-            <div className="text-sm text-white/60">Earn coins from quizzes, coding and challenges.</div>
+          {/* Total — same card as the desktop app */}
+          <div className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.08] px-5 py-6 text-center">
+            <div className="text-5xl font-extrabold text-amber-400">{data.totalCoins}</div>
+            <div className="mt-1.5 text-sm text-white/60">Total Coins Earned</div>
           </div>
           {data.achievements.length > 0 && (
-            <div className="mt-4">
-              <div className="mb-2 text-sm font-bold">Recent medals</div>
+            <div className="mt-5">
+              <div className="mb-2 text-sm font-semibold text-white/70">Recent medals</div>
               <div className="flex flex-wrap gap-2">
-                {data.achievements.map((a) => <span key={a.id} className="rounded-full bg-violet-500/20 px-3 py-1 text-xs font-bold">🏅 {a.title}</span>)}
+                {data.achievements.map((a) => <span key={a.id} className="rounded-full bg-violet-500/20 px-3.5 py-1.5 text-xs font-bold text-white">🏅 {a.title}</span>)}
               </div>
             </div>
           )}
-          <div className="mt-4 text-sm font-bold">History</div>
-          {data.transactions.length === 0 && <div className="mt-2 text-sm text-white/50">No coins yet. Take a quiz to earn your first coins!</div>}
-          <ul className="mt-2 space-y-2">
+          <div className="mb-3 mt-5 text-sm font-semibold text-white/70">Recent Rewards</div>
+          {data.transactions.length === 0 && <div className="py-3 text-center text-sm text-white/50">No rewards yet. Complete quizzes to earn coins!</div>}
+          <ul className="space-y-2">
             {data.transactions.map((t) => {
+              const earned = t.type === "EARNED";
               const where = [t.courseTitle, t.moduleTitle, t.lessonTitle].filter(Boolean).join(" › ");
               return (
-                <li key={t.id} className="flex items-start justify-between gap-3 rounded-xl bg-white/5 p-3 text-sm">
-                  <div className="min-w-0">
-                    <div className="font-semibold">{t.reason || t.type}</div>
-                    {where && <div className="truncate text-xs text-white/50">{where}</div>}
-                    <div className="text-[11px] text-white/40">{new Date(t.createdAt).toLocaleDateString()}</div>
+                <li key={t.id} className="flex items-start justify-between gap-4 rounded-xl bg-white/[0.04] px-4 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[15px] text-white/90">{t.reason || (earned ? "Coins earned" : "Coins spent")}</div>
+                    {where && <div className="mt-0.5 truncate text-xs text-white/50">{where}</div>}
+                    <div className="mt-0.5 text-[11px] text-white/40">{new Date(t.createdAt).toLocaleDateString()}</div>
                   </div>
-                  <div className={`shrink-0 font-extrabold ${t.coins >= 0 ? "text-emerald-300" : "text-red-300"}`}>{t.coins >= 0 ? "+" : ""}{t.coins}</div>
+                  <span className={`shrink-0 whitespace-nowrap text-base font-bold ${earned ? "text-green-500" : "text-red-500"}`}>{earned ? "+" : "-"}{Math.abs(t.coins)}</span>
                 </li>
               );
             })}
           </ul>
+          <div className="mt-4 border-t border-white/[0.06] pt-3 text-center text-xs text-white/50">100+ coins = ₹ discount on next course</div>
         </>
       )}
     </Modal>

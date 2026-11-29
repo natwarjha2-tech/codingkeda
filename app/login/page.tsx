@@ -12,6 +12,33 @@ import SignupExtraFields from "@/components/SignupExtraFields";
 import { checkSignup } from "@/app/lib/signup-check";
 import { explainSignupResponse, showProblem, NETWORK_PROBLEM, type SignupField } from "@/app/lib/signup-errors";
 
+/* ── Browser password manager (Credential Management API) ──
+   Our login form is sent with JavaScript (no page reload), so some browsers
+   never notice it and don't offer "Save password". Chrome / Edge / Opera let
+   us hand the login to their own password manager directly; the browser shows
+   its normal "Save password?" prompt and stores it securely. We never keep the
+   password ourselves. Browsers without this API (Safari, Firefox) still use
+   the normal form detection (the fields have the right autocomplete names). */
+type PwCred = { id: string; password: string };
+type PwCredCtor = new (data: { id: string; password: string; name?: string }) => Credential;
+
+async function savePasswordInBrowser(id: string, password: string): Promise<void> {
+  try {
+    const Ctor = (window as unknown as { PasswordCredential?: PwCredCtor }).PasswordCredential;
+    if (!Ctor || !navigator.credentials?.store) return;
+    await navigator.credentials.store(new Ctor({ id, password, name: id }));
+  } catch { /* the visitor said no, or the browser blocked it: fine */ }
+}
+
+async function loadPasswordFromBrowser(): Promise<PwCred | null> {
+  try {
+    if (!(window as unknown as { PasswordCredential?: unknown }).PasswordCredential || !navigator.credentials?.get) return null;
+    // "silent": fill in only when the browser can do it without a popup.
+    const cred = (await navigator.credentials.get({ password: true, mediation: "silent" } as CredentialRequestOptions)) as (Credential & { password?: string }) | null;
+    return cred && cred.password ? { id: cred.id, password: cred.password } : null;
+  } catch { return null; }
+}
+
 /* ── Forgot Password Modal ── */
 function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("");
@@ -104,6 +131,12 @@ function LoginForm() {
   // Pre-fill the remembered email; follow ?mode=signup even when already on this page.
   useEffect(() => {
     try { const saved = localStorage.getItem("ck_remember_email"); if (saved) setEmail((e) => e || saved); } catch { /* ignore */ }
+    // Fill in a login the browser saved earlier (Chrome / Edge, no popup).
+    loadPasswordFromBrowser().then((cred) => {
+      if (!cred) return;
+      setEmail((e) => e || cred.id);
+      setPassword((p) => p || cred.password);
+    });
   }, []);
   const modeParam = searchParams.get("mode");
   useEffect(() => { if (modeParam === "signup") setIsSignup(true); }, [modeParam]);
@@ -154,8 +187,10 @@ function LoginForm() {
       saveToken(data.token);
       localStorage.setItem("userEmail", email);
       localStorage.setItem("user", JSON.stringify({ email, role: "user" }));
-      // Remember me: keep the email (the browser's password manager offers to save the password).
+      // Remember me: keep the email, and ask the browser's own password manager
+      // to save the login (we never store the password ourselves).
       try { if (remember) localStorage.setItem("ck_remember_email", email.trim()); else localStorage.removeItem("ck_remember_email"); } catch { /* ignore */ }
+      if (remember) await savePasswordInBrowser(email.trim(), password);
 
       const isNewUser = localStorage.getItem("isNewUser");
       const surveyDone = localStorage.getItem("surveyCompleted");

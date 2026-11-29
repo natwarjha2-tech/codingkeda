@@ -5,6 +5,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { api, apiCached, apiOnce } from "../api";
 import { useMy } from "../MyContext";
 import { Loading, PageHeader, btn, fmtDate } from "@/components/my/ui";
+import { friendlyCoinReason } from "@/app/lib/medals";
 
 /**
  * My Report — same as the mobile app (CodingKidaApps/app/my-report.tsx):
@@ -53,6 +54,23 @@ function currentWeekLabel(now = new Date()) {
   return `${f(monday)} – ${f(sunday)}`;
 }
 
+/** Monday → Sunday date keys of the current week (local time). */
+function weekKeys(now = new Date()): string[] {
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() === 0 ? 6 : now.getDay() - 1));
+  return Array.from({ length: 7 }, (_, i) => dayKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+}
+/** Day view only: readable coin reason; also drops the internal id in "Coding:<id> — Title". */
+function dayCoinReason(reason: string): string {
+  if (reason.startsWith("Coding:")) {
+    const body = reason.slice(7).trim();
+    const i = body.indexOf(" — ");
+    const text = i >= 0 ? body.slice(i + 3).trim() : /^[0-9a-f-]{8,}$/i.test(body) ? "" : body;
+    return text ? `Code Arena · ${text}` : "Code Arena";
+  }
+  return friendlyCoinReason(reason);
+}
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
 const BADGE: Record<string, { emoji: string; label: string; color: string }> = {
   "super-master": { emoji: "🥇", label: "Quiz Gold", color: "#fbbf24" },
   master: { emoji: "🥈", label: "Quiz Silver", color: "#cbd5e1" },
@@ -79,6 +97,7 @@ export default function ReportPage() {
   const [ach, setAch] = useState<Ach[]>([]);
   const [hist, setHist] = useState<{ joinedAt: string | null; days: DayRec[] }>({ joinedAt: null, days: [] });
   const [streak, setStreak] = useState(0);
+  const [weekAct, setWeekAct] = useState<DayActivity[]>([]);
   const [profile, setProfile] = useState<{ name: string; parentName: string; parentContact: string }>({ name: "", parentName: "", parentContact: "" });
   const [viewAbs, setViewAbs] = useState<number | null>(null);
   const [badgeSel, setBadgeSel] = useState<string | null>(null);
@@ -105,6 +124,8 @@ export default function ReportPage() {
           one(`/api/weekly-streak?courseId=${encodeURIComponent(c.id)}`).then((r) => r.completedCount || 0).catch(() => 0)));
         setStreak(counts.reduce((a: number, b: number) => a + b, 0));
       }).catch(() => setDash({ enrolledCount: 0, enrolledCourses: [] })),
+      // This week's detail (Mon → Sun) for the parent report.
+      api(`/api/student/activity?from=${weekKeys()[0]}&to=${weekKeys()[6]}`).then((r) => setWeekAct(r.days || [])).catch(() => setWeekAct([])),
       get("/api/coins", (d) => setCoins({ totalCoins: d.totalCoins || 0, transactions: d.transactions || [] })),
       get("/api/achievements", (d) => setAch(d.achievements || [])),
       // Attendance is not cached (desktop doesn't cache it either) — the calendar is always live.
@@ -235,6 +256,38 @@ export default function ReportPage() {
   // ── Weekly report for parents (same message as the mobile app) ──
   const studentName = profile.name || user?.name || "Student";
   const parentNum = normalizeWhatsAppNumber(profile.parentContact);
+  // This week's totals, from the same per-day activity the day popup shows.
+  const wk = (() => {
+    const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const keys = weekKeys();
+    let lessons = 0, quizzes = 0, scoreSum = 0, coinsEarned = 0, badges = 0;
+    const passed = new Set<string>(), tried = new Set<string>();
+    const activeNames: string[] = [];
+    const daily: string[] = [];
+    keys.forEach((k, i) => {
+      const a = weekAct.find((x) => x.date === k);
+      const mins = a?.minutes ?? cal.byDate[k]?.minutes ?? 0;
+      if (mins > 0 || (a && (a.lessons.length || a.quizzes.length || a.exercises.length))) activeNames.push(names[i]);
+      if (!a) return;
+      lessons += a.lessons.length;
+      quizzes += a.quizzes.length;
+      a.quizzes.forEach((q) => { scoreSum += q.total ? (q.correct / q.total) * 100 : 0; });
+      a.exercises.forEach((e) => { const id = `${e.course}|${e.lesson}|${e.title}`; tried.add(id); if (e.passed) passed.add(id); });
+      const dayCoins = a.coins.filter((c) => c.type === "EARNED").reduce((s, c) => s + Math.abs(c.coins), 0);
+      coinsEarned += dayCoins;
+      badges += a.badges.length;
+      const [, m, d] = k.split("-").map(Number);
+      const parts = [
+        mins > 0 ? fmtMins(mins) : "",
+        a.lessons.length ? plural(a.lessons.length, "lesson") : "",
+        a.quizzes.length ? plural(a.quizzes.length, "quiz").replace("quizs", "quizzes") : "",
+        a.exercises.length ? plural(a.exercises.length, "exercise") : "",
+        dayCoins ? `+${dayCoins} coins` : "",
+      ].filter(Boolean);
+      if (parts.length) daily.push(`• ${names[i]} ${d} ${MONTHS[m - 1].slice(0, 3)} — ${parts.join(" · ")}`);
+    });
+    return { lessons, quizzes, avgScore: quizzes ? Math.round(scoreSum / quizzes) : 0, solved: passed.size, attempted: tried.size, coins: coinsEarned, badges, activeNames, daily };
+  })();
   const reportText = (() => {
     const hello = profile.parentName ? `Hello ${profile.parentName} 🙏` : "Hello 🙏";
     const lines = [
@@ -243,13 +296,24 @@ export default function ReportPage() {
       "",
       `${hello}, here is how ${studentName} did on CodingKida this week:`,
       "",
+      "📌 *This week*",
       `⏱ Learning time: *${fmtKpi(weekMins)}*`,
-      `📅 Active days: *${weekDays} / 7*`,
-      `🔥 Weekly streak: *${streak}*`,
-      `✅ Lessons completed: *${totalLessons}*`,
-      `🪙 Coins: *${coins.totalCoins}*`,
-      `🏆 Achievements: *${ach.length}*`,
+      `📅 Active days: *${weekDays} / 7*${wk.activeNames.length ? ` (${wk.activeNames.join(", ")})` : ""}`,
+      `✅ Lessons completed: *${wk.lessons}*`,
+      `📝 Quizzes taken: *${wk.quizzes}*${wk.quizzes ? ` (average score ${wk.avgScore}%)` : ""}`,
+      `💻 Coding exercises solved: *${wk.solved}*${wk.attempted > wk.solved ? ` (${wk.attempted} tried)` : ""}`,
+      `🪙 Coins earned: *${wk.coins}*`,
+      `🏅 Badges earned: *${wk.badges}*`,
+      "",
+      "🎯 *Overall*",
+      `🔥 Weekly challenges passed (total): *${streak}*`,
+      `🪙 Coin balance: *${coins.totalCoins}*`,
+      `✅ Lessons completed (all time): *${totalLessons}*`,
+      `🏆 Achievements (all time): *${ach.length}*`,
     ];
+    if (wk.daily.length) {
+      lines.push("", "🗓 *Day by day*", ...wk.daily);
+    }
     if (courses.length) {
       lines.push("", "📚 *Course progress*");
       courses.slice(0, 6).forEach((c) => lines.push(`• ${c.title}: *${Math.round(c.progressPercent || 0)}%* (${c.completedLessons || 0}/${c.totalLessons || 0} lessons)`));
@@ -498,7 +562,7 @@ export default function ReportPage() {
                   {dayAct.exercises.map((e, i) => <DayRow key={i} main={e.title} sub={[e.course, e.module].filter(Boolean).join(" · ")} extra={[e.lesson, e.language, `${e.attempts} attempt${e.attempts === 1 ? "" : "s"}`, fmtClock(e.at)].filter(Boolean).join(" · ")} right={e.passed ? "✅ Passed" : "⏳ Not yet"} />)}
                 </DaySection>
                 <DaySection title="🪙 Coins and badges" empty="No coins or badges" n={dayAct.coins.length + dayAct.badges.length}>
-                  {dayAct.coins.map((c, i) => <DayRow key={`c${i}`} main={c.reason} sub={[c.course, c.module].filter(Boolean).join(" · ")} extra={[c.lesson, fmtClock(c.at)].filter(Boolean).join(" · ")} right={`${c.type === "EARNED" ? "+" : "-"}${c.coins}`} />)}
+                  {dayAct.coins.map((c, i) => <DayRow key={`c${i}`} main={dayCoinReason(c.reason)} sub={[c.course, c.module].filter(Boolean).join(" · ")} extra={[c.lesson, fmtClock(c.at)].filter(Boolean).join(" · ")} right={`${c.type === "EARNED" ? "+" : "-"}${c.coins}`} />)}
                   {dayAct.badges.map((b, i) => <DayRow key={`b${i}`} main={`🏅 ${b.title}`} sub={[b.course, b.module].filter(Boolean).join(" · ")} extra={[b.lesson, fmtClock(b.at)].filter(Boolean).join(" · ")} />)}
                 </DaySection>
               </div>
