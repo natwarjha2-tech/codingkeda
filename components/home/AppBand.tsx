@@ -14,7 +14,7 @@ export default function AppBand() {
               Get the CodingKida app on your phone or computer and start your first lesson today.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/download" className="rounded-2xl bg-[#FFD84D] px-7 py-4 text-lg font-black text-[#7C2D12] border-b-[6px] border-[#E0A800] hover:brightness-105 active:translate-y-0.5 transition-all">
+              <Link href="/download" data-codo="Learn on your phone or computer! 📱 Tap to get the app." className="rounded-2xl bg-[#FFD84D] px-7 py-4 text-lg font-black text-[#7C2D12] border-b-[6px] border-[#E0A800] hover:brightness-105 active:translate-y-0.5 transition-all">
                 ⬇ Download the app
               </Link>
               <Link href="/login?mode=signup" className="rounded-2xl bg-white/15 px-7 py-4 text-lg font-black text-white border-2 border-white/40 hover:bg-white/25 transition-all">

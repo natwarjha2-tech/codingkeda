@@ -14,7 +14,7 @@ export default async function HomeCourses() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-10">
           <h2 className="text-3xl md:text-5xl font-black text-[#1E1B4B]">Our courses 📚</h2>
-          <p className="mt-3 text-lg text-[#6B7280]">Every course has videos, quizzes, coding exercises and a certificate.</p>
+          <p className="mt-3 text-lg text-[#6B7280]">Every course has videos, quizzes, coding exercises, a final test and a certificate.</p>
         </div>
 
         {shown.length === 0 ? (

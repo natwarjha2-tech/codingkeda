@@ -209,7 +209,10 @@ function LessonInner() {
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
   const hlsOk = !!play && !play.locked && play.hlsStatus === "ready" && !hlsFailed;
-  const mp4 = play && !play.locked && play.isFree && play.videoUrl && !hlsOk ? play.videoUrl : "";
+  // MP4 fallback when HLS isn't ready or fails — same as the desktop and mobile
+  // apps (free AND enrolled lessons). Locked lessons get no URL from /play.
+  const q = play?.qualityUrls || {};
+  const mp4 = play && !play.locked && !hlsOk ? (play.videoUrl || q["720p"] || q["480p"] || q["360p"] || Object.values(q)[0] || "") : "";
 
   let videoArea: React.ReactNode;
   if (!play) {

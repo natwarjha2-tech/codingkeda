@@ -99,7 +99,7 @@ export default async function PricingPage({ searchParams }: Props) {
             </table>
           </div>
           <p className="mt-3 text-center text-sm text-[#6B7280]">
-            🌐 The website has the course pages, free lessons and billing. 📱 Full lessons, quizzes, exercises and live classes are in the CodingKida app.
+            🌐📱💻 One plan works everywhere: the website, the phone app and the computer app, with the same lessons, quizzes, exercises and live classes.
           </p>
         </div>
       </section>

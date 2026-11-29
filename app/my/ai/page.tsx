@@ -8,6 +8,52 @@ import { api } from "../api";
 type Msg = { role: "user" | "codo"; text: string; out?: boolean };
 type Sparks = { balance: number; freeLeftToday: number; dailyFree: number; canAsk: boolean; guest: boolean };
 
+/** Messages sent back with each question so Codo remembers the chat (same as the server limit). */
+const HISTORY_TURNS = 8;
+
+/**
+ * Codo's answers use a little Markdown (**bold**, `code`, ``` blocks, bullets).
+ * Rendered as React elements (no raw HTML), so it's safe.
+ */
+function Rich({ text }: { text: string }) {
+  const parts = text.split(/```(\w+)?\n?([\s\S]*?)```/g);
+  const out: React.ReactNode[] = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    if (parts[i]) out.push(<Lines key={`t${i}`} text={parts[i]} />);
+    if (parts[i + 2] !== undefined) {
+      out.push(
+        <pre key={`c${i}`} className="my-2 overflow-x-auto rounded-xl border border-white/10 bg-black/50 p-3 font-mono text-[12.5px] leading-relaxed text-emerald-200">
+          {parts[i + 1] && <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">{parts[i + 1]}</div>}
+          {parts[i + 2].replace(/\n$/, "")}
+        </pre>,
+      );
+    }
+  }
+  return <>{out}</>;
+}
+function Lines({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("\n").map((line, i) => {
+        const bullet = /^\s*[*-]\s+/.test(line);
+        const body = line.replace(/^\s*[*-]\s+/, "");
+        if (!body.trim()) return <div key={i} className="h-2" />;
+        return <div key={i} className={bullet ? "flex gap-2 pl-1" : ""}>{bullet && <span className="text-violet-300">•</span>}<span><Inline text={body} /></span></div>;
+      })}
+    </>
+  );
+}
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((p, i) =>
+        p.startsWith("**") && p.endsWith("**") ? <b key={i} className="font-extrabold text-white">{p.slice(2, -2)}</b>
+        : p.startsWith("`") && p.endsWith("`") ? <code key={i} className="rounded bg-white/10 px-1 font-mono text-[12.5px] text-amber-200">{p.slice(1, -1)}</code>
+        : <span key={i}>{p}</span>)}
+    </>
+  );
+}
+
 const QUICK = [
   "What is a for loop?",
   "How does recursion work?",
@@ -24,25 +70,71 @@ export default function CodoPage() {
   const [busy, setBusy] = useState(false);
   const [sparks, setSparks] = useState<Sparks | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const msgsRef = useRef<Msg[]>([]);
+  useEffect(() => { msgsRef.current = msgs; }, [msgs]);
 
   useEffect(() => { api("/api/sparks").then((d) => setSparks(d)).catch(() => {}); }, []);
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs.length]);
 
+  // ── Codo's voice (same as desktop/mobile: Codo reads each answer aloud) ──
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [speaking, setSpeaking] = useState<number | null>(null); // message index being read
+  const [loadingVoice, setLoadingVoice] = useState<number | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const voiceToken = useRef(0);
+  useEffect(() => { setVoiceOn(localStorage.getItem("ck_codo_voice") !== "off"); }, []);
+  useEffect(() => () => { audio.current?.pause(); }, []);
+
+  const stopVoice = () => {
+    voiceToken.current++;
+    if (audio.current) { audio.current.onended = null; audio.current.pause(); audio.current = null; }
+    setSpeaking(null); setLoadingVoice(null);
+  };
+  const speak = async (index: number, say: string) => {
+    stopVoice();
+    const token = voiceToken.current;
+    setLoadingVoice(index);
+    try {
+      const d = await api("/api/tts", { method: "POST", json: { text: say } });
+      if (token !== voiceToken.current || !d.audio) return;
+      const a = new Audio(`data:audio/mpeg;base64,${d.audio}`);
+      audio.current = a;
+      a.onended = () => { if (token === voiceToken.current) setSpeaking(null); };
+      setSpeaking(index);
+      await a.play().catch(() => setSpeaking(null)); // browser may block autoplay — the Listen button still works
+    } catch { /* no voice right now — the text is still there */ }
+    finally { if (token === voiceToken.current) setLoadingVoice(null); }
+  };
+  const toggleVoice = () => setVoiceOn((v) => {
+    const n = !v;
+    localStorage.setItem("ck_codo_voice", n ? "on" : "off");
+    if (!n) stopVoice();
+    return n;
+  });
+
   const send = async (q = text) => {
     const question = q.trim();
     if (!question || busy) return;
     setText("");
+    stopVoice();
+    // Conversation memory: send the recent chat so "yes" continues the same topic.
+    const history = msgs.filter((m) => !m.out).slice(-HISTORY_TURNS).map((m) => ({ role: m.role === "user" ? "user" : "codo", text: m.text }));
     setMsgs((m) => [...m, { role: "user", text: question }]);
     setBusy(true);
     try {
-      const d = await api("/api/ai-mentor", { method: "POST", json: { question, mode: "general" } });
+      const d = await api("/api/ai-mentor", { method: "POST", json: { question, mode: "general", history } });
       if (d.sparks) setSparks(d.sparks);
-      setMsgs((m) => [...m, { role: "codo", text: d.answer || "Hmm, I couldn't find an answer right now. Try asking differently!", out: !!d.sparksExhausted }]);
+      const answer: string = d.answer || "Hmm, I couldn't find an answer right now. Try asking differently!";
+      const index = msgsRef.current.length; // the answer's position (the question is already shown)
+      setMsgs((m) => [...m, { role: "codo", text: answer, out: !!d.sparksExhausted }]);
+      if (voiceOn && !d.sparksExhausted) void speak(index, answer);
     } catch (e) {
       setMsgs((m) => [...m, { role: "codo", text: e instanceof Error ? e.message : "Something went wrong. Please try again!" }]);
     } finally { setBusy(false); }
   };
+
+  const newChat = () => { stopVoice(); setMsgs([]); };
 
   const empty = msgs.length === 0;
 
@@ -65,9 +157,16 @@ export default function CodoPage() {
               <span>⚡ {sparks.balance}</span>
             </Link>
           )}
-          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300 sm:flex">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> Online
-          </div>
+          <button onClick={toggleVoice} title={voiceOn ? "Codo reads answers aloud — click to mute" : "Codo's voice is off — click to turn on"}
+            className={`rounded-full border px-3 py-1 text-xs font-bold transition ${voiceOn ? "border-sky-400/30 bg-sky-400/10 text-sky-200" : "border-white/15 bg-white/5 text-slate-400"}`}>
+            {voiceOn ? "🔊 Voice on" : "🔇 Voice off"}
+          </button>
+          {!empty && (
+            <button onClick={newChat} title="Start a new chat (Codo forgets this one)"
+              className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-slate-300 hover:bg-white/10">
+              ✨ New chat
+            </button>
+          )}
         </div>
       </div>
 
@@ -101,8 +200,17 @@ export default function CodoPage() {
                   </div>
                 )}
                 <div className={`max-w-[80%] rounded-2xl px-5 py-3.5 text-sm leading-relaxed ${m.role === "user" ? "ml-auto rounded-tr-sm bg-gradient-to-br from-violet-600 to-violet-500 shadow-[0_3px_12px_rgba(139,92,246,0.35)]" : "rounded-tl-sm border border-white/10 bg-[#1a1a2e] text-slate-200"}`}>
-                  <div className={`mb-0.5 text-[10px] font-bold ${m.role === "user" ? "text-violet-200/70" : "text-sky-400"}`}>{m.role === "user" ? "You" : "🤖 Codo"}</div>
-                  <div className="whitespace-pre-wrap">{m.text}</div>
+                  <div className={`mb-0.5 flex items-center gap-2 text-[10px] font-bold ${m.role === "user" ? "text-violet-200/70" : "text-sky-400"}`}>
+                    {m.role === "user" ? "You" : "🤖 Codo"}
+                    {m.role === "codo" && !m.out && (
+                      <button onClick={() => (speaking === i || loadingVoice === i ? stopVoice() : speak(i, m.text))}
+                        title={speaking === i ? "Stop" : "Hear Codo read it"}
+                        className="ml-auto rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-bold text-sky-300 hover:bg-white/10">
+                        {loadingVoice === i ? "⏳ Loading…" : speaking === i ? "⏹ Stop" : "🔊 Listen"}
+                      </button>
+                    )}
+                  </div>
+                  {m.role === "codo" ? <div className="space-y-0.5"><Rich text={m.text} /></div> : <div className="whitespace-pre-wrap">{m.text}</div>}
                   {m.out && (
                     <Link href={sparks?.guest ? "/signup" : "/my/sparks"}
                       className="mt-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 text-xs font-extrabold text-[#431407]">

@@ -12,7 +12,7 @@ export default function LiveAndSchools() {
           </span>
           <h3 className="mt-4 text-3xl font-black">Live classes with real teachers</h3>
           <p className="mt-2 text-white/90 text-lg">Ask questions, code together and learn with other students.</p>
-          <Link href="/live-classes" className="mt-6 inline-block rounded-2xl bg-white px-6 py-3 font-black text-[#C2410C] border-b-[5px] border-[#FED7AA]">
+          <Link href="/live-classes" data-codo="Learn live with a real teacher! 🔴 Tap to see the next classes." className="mt-6 inline-block rounded-2xl bg-white px-6 py-3 font-black text-[#C2410C] border-b-[5px] border-[#FED7AA]">
             See upcoming classes →
           </Link>
         </div>

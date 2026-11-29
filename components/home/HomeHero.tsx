@@ -7,7 +7,7 @@ import SurveyModal from "@/components/SurveyModal";
 
 export interface HeroStats {
   courses: number; lessons: number; freeLessons: number; students: number;
-  lessonsThisWeek?: number; avgRating?: number; ratingCount?: number;
+  exercises?: number; quizzes?: number; avgRating?: number; ratingCount?: number;
 }
 export interface HeroLive { id: string; title: string; scheduledAt: string | null; status: "live" | "scheduled" }
 
@@ -32,15 +32,16 @@ export default function HomeHero({ stats, nextLive, weeklyTitle }: {
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
   // Real numbers only; each one is hidden when it is zero. Max 4 tiles.
+  // Real totals from the database (refreshed every few minutes). A tile is hidden when it is zero.
   const numbers = stats
     ? [
-        { v: stats.students, l: "students learning", e: "👦", t: "" },
-        { v: stats.lessonsThisWeek ?? 0, l: "lessons finished this week", e: "🔥", t: "" },
-        { v: stats.ratingCount ? stats.avgRating ?? 0 : 0, l: `rating from ${stats.ratingCount ?? 0} students`, e: "⭐", t: (stats.avgRating ?? 0).toFixed(1) },
+        { v: stats.students, l: "students enrolled", e: "👦", t: "" },
+        { v: stats.courses, l: "subjects", e: "📚", t: "" },
         { v: stats.lessons, l: "video lessons", e: "🎬", t: "" },
-        { v: stats.courses, l: "courses", e: "📚", t: "" },
-        { v: stats.freeLessons, l: "free lessons", e: "🎈", t: "" },
-      ].filter((x) => x.v > 0).slice(0, 4)
+        { v: stats.quizzes ?? 0, l: "quiz questions", e: "📝", t: "" },
+        { v: stats.exercises ?? 0, l: "coding questions", e: "💻", t: "" },
+        { v: stats.ratingCount ? stats.avgRating ?? 0 : 0, l: `rating · ${stats.ratingCount ?? 0} reviews`, e: "⭐", t: (stats.avgRating ?? 0).toFixed(1) },
+      ].filter((x) => x.v > 0)
     : [];
 
   return (
@@ -73,10 +74,10 @@ export default function HomeHero({ stats, nextLive, weeklyTitle }: {
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/free-learning" className="rounded-2xl bg-[#22C55E] px-7 py-4 text-base md:text-lg font-extrabold text-white border-b-[6px] border-[#15803D] hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-all">
+            <Link href="/free-learning" data-codo="Hi, I'm Codo! 👋 Tap here to start learning for free!" className="rounded-2xl bg-[#22C55E] px-7 py-4 text-base md:text-lg font-extrabold text-white border-b-[6px] border-[#15803D] hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-all">
               Start free 🎈
             </Link>
-            <Link href="/courses" className="rounded-2xl bg-[#7C3AED] px-7 py-4 text-base md:text-lg font-extrabold text-white border-b-[6px] border-[#5B21B6] hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-all">
+            <Link href="/courses" data-codo="Python, Java, C, AI and more! Tap to see all our courses 📚" className="rounded-2xl bg-[#7C3AED] px-7 py-4 text-base md:text-lg font-extrabold text-white border-b-[6px] border-[#5B21B6] hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-all">
               Explore courses 📚
             </Link>
           </div>
@@ -112,19 +113,19 @@ export default function HomeHero({ stats, nextLive, weeklyTitle }: {
         </div>
 
         {/* Right: a puzzle kids can play straight away */}
-        <HeroPuzzle onMore={() => scrollTo("play")} />
+        <HeroPuzzle onMore={() => { window.location.href = "/free-learning?tab=puzzles"; }} />
       </div>
 
       {/* Real numbers (only the ones above zero) */}
       {numbers.length > 0 && (
-        <div className="relative max-w-7xl mx-auto mt-10 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="relative max-w-7xl mx-auto mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {numbers.map((n) => (
             <div key={n.l} className="rounded-2xl bg-white/90 border-2 border-[#EDE9FE] px-4 py-3 text-center">
               <div className="text-2xl md:text-3xl font-black text-[#1E1B4B]">{n.e} {n.t || fmt(n.v)}</div>
               <div className="text-xs md:text-sm font-bold text-[#6B7280]">{n.l}</div>
             </div>
           ))}
-          <div className="col-span-2 md:col-span-4 flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs md:text-sm font-bold text-[#6B7280]">
+          <div className="col-span-full flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs md:text-sm font-bold text-[#6B7280]">
             <span>🛡️ Parent-verified profiles</span>
             <span>📱 Phone + 💻 computer apps</span>
             <span>🎓 Certificates</span>

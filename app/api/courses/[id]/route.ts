@@ -141,6 +141,9 @@ export async function GET(
           const guestFreeModule = isGuestRole(authUser?.role) && (mod.lessons ?? []).some((l: any) => l.isFree);
           if (!isEnrolled && !isAdminUser && !guestFreeModule) {
             // Not enrolled (and not an admin) → don't expose any material URLs.
+            // Names only (no links) in a separate field, so the website can show
+            // them locked. Apps that don't know this field simply ignore it.
+            mod.lockedMaterials = (mod.materials ?? []).map((mat: any) => ({ id: mat.id, title: mat.title, fileType: mat.fileType }));
             mod.materials = [];
             return;
           }

@@ -8,6 +8,8 @@ import { clearLocalSession, getToken, isGuestSession, logoutUser } from "@/servi
 import { apiCached, cacheClearUser, cacheDetectUserChange, cachePrefetchAll, cacheSet, tokenTag } from "./api";
 import { MyContext, type MyUser } from "./MyContext";
 import { useLearningTime } from "./useLearningTime";
+import { isBrightRoute } from "./theme";
+import { kidsFont } from "@/app/lib/fonts";
 
 /**
  * Logged-in student area (/my/*). Mirrors the desktop app: left sidebar,
@@ -154,22 +156,31 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   };
 
+  // Bright "Sunny Classroom" look for pages that have been redone (see theme.ts).
+  const L = isBrightRoute(pathname);
+
   if (!ready) {
-    return <div className="min-h-screen bg-[#0B0E14] flex items-center justify-center text-white/60 font-semibold">Loading your classroom…</div>;
+    return L
+      ? <div className={`${kidsFont.className} flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F7F6FB] font-bold text-[#6D28D9]`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/codo.jpg" alt="" className="h-16 w-16 animate-bounce rounded-2xl object-cover ring-4 ring-white shadow-lg" />
+          Getting your classroom ready…
+        </div>
+      : <div className="min-h-screen bg-[#0B0E14] flex items-center justify-center text-white/60 font-semibold">Loading your classroom…</div>;
   }
 
   const initial = (user?.name || "?").trim().charAt(0).toUpperCase();
 
   const sidebar = (
-    <aside className="flex h-full w-60 flex-col border-r border-white/[0.07] bg-[#1a1a2e]">
-      <Link href="/my/dashboard" className="group flex items-center gap-2.5 border-b border-white/[0.07] px-5 py-5 text-[1.1rem] font-extrabold text-white">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 text-xs shadow-[0_4px_14px_rgba(168,85,247,0.45)] transition group-hover:rotate-6 group-hover:scale-110">&lt;/&gt;</span>
-        <span>Coding<span className="bg-gradient-to-r from-amber-300 to-pink-400 bg-clip-text text-transparent">Kida</span></span>
+    <aside className={`flex h-full w-60 flex-col ${L ? "border-r-2 border-[#EDE9FE] bg-white" : "border-r border-white/[0.07] bg-[#1a1a2e]"}`}>
+      <Link href="/my/dashboard" className={`group flex items-center gap-2.5 px-5 py-5 text-[1.15rem] font-extrabold ${L ? "border-b-2 border-[#F5F3FF] font-black text-[#1E1B4B]" : "border-b border-white/[0.07] text-white"}`}>
+        <span className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs text-white transition group-hover:rotate-6 group-hover:scale-110 ${L ? "border-b-4 border-[#5B21B6] bg-[#7C3AED]" : "bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-[0_4px_14px_rgba(168,85,247,0.45)]"}`}>&lt;/&gt;</span>
+        <span>Coding<span className={L ? "text-[#F59E0B]" : "bg-gradient-to-r from-amber-300 to-pink-400 bg-clip-text text-transparent"}>Kida</span></span>
       </Link>
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         {NAV_GROUPS.map((g, gi) => (
           <div key={g.title} className={gi ? "mt-5" : ""}>
-            <div className="mb-2 flex items-center gap-1.5 px-3 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-500">
+            <div className={`mb-2 flex items-center gap-1.5 px-3 text-[10px] font-extrabold uppercase tracking-[0.15em] ${L ? "font-black text-[#9CA3AF]" : "text-slate-500"}`}>
               <span>{g.emoji}</span>{g.title}
             </div>
             <div className="space-y-1">
@@ -178,14 +189,20 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
                 const Icon = n.icon;
                 return (
                   <Link key={n.href} href={n.href}
-                    className={`group relative flex items-center gap-3 rounded-2xl px-2.5 py-2 text-[0.92rem] font-bold transition-all duration-200 ${active ? "text-white" : "text-slate-400 hover:translate-x-1 hover:bg-white/[0.05] hover:text-white"}`}
-                    style={active ? { background: `linear-gradient(90deg, ${n.color}33, ${n.color}0d)`, boxShadow: `inset 3px 0 0 ${n.color}, 0 4px 18px ${n.color}22` } : undefined}>
+                    className={`group relative flex items-center gap-3 rounded-2xl px-2.5 py-2 text-[0.92rem] font-bold transition-all duration-200 ${L
+                      ? active ? "font-black text-[#1E1B4B]" : "text-[#4B5563] hover:translate-x-1 hover:bg-[#F5F3FF] hover:text-[#1E1B4B]"
+                      : active ? "text-white" : "text-slate-400 hover:translate-x-1 hover:bg-white/[0.05] hover:text-white"}`}
+                    style={active ? (L
+                      ? { background: `${n.color}17`, boxShadow: `inset 4px 0 0 ${n.color}` }
+                      : { background: `linear-gradient(90deg, ${n.color}33, ${n.color}0d)`, boxShadow: `inset 3px 0 0 ${n.color}, 0 4px 18px ${n.color}22` }) : undefined}>
                     <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 ${active ? "scale-105" : "group-hover:-translate-y-0.5 group-hover:rotate-[-6deg] group-hover:scale-110"}`}
-                      style={active ? { background: `linear-gradient(135deg, ${n.color}, ${n.color}aa)`, color: "#fff", boxShadow: `0 4px 12px ${n.color}66` } : { background: `${n.color}1f`, color: n.color }}>
-                      <Icon size={18} strokeWidth={2.3} />
+                      style={active
+                        ? (L ? { background: n.color, color: "#fff", boxShadow: `0 4px 0 ${n.color}99` } : { background: `linear-gradient(135deg, ${n.color}, ${n.color}aa)`, color: "#fff", boxShadow: `0 4px 12px ${n.color}66` })
+                        : { background: `${n.color}${L ? "1a" : "1f"}`, color: n.color }}>
+                      <Icon size={18} strokeWidth={2.4} />
                     </span>
                     <span className="flex-1 truncate">{n.label}</span>
-                    {active && <span className="h-1.5 w-1.5 rounded-full" style={{ background: n.color, boxShadow: `0 0 8px ${n.color}` }} />}
+                    {active && !L && <span className="h-1.5 w-1.5 rounded-full" style={{ background: n.color, boxShadow: `0 0 8px ${n.color}` }} />}
                   </Link>
                 );
               })}
@@ -195,20 +212,33 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Ask Codo — friendly mascot card (opens the AI Assistant) */}
-      <Link href="/my/ai" className={`group m-3 flex items-center gap-3 overflow-hidden rounded-2xl border bg-gradient-to-br from-violet-600/30 via-fuchsia-600/15 to-transparent p-3 transition hover:-translate-y-0.5 hover:border-violet-400/50 ${pathname === "/my/ai" ? "border-pink-400/70 shadow-[0_0_18px_rgba(236,72,153,0.35)]" : "border-violet-400/25"}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/codo.jpg" alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-2 ring-white/15 transition group-hover:scale-110 group-hover:rotate-3" />
-        <span className="min-w-0">
-          <span className="block text-sm font-extrabold text-white">Stuck? Ask Codo!</span>
-          <span className="block text-[11px] leading-snug text-violet-200/80">Your AI coding buddy 🤖</span>
-        </span>
-      </Link>
+      {L ? (
+        <Link href="/my/ai" className="group m-3 flex items-center gap-3 overflow-hidden rounded-[22px] border-b-[5px] border-[#5B21B6] bg-[#7C3AED] p-3 text-white transition hover:-translate-y-0.5 hover:brightness-110">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/codo.jpg" alt="" className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-[3px] ring-[#FFD84D] transition group-hover:scale-110 group-hover:rotate-3" />
+          <span className="min-w-0">
+            <span className="block text-[15px] font-black leading-tight">Stuck? Ask Codo!</span>
+            <span className="block text-[11.5px] font-bold leading-snug text-[#EDE9FE]">Your AI coding buddy ⚡</span>
+          </span>
+        </Link>
+      ) : (
+        <Link href="/my/ai" className={`group m-3 flex items-center gap-3 overflow-hidden rounded-2xl border bg-gradient-to-br from-violet-600/30 via-fuchsia-600/15 to-transparent p-3 transition hover:-translate-y-0.5 hover:border-violet-400/50 ${pathname === "/my/ai" ? "border-pink-400/70 shadow-[0_0_18px_rgba(236,72,153,0.35)]" : "border-violet-400/25"}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/codo.jpg" alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-2 ring-white/15 transition group-hover:scale-110 group-hover:rotate-3" />
+          <span className="min-w-0">
+            <span className="block text-sm font-extrabold text-white">Stuck? Ask Codo!</span>
+            <span className="block text-[11px] leading-snug text-violet-200/80">Your AI coding buddy 🤖</span>
+          </span>
+        </Link>
+      )}
     </aside>
   );
 
+  const ib = L ? iconBtnLight : iconBtn;
+
   return (
     <MyContext.Provider value={{ user, coins, refreshCoins }}>
-      <div className="flex min-h-screen bg-[#0f0f1a] text-white">
+      <div className={L ? `${kidsFont.className} flex min-h-screen bg-[#F7F6FB] text-[#1E1B4B]` : "flex min-h-screen bg-[#0f0f1a] text-white"}>
         <div className="sticky top-0 hidden h-screen md:block">{sidebar}</div>
 
         {open && (
@@ -219,8 +249,8 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center gap-3 bg-[#0f0f1a]/95 px-4 py-2 backdrop-blur md:px-6">
-            <button className="rounded-lg p-2 text-white/80 md:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">
+          <header className={`sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 backdrop-blur md:px-6 ${L ? "bg-[#F7F6FB]/90" : "bg-[#0f0f1a]/95"}`}>
+            <button className={`rounded-lg p-2 md:hidden ${L ? "text-[#5B21B6]" : "text-white/80"}`} onClick={() => setOpen((o) => !o)} aria-label="Menu">
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
             {/* Pages can portal a title here (e.g. the lesson page) so no extra row is needed. */}
@@ -231,27 +261,29 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
               {/* Level / XP (Duolingo style) */}
               {xp && (
                 <Link href="/my/achievements" title={`${xp.title} · ${xp.xp} XP`}
-                  className="hidden items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/10 py-1 pl-1 pr-3 transition hover:bg-violet-500/20 lg:flex">
+                  className={`hidden items-center gap-2 rounded-full py-1 pl-1 pr-3 transition lg:flex ${L ? "border-2 border-[#DDD6FE] bg-white hover:bg-[#F5F3FF]" : "border border-violet-400/30 bg-violet-500/10 hover:bg-violet-500/20"}`}>
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-[11px] font-black text-[#431407]">{xp.level}</span>
                   <span className="flex flex-col leading-none">
-                    <span className="text-[11px] font-extrabold text-violet-100">{xp.title}</span>
-                    <span className="mt-1 h-1 w-16 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-pink-500" style={{ width: `${Math.max(4, Math.min(100, xp.progressPct || 0))}%` }} /></span>
+                    <span className={`text-[11px] font-extrabold ${L ? "font-black text-[#5B21B6]" : "text-violet-100"}`}>{xp.title}</span>
+                    <span className={`mt-1 h-1.5 w-16 overflow-hidden rounded-full ${L ? "bg-[#EDE9FE]" : "bg-white/10"}`}><span className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-pink-500" style={{ width: `${Math.max(4, Math.min(100, xp.progressPct || 0))}%` }} /></span>
                   </span>
                 </Link>
               )}
               <button onClick={() => setPanel("coins")} title="Your coins"
-                className="flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-gradient-to-r from-amber-400/15 to-orange-500/10 px-3 py-1.5 transition hover:-translate-y-px hover:from-amber-400/25">
+                className={L
+                  ? "flex items-center gap-1.5 rounded-full border-b-4 border-[#E0A800] bg-[#FFD84D] px-3.5 py-1.5 transition hover:-translate-y-px active:translate-y-px active:border-b-2"
+                  : "flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-gradient-to-r from-amber-400/15 to-orange-500/10 px-3 py-1.5 transition hover:-translate-y-px hover:from-amber-400/25"}>
                 <span className="text-base leading-none">🪙</span>
-                <span className="text-sm font-extrabold text-amber-300">{coins}</span>
+                <span className={`text-sm font-extrabold ${L ? "font-black text-[#7C2D12]" : "text-amber-300"}`}>{coins}</span>
               </button>
 
               {/* Rewards: Refer & Earn + CK Mall — next to coins, where kids spend/earn them */}
-              {!guest && <Drop id="rewards" open={drop} setOpen={setDrop} title="Rewards"
-                trigger={<Gift size={16} className="text-pink-300" />} triggerCls="hover:bg-pink-500/15"
-                head={<><b className="text-sm">🎁 Rewards</b><span className="text-[11px] text-slate-400">Earn and spend your coins</span></>}>
-                <MenuItem href="/my/mall" icon={<Store size={16} />} tint="#fbbf24" label="CK Mall" sub="Spend coins on cool stuff" />
-                <MenuItem href="/my/referral" icon={<Gift size={16} />} tint="#f472b6" label="Refer & Earn" sub="Invite friends, win coins" />
-                <MenuItem href="/my/sparks" icon={<Zap size={16} />} tint="#f59e0b" label="Codo Sparks" sub="Questions for Codo, your AI buddy" />
+              {!guest && <Drop id="rewards" open={drop} setOpen={setDrop} title="Rewards" light={L}
+                trigger={<Gift size={16} className={L ? "text-[#DB2777]" : "text-pink-300"} />} triggerCls={L ? "hover:bg-[#FCE7F3]" : "hover:bg-pink-500/15"}
+                head={<><b className="text-sm">🎁 Rewards</b><span className={`text-[11px] ${L ? "text-[#6B7280]" : "text-slate-400"}`}>Earn and spend your coins</span></>}>
+                <MenuItem light={L} href="/my/mall" icon={<Store size={16} />} tint="#f59e0b" label="CK Mall" sub="Spend coins on cool stuff" />
+                <MenuItem light={L} href="/my/referral" icon={<Gift size={16} />} tint="#ec4899" label="Refer & Earn" sub="Invite friends, win coins" />
+                <MenuItem light={L} href="/my/sparks" icon={<Zap size={16} />} tint="#f97316" label="Codo Sparks" sub="Questions for Codo, your AI buddy" />
               </Drop>}
               {guest && (
                 <Link href="/signup" className="hidden h-9 items-center rounded-full bg-gradient-to-r from-amber-400 to-pink-500 px-3.5 text-[13px] font-extrabold text-[#1a1a2e] transition hover:-translate-y-px sm:flex">
@@ -259,56 +291,58 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
                 </Link>
               )}
 
-              <button onClick={() => setPanel("board")} title="Leaderboard" className={iconBtn + " hover:bg-amber-400/15"}>
-                <Trophy size={16} className="text-amber-400" />
+              <button onClick={() => setPanel("board")} title="Leaderboard" className={ib + (L ? " hover:bg-[#FEF3C7]" : " hover:bg-amber-400/15")}>
+                <Trophy size={16} className={L ? "text-[#D97706]" : "text-amber-400"} />
               </button>
-              <button onClick={refreshAll} title="Refresh" className={iconBtn + " hidden hover:bg-emerald-400/15 sm:flex"}>
-                <RefreshCw size={15} className="text-emerald-300" />
+              <button onClick={refreshAll} title="Refresh" className={ib + (L ? " hidden hover:bg-[#DCFCE7] sm:flex" : " hidden hover:bg-emerald-400/15 sm:flex")}>
+                <RefreshCw size={15} className={L ? "text-[#16A34A]" : "text-emerald-300"} />
               </button>
 
               {/* Help — one click straight to Help & Support (no menu needed) */}
               <Link href="/my/help" title="Need help? Ask us!"
-                className={`flex h-9 items-center justify-center gap-1.5 rounded-full border border-sky-400/40 bg-gradient-to-r from-sky-500/20 to-cyan-500/10 px-2.5 transition hover:-translate-y-px hover:from-sky-500/30 md:px-3 ${pathname.startsWith("/my/help") ? "ring-2 ring-sky-400/40" : ""}`}>
-                <span className="text-base leading-none">🙋</span><span className="hidden text-[13px] font-extrabold text-sky-200 md:inline">Help</span>
+                className={`flex h-9 items-center justify-center gap-1.5 rounded-full px-2.5 transition hover:-translate-y-px md:px-3 ${L
+                  ? "border-2 border-[#BAE6FD] bg-[#E0F2FE] hover:bg-[#BAE6FD]"
+                  : "border border-sky-400/40 bg-gradient-to-r from-sky-500/20 to-cyan-500/10 hover:from-sky-500/30"} ${pathname.startsWith("/my/help") ? "ring-2 ring-sky-400/40" : ""}`}>
+                <span className="text-base leading-none">🙋</span><span className={`hidden text-[13px] font-extrabold md:inline ${L ? "font-black text-[#0369A1]" : "text-sky-200"}`}>Help</span>
               </Link>
 
-              <NotificationBell />
+              <NotificationBell light={L} />
 
               {/* Profile: account things only */}
               <div className="relative">
                 <button onClick={() => { setMenu((m) => !m); setDrop(null); }} title="Your account"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-pink-500 text-sm font-extrabold ring-2 ring-violet-400/40 ring-offset-2 ring-offset-[#0f0f1a] transition hover:scale-105">
+                  className={`flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-pink-500 text-sm font-extrabold text-white ring-2 ring-offset-2 transition hover:scale-105 ${L ? "ring-[#F9A8D4] ring-offset-[#F7F6FB]" : "ring-violet-400/40 ring-offset-[#0f0f1a]"}`}>
                   {initial}
                 </button>
                 {menu && (
                   <>
                     <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
-                    <div className="absolute right-0 top-12 z-40 w-72 overflow-hidden rounded-2xl border border-white/10 bg-[#1a1a2e] shadow-2xl">
+                    <div className={`absolute right-0 top-12 z-40 w-72 overflow-hidden rounded-2xl shadow-2xl ${L ? "border-2 border-[#EDE9FE] bg-white text-[#1E1B4B]" : "border border-white/10 bg-[#1a1a2e]"}`}>
                       {/* Profile card */}
-                      <div className="relative overflow-hidden bg-gradient-to-br from-violet-600/40 via-fuchsia-600/20 to-transparent p-4">
+                      <div className={`relative overflow-hidden p-4 ${L ? "bg-gradient-to-br from-[#EDE9FE] via-[#FFF7E6] to-[#E0F2FE]" : "bg-gradient-to-br from-violet-600/40 via-fuchsia-600/20 to-transparent"}`}>
                         <div className="flex items-center gap-3">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-pink-500 text-lg font-extrabold ring-2 ring-white/20">{initial}</div>
+                          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-pink-500 text-lg font-extrabold text-white ring-2 ${L ? "ring-white" : "ring-white/20"}`}>{initial}</div>
                           <div className="min-w-0">
-                            <div className="truncate font-extrabold">{user?.name}</div>
-                            <div className="truncate text-xs text-slate-300">{guest ? "Temporary guest account" : user?.email}</div>
+                            <div className={`truncate font-extrabold ${L ? "font-black" : ""}`}>{user?.name}</div>
+                            <div className={`truncate text-xs ${L ? "text-[#6B7280]" : "text-slate-300"}`}>{guest ? "Temporary guest account" : user?.email}</div>
                           </div>
                         </div>
                         {xp && (
-                          <div className="mt-3 rounded-xl bg-black/25 px-3 py-2">
-                            <div className="flex justify-between text-[11px]"><b className="text-amber-300">⭐ Level {xp.level} · {xp.title}</b><span className="text-slate-400">{xp.xp} XP</span></div>
-                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-pink-500" style={{ width: `${Math.max(4, Math.min(100, xp.progressPct || 0))}%` }} /></div>
+                          <div className={`mt-3 rounded-xl px-3 py-2 ${L ? "bg-white/80" : "bg-black/25"}`}>
+                            <div className="flex justify-between text-[11px]"><b className={L ? "text-[#B45309]" : "text-amber-300"}>⭐ Level {xp.level} · {xp.title}</b><span className={L ? "font-bold text-[#6B7280]" : "text-slate-400"}>{xp.xp} XP</span></div>
+                            <div className={`mt-1.5 h-1.5 overflow-hidden rounded-full ${L ? "bg-[#EDE9FE]" : "bg-white/10"}`}><div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-pink-500" style={{ width: `${Math.max(4, Math.min(100, xp.progressPct || 0))}%` }} /></div>
                           </div>
                         )}
                       </div>
                       <div className="p-1.5">
-                        {!guest && <MenuItem href="/my/profile" icon={<User size={16} />} tint="#a78bfa" label="My Profile" />}
-                        {!guest && <MenuItem href="/my/orders" icon={<Receipt size={16} />} tint="#2dd4bf" label="My Orders" />}
-                        <MenuItem href="/my/rate" icon={<Star size={16} />} tint="#22c55e" label="Rate Us" />
-                        <MenuItem href="/my/about" icon={<Info size={16} />} tint="#22d3ee" label="About CodingKida" />
+                        {!guest && <MenuItem light={L} href="/my/profile" icon={<User size={16} />} tint="#8b5cf6" label="My Profile" />}
+                        {!guest && <MenuItem light={L} href="/my/orders" icon={<Receipt size={16} />} tint="#14b8a6" label="My Orders" />}
+                        <MenuItem light={L} href="/my/rate" icon={<Star size={16} />} tint="#22c55e" label="Rate Us" />
+                        <MenuItem light={L} href="/my/about" icon={<Info size={16} />} tint="#06b6d4" label="About CodingKida" />
                       </div>
-                      <div className="border-t border-white/10 p-1.5">
-                        <MenuItem href="/" icon={<Globe size={16} />} tint="#60a5fa" label="Go to CodingKida Website" />
-                        <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-400 hover:bg-red-500/10">
+                      <div className={`p-1.5 ${L ? "border-t-2 border-[#F5F3FF]" : "border-t border-white/10"}`}>
+                        <MenuItem light={L} href="/" icon={<Globe size={16} />} tint="#3b82f6" label="Go to CodingKida Website" />
+                        <button onClick={logout} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold ${L ? "font-bold text-[#DC2626] hover:bg-[#FEE2E2]" : "text-red-400 hover:bg-red-500/10"}`}>
                           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500/10"><LogOut size={16} /></span> {guest ? "Leave guest mode" : "Logout"}
                         </button>
                       </div>
@@ -319,9 +353,9 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
             </div>
           </header>
           {guest && (
-            <div className="mx-4 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/15 via-pink-500/10 to-violet-500/10 px-4 py-2.5 text-sm md:mx-6">
+            <div className={`mx-4 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl px-4 py-2.5 text-sm md:mx-6 ${L ? "border-2 border-[#FDE68A] bg-[#FFF7E6]" : "border border-amber-400/30 bg-gradient-to-r from-amber-500/15 via-pink-500/10 to-violet-500/10"}`}>
               <span className="text-lg">👋</span>
-              <span className="min-w-0 flex-1 font-semibold text-amber-100">
+              <span className={`min-w-0 flex-1 font-semibold ${L ? "font-bold text-[#92400E]" : "text-amber-100"}`}>
                 You&apos;re trying CodingKida as a <b>guest</b>. Quizzes, coins and badges all work, but they&apos;re deleted when you leave.
               </span>
               <Link href="/signup" className="rounded-full bg-gradient-to-r from-amber-400 to-pink-500 px-3.5 py-1.5 text-xs font-extrabold text-[#1a1a2e]">Sign up free to keep learning</Link>
@@ -333,10 +367,10 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
         {panel === "board" && <LeaderboardModal onClose={() => setPanel(null)} />}
         {leaveTo && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4" onClick={() => !leaving && setLeaveTo(null)}>
-            <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#1a1a2e] p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className={`w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl ${L ? "border-2 border-[#EDE9FE] bg-white text-[#1E1B4B]" : "border border-white/10 bg-[#1a1a2e]"}`} onClick={(e) => e.stopPropagation()}>
               <div className="text-5xl">🚪</div>
               <h2 className="mt-3 text-xl font-extrabold">Are you leaving?</h2>
-              <p className="mt-2 text-sm text-slate-300">
+              <p className={`mt-2 text-sm ${L ? "text-[#4B5563]" : "text-slate-300"}`}>
                 You&apos;re in guest mode. If you leave My Classroom, your coins, badges, quiz answers and progress will be <b className="text-pink-300">deleted</b>.
               </p>
               <p className="mt-2 text-xs text-slate-400">Sign up for free to keep everything next time.</p>
@@ -359,22 +393,23 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
 }
 
 const iconBtn = "flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 transition hover:-translate-y-px";
+const iconBtnLight = "flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#EDE9FE] bg-white transition hover:-translate-y-px";
 
 /** Small top-bar dropdown (Rewards / Help). Only one open at a time via `open` id. */
-function Drop({ id, open, setOpen, title, trigger, triggerCls, head, children, wide }: {
-  id: string; open: string | null; setOpen: (v: string | null) => void; title: string; wide?: boolean;
+function Drop({ id, open, setOpen, title, trigger, triggerCls, head, children, wide, light }: {
+  id: string; open: string | null; setOpen: (v: string | null) => void; title: string; wide?: boolean; light?: boolean;
   trigger: React.ReactNode; triggerCls: string; head: React.ReactNode; children: React.ReactNode;
 }) {
   const isOpen = open === id;
   return (
     <div className="relative">
       <button onClick={() => setOpen(isOpen ? null : id)} title={title}
-        className={`${wide ? "flex h-9 items-center justify-center rounded-full border transition hover:-translate-y-px" : iconBtn} ${triggerCls} ${isOpen ? "ring-2 ring-white/15" : ""}`}>{trigger}</button>
+        className={`${wide ? "flex h-9 items-center justify-center rounded-full border transition hover:-translate-y-px" : light ? iconBtnLight : iconBtn} ${triggerCls} ${isOpen ? (light ? "ring-2 ring-[#DDD6FE]" : "ring-2 ring-white/15") : ""}`}>{trigger}</button>
       {isOpen && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(null)} />
-          <div className="absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-2xl border border-white/10 bg-[#1a1a2e] shadow-2xl">
-            <div className="flex flex-col gap-0.5 border-b border-white/10 bg-white/[0.03] px-4 py-3">{head}</div>
+          <div className={`absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-2xl shadow-2xl ${light ? "border-2 border-[#EDE9FE] bg-white text-[#1E1B4B]" : "border border-white/10 bg-[#1a1a2e]"}`}>
+            <div className={`flex flex-col gap-0.5 px-4 py-3 ${light ? "border-b-2 border-[#F5F3FF] bg-[#F7F6FB]" : "border-b border-white/10 bg-white/[0.03]"}`}>{head}</div>
             <div className="p-1.5" onClick={() => setOpen(null)}>{children}</div>
           </div>
         </>
@@ -384,13 +419,13 @@ function Drop({ id, open, setOpen, title, trigger, triggerCls, head, children, w
 }
 
 /** Menu row with a coloured icon tile (kid-friendly, easy to scan). */
-function MenuItem({ href, icon, tint, label, sub }: { href: string; icon: React.ReactNode; tint: string; label: string; sub?: string }) {
+function MenuItem({ href, icon, tint, label, sub, light }: { href: string; icon: React.ReactNode; tint: string; label: string; sub?: string; light?: boolean }) {
   return (
-    <Link href={href} className="group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition hover:bg-white/[0.06]">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition group-hover:scale-110" style={{ background: `${tint}22`, color: tint }}>{icon}</span>
+    <Link href={href} className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition ${light ? "hover:bg-[#F5F3FF]" : "hover:bg-white/[0.06]"}`}>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition group-hover:scale-110" style={{ background: `${tint}${light ? "1f" : "22"}`, color: tint }}>{icon}</span>
       <span className="min-w-0">
-        <span className="block font-semibold text-white">{label}</span>
-        {sub && <span className="block truncate text-[11px] text-slate-400">{sub}</span>}
+        <span className={`block ${light ? "font-extrabold text-[#1E1B4B]" : "font-semibold text-white"}`}>{label}</span>
+        {sub && <span className={`block truncate text-[11px] ${light ? "font-semibold text-[#6B7280]" : "text-slate-400"}`}>{sub}</span>}
       </span>
     </Link>
   );

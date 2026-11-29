@@ -6,17 +6,14 @@ import BrandText from "@/components/BrandText";
 import ScrollToHash from "@/components/ScrollToHash";
 import DemoVideo from "@/components/DemoVideo";
 import HomeHero from "@/components/home/HomeHero";
-import ClassPicker from "@/components/home/ClassPicker";
 import HomeCourses from "@/components/home/HomeCourses";
 import LearnLoop from "@/components/home/LearnLoop";
 import KidsPricing from "@/components/home/KidsPricing";
 import ParentsSection from "@/components/home/ParentsSection";
 import HomeFaq from "@/components/home/HomeFaq";
 import AppBand from "@/components/home/AppBand";
-import FreeZone from "@/components/home/FreeZone";
-import PlayArea from "@/components/home/PlayArea";
 import LiveAndSchools from "@/components/home/LiveAndSchools";
-import { getHomeCourses } from "@/app/services/home.service";
+import { getHomeCourses, getEnrolledStudentCount } from "@/app/services/home.service";
 import { getFreeLessons } from "@/app/services/free-learning.service";
 import { getPublicLiveClasses } from "@/app/services/live-public.service";
 import { getPublicWeekly } from "@/app/services/weekly-public.service";
@@ -31,19 +28,21 @@ const nunito = Nunito({ subsets: ["latin"], weight: ["400", "600", "700", "800",
 async function HeroWithData() {
   await connection();
   // All cached in memory (1–5 min) and each returns an empty value on error.
-  const [courses, freeLessons, live, weekly, proof] = await Promise.all([
+  const [courses, freeLessons, live, weekly, proof, students] = await Promise.all([
     getHomeCourses(),
     getFreeLessons(),
     getPublicLiveClasses(),
     getPublicWeekly().catch(() => null),
     getSocialProof(),
+    getEnrolledStudentCount(),
   ]);
   const stats = {
     courses: courses.length,
     lessons: courses.reduce((s, c) => s + c.lessonCount, 0),
     freeLessons: freeLessons.length,
-    students: courses.reduce((s, c) => s + c.studentCount, 0),
-    lessonsThisWeek: proof.lessonsThisWeek,
+    students,
+    exercises: courses.reduce((s, c) => s + c.exerciseCount, 0),
+    quizzes: courses.reduce((s, c) => s + c.quizCount, 0),
     avgRating: proof.avgRating,
     ratingCount: proof.ratingCount,
   };
@@ -79,15 +78,13 @@ export default function Home() {
       <Suspense fallback={<CoursesFallback />}>
         <HomeCourses />
       </Suspense>
-      <Suspense fallback={null}>
-        <StudentVoices />
-      </Suspense>
-      <FreeZone />
-      <PlayArea />
       <LiveAndSchools />
       <LearnLoop />
       <DemoVideo />
-      <ClassPicker />
+      {/* Reviews right before the price: proof first, then the plan (like Coursera / Udemy) */}
+      <Suspense fallback={null}>
+        <StudentVoices />
+      </Suspense>
       <KidsPricing />
       <ParentsSection />
       <HomeFaq />

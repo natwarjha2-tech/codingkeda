@@ -233,7 +233,7 @@ function notifHref(n: Notif): string | null {
   return map[t] || null;
 }
 
-export function NotificationBell() {
+export function NotificationBell({ light = false }: { light?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notif[]>([]);
@@ -257,14 +257,16 @@ export function NotificationBell() {
   return (
     <div className="relative">
       <button onClick={() => { setOpen((o) => !o); if (!open) load(); }} title="Notifications"
-        className="relative flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 hover:bg-violet-500/20">
-        <Bell size={15} className="text-white/80" />
-        {unread > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold">{unread > 99 ? "99+" : unread}</span>}
+        className={light
+          ? "relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#EDE9FE] bg-white transition hover:-translate-y-px hover:bg-[#F5F3FF]"
+          : "relative flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 hover:bg-violet-500/20"}>
+        <Bell size={15} className={light ? "text-[#7C3AED]" : "text-white/80"} />
+        {unread > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-50 w-[22rem] max-w-[92vw] overflow-hidden rounded-2xl border border-violet-400/25 bg-[#16213e] shadow-2xl">
+          <div className="absolute right-0 top-10 z-50 w-[22rem] max-w-[92vw] overflow-hidden rounded-2xl border border-violet-400/25 bg-[#16213e] text-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <b>Notifications</b>
               <div className="flex gap-3 text-xs">

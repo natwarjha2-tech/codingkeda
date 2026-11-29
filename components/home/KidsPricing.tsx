@@ -22,7 +22,7 @@ export default function KidsPricing() {
             <p className="mt-1 text-white/85">4 subjects in one plan: AI, Cyber Safety, Robotics and GreenTech.</p>
             <PriceBlock light />
             <Features light items={["All 4 subjects", "Videos, quizzes and coding exercises", "Medals, coins and XP", "Certificate on completion", "Phone app and computer app"]} />
-            <a href="/payment" className="mt-8 block text-center rounded-2xl bg-white text-[#5B21B6] px-6 py-4 text-lg font-black border-b-[6px] border-[#DDD6FE] hover:bg-[#FAF5FF] active:translate-y-0.5 transition-all">
+            <a href="/payment" data-codo="4 subjects in one plan, best value! ✨ Tap to get ZenAlpha." className="mt-8 block text-center rounded-2xl bg-white text-[#5B21B6] px-6 py-4 text-lg font-black border-b-[6px] border-[#DDD6FE] hover:bg-[#FAF5FF] active:translate-y-0.5 transition-all">
               Get ZenAlpha →
             </a>
           </div>

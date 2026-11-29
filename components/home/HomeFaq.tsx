@@ -7,7 +7,7 @@ const FAQS = [
   { q: "Does my child need a laptop?", a: "No. Lessons, quizzes and coding work on the CodingKida phone app. The desktop app on a laptop or computer gives a bigger screen for coding." },
   { q: "How much does it cost?", a: `A plan costs ${rupees(PLAN_PRICE)} for ${months} months of full access. You pay once; there is no monthly bill.` },
   { q: "What are medals, coins and XP?", a: "Top quiz and coding scores win Gold, Silver or Bronze medals and coins. Coins can be used in CK Mall. XP is earned for every video, quiz and exercise, and every 100 XP is a new level." },
-  { q: "Can children learn offline?", a: "Yes. Videos can be downloaded in the app and watched without internet." },
+  { q: "Can children learn offline?", a: "Yes. Videos can be downloaded on the website, the phone app or the computer app and watched without internet." },
   { q: "Is there a certificate?", a: "Yes. Students get a certificate when they complete a course." },
 ];
 

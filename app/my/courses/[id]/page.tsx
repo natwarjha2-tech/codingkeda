@@ -14,7 +14,11 @@ import { isGuestSession } from "@/services/auth";
 
 type Lesson = { id: string; title: string; duration?: string | null; isFree: boolean; hasVideo?: boolean };
 type Material = { id: string; title: string; fileUrl: string; fileType?: string | null };
-type Module = { id: string; title: string; lessons: Lesson[]; materials?: Material[] };
+type Module = {
+  id: string; title: string; lessons: Lesson[]; materials?: Material[];
+  /** Names only, sent when the student is not enrolled: shown locked. */
+  lockedMaterials?: { id: string; title: string; fileType?: string | null }[];
+};
 type Course = {
   id: string; title: string; subtitle?: string | null; instructor?: string | null; isFree?: boolean;
   modules: Module[]; isEnrolled: boolean; accessEndsAt?: string | null; accessExpired?: boolean;
@@ -195,7 +199,10 @@ export default function CourseDetail() {
           <div className="space-y-3">
             {course.modules.map((m, mi) => {
               const open = openMod === mi;
-              const mats = m.materials || [];
+              // Enrolled: real files. Not enrolled: names only, shown locked (tap → unlock the course).
+              const mats: Material[] = m.materials?.length
+                ? m.materials
+                : (m.lockedMaterials || []).map((x) => ({ id: x.id, title: x.title, fileType: x.fileType, fileUrl: "" }));
               const rows = m.lessons.map((l) => {
                 n += 1;
                 const idx = n;
@@ -265,7 +272,12 @@ export default function CourseDetail() {
                                       ? <Link href="/my/downloads" className="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Downloaded ✓</Link>
                                       : <button onClick={() => downloadMaterial(mt, m)} disabled={state === "busy"} className="rounded-md border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-[11px] font-semibold text-green-400 hover:bg-green-500/20 disabled:opacity-60">{state === "busy" ? "Saving…" : "Download"}</button>}
                                   </>
-                                ) : <Lock size={12} className="text-white/40" />}
+                                ) : (
+                                  <button onClick={() => goLesson({ id: "", title: mt.title, isFree: false })} title="Unlock the course to open this file"
+                                    className="flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-white/60 hover:bg-white/10">
+                                    <Lock size={11} /> Unlock
+                                  </button>
+                                )}
                               </div>
                             );
                           })}

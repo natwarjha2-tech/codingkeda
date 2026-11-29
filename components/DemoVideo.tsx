@@ -62,6 +62,7 @@ export default function DemoVideo() {
           {/* Play Button */}
           <button
             onClick={handleOpen}
+            data-codo="Press play for a quick tour of CodingKida! 🎥"
             className="group relative inline-flex items-center justify-center w-20 h-20 md:w-24 md:h-24 rounded-full bg-purple-600 hover:bg-purple-700 transition-all shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 hover:scale-105"
           >
             <PlayCircle size={40} className="text-white" />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import SessionGuard from "@/components/SessionGuard";
+import CodoGuide from "@/components/site/CodoGuide";
 import Providers from "@/components/Providers";
 import { SITE_URL } from "@/app/lib/site";
 
@@ -53,6 +54,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <SessionGuard />
           {children}
+          {/* Floating Codo guide: public website pages only (it checks the path itself) */}
+          <CodoGuide />
         </Providers>
       </body>
     </html>

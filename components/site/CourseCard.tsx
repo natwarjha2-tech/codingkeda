@@ -11,6 +11,15 @@ export const CARD_PALETTE = [
   { bg: "bg-[#FCE7F3]", edge: "border-[#F9A8D4]", ink: "text-[#BE185D]", btn: "bg-[#EC4899] border-[#BE185D]" },
 ];
 
+/** Total course time: from lesson durations, else the admin-entered hours. */
+function fmtTime(secs: number, hours: number): string {
+  if (secs > 0) {
+    const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
+    return h ? `${h}h ${m}m` : `${Math.max(1, m)} min`;
+  }
+  return hours > 0 ? `${hours} hrs` : "—";
+}
+
 /** One bright course card: View course · Try free · Subscribe. */
 export default function CourseCard({ course: c, index }: { course: HomeCourse; index: number }) {
   const p = CARD_PALETTE[index % CARD_PALETTE.length];
@@ -26,11 +35,18 @@ export default function CourseCard({ course: c, index }: { course: HomeCourse; i
       </Link>
       {c.subtitle && <p className="mt-3 text-[#4B5563] leading-relaxed line-clamp-3">{c.subtitle}</p>}
 
-      <div className="mt-4 flex flex-wrap gap-2 text-sm font-bold">
-        {c.lessonCount > 0 && <span className="rounded-full bg-white px-3 py-1 text-[#374151]">🎬 {c.lessonCount} lessons</span>}
-        {c.totalHours > 0 && <span className="rounded-full bg-white px-3 py-1 text-[#374151]">⏱ {c.totalHours} hrs</span>}
+      {/* Course facts, like the mobile and desktop apps: time · students · lessons · quizzes */}
+      <div className="mt-4 grid grid-cols-2 gap-2 text-sm font-bold text-[#374151]">
+        <span className="rounded-xl bg-white px-3 py-2">⏱ {fmtTime(c.totalDurationSeconds, c.totalHours)}</span>
+        <span className="rounded-xl bg-white px-3 py-2">🎓 {c.studentCount} student{c.studentCount === 1 ? "" : "s"}</span>
+        <span className="rounded-xl bg-white px-3 py-2">🎬 {c.lessonCount} lesson{c.lessonCount === 1 ? "" : "s"}</span>
+        <span className="rounded-xl bg-white px-3 py-2">📝 {c.quizCount} quiz{c.quizCount === 1 ? "" : "zes"}</span>
+        <span className="rounded-xl bg-white px-3 py-2">💻 {c.exerciseCount} exercise{c.exerciseCount === 1 ? "" : "s"}</span>
+        {c.hasCert && <span className="rounded-xl bg-white px-3 py-2">🎓 Test &amp; Certificate</span>}
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-2 text-sm font-bold">
         {c.rating > 0 && <span className="rounded-full bg-white px-3 py-1 text-[#374151]">⭐ {c.rating.toFixed(1)}</span>}
-        {c.hasCert && <span className="rounded-full bg-white px-3 py-1 text-[#374151]">🎓 Certificate</span>}
         {c.inZenAlpha && <span className="rounded-full bg-[#FFD84D] px-3 py-1 text-[#7C2D12]">✨ In ZenAlpha</span>}
       </div>
 
@@ -39,7 +55,7 @@ export default function CourseCard({ course: c, index }: { course: HomeCourse; i
           View course →
         </Link>
         <div className="grid grid-cols-2 gap-2">
-          <Link href={`/free-learning?course=${encodeURIComponent(c.id)}`} className="text-center rounded-xl bg-white px-3 py-2 text-sm font-black text-[#15803D] border-2 border-white hover:border-[#86EFAC]">
+          <Link href={`/free-learning?course=${encodeURIComponent(c.id)}`} data-codo={`Watch a free ${c.title} lesson first! 🎬 Tap “Try free”.`} className="text-center rounded-xl bg-white px-3 py-2 text-sm font-black text-[#15803D] border-2 border-white hover:border-[#86EFAC]">
             🎈 Try free
           </Link>
           <Link href={`/pricing?course=${encodeURIComponent(c.id)}`} className="text-center rounded-xl bg-white px-3 py-2 text-sm font-black text-[#6D28D9] border-2 border-white hover:border-[#C4B5FD]">

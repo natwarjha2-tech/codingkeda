@@ -11,6 +11,24 @@ import { SITE_URL } from "@/app/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
+/** Stored lesson length ("1356", "22:36" or "1:02:03") → "22:36" / "1:02:03", like the apps. */
+function lessonTime(d: string | null | undefined): string {
+  const s = String(d ?? "").trim();
+  if (!s || s === "0" || s === "00:00") return "";
+  let secs = 0;
+  if (!s.includes(":")) secs = parseInt(s, 10) || 0;
+  else {
+    const p = s.split(":").map((x) => parseInt(x, 10) || 0);
+    secs = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + (p[1] || 0);
+  }
+  if (secs <= 0) return "";
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), x = secs % 60;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${two(m)}:${two(x)}` : `${two(m)}:${two(x)}`;
+}
+
+const fileIcon = (t: string) => (t === "ppt" ? "📊" : t === "doc" ? "📝" : t === "image" ? "🖼️" : "📄");
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await connection();
   const { id } = await params;
@@ -113,10 +131,26 @@ export default async function CoursePage({ params }: Props) {
                         <span className="text-sm font-black text-[#9CA3AF] w-6">{j + 1}</span>
                         <span className="flex-1 font-semibold text-[#374151]">{l.title}</span>
                         {l.isFree && <span className="rounded-full bg-[#DCFCE7] px-3 py-0.5 text-xs font-black text-[#15803D]">FREE</span>}
-                        {l.duration && <span className="text-xs font-bold text-[#6B7280]">{l.duration}</span>}
+                        {lessonTime(l.duration) && <span className="text-xs font-bold text-[#6B7280]">⏱ {lessonTime(l.duration)}</span>}
+                        {!l.isFree && <span className="text-xs" title="For enrolled students">🔒</span>}
                       </li>
                     ))}
                   </ol>
+                  {m.materials.length > 0 && (
+                    <div className="mt-4 border-t border-[#F1EFF8] pt-4">
+                      <div className="mb-2 text-xs font-black uppercase tracking-wide text-[#6B7280]">📎 Course material</div>
+                      <ul className="space-y-2">
+                        {m.materials.map((x) => (
+                          <li key={x.id} className="flex items-center gap-3 rounded-2xl bg-[#FAFAFF] px-4 py-3">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-base shadow-sm">{fileIcon(x.fileType)}</span>
+                            <span className="flex-1 font-semibold text-[#374151]">{x.title}</span>
+                            <span className="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-black uppercase text-[#6B7280]">{x.fileType || "file"}</span>
+                            <span className="flex items-center gap-1 text-xs font-bold text-[#9CA3AF]" title="Unlocks in My Classroom after you enroll">🔒 Enrolled</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </details>
               ))}
               {c.modules.length === 0 && <p className="text-[#6B7280]">Lessons are being added. Check back soon!</p>}
@@ -184,29 +218,33 @@ export default async function CoursePage({ params }: Props) {
         </div>
       </section>
 
-      {/* Where things happen: website vs app */}
+      {/* Learn anywhere: the same course on the website, phone and computer */}
       <section className="px-5 pb-12">
         <div className="max-w-6xl mx-auto">
-          <h2 className="text-3xl font-black">Website or app? 📱💻</h2>
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="rounded-[24px] bg-white border-2 border-[#BBF7D0] p-6">
-              <h3 className="text-xl font-black text-[#15803D]">🌐 On this website</h3>
-              <ul className="mt-3 space-y-2 text-[#374151] font-semibold">
-                <li>✅ See the full syllabus</li>
-                <li>✅ Watch free sample lessons</li>
-                <li>✅ Free tutorials and the code playground</li>
-                <li>✅ Buy a plan and see your billing</li>
-              </ul>
-            </div>
-            <div className="rounded-[24px] bg-white border-2 border-[#DDD6FE] p-6">
-              <h3 className="text-xl font-black text-[#6D28D9]">📱 In the CodingKida app</h3>
-              <ul className="mt-3 space-y-2 text-[#374151] font-semibold">
-                <li>✅ Every lesson video, offline downloads</li>
-                <li>✅ Quizzes, coding exercises and medals</li>
-                <li>✅ Live classes and the AI helper</li>
-                <li>✅ Certificate when you finish</li>
-              </ul>
-            </div>
+          <h2 className="text-3xl font-black">Learn anywhere 🌐📱💻</h2>
+          <p className="mt-2 text-lg text-[#6B7280]">One account, the same course everywhere. Your progress, coins and medals follow you.</p>
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[
+              { e: "🌐", t: "Website", d: "My Classroom in any browser", edge: "border-[#BBF7D0]", ink: "text-[#15803D]" },
+              { e: "📱", t: "Phone app", d: "Android app for learning on the go", edge: "border-[#DDD6FE]", ink: "text-[#6D28D9]" },
+              { e: "💻", t: "Computer app", d: "Windows app for the home or school lab", edge: "border-[#BAE6FD]", ink: "text-[#0369A1]" },
+            ].map((p) => (
+              <div key={p.t} className={`rounded-[24px] bg-white border-2 ${p.edge} p-6`}>
+                <h3 className={`text-xl font-black ${p.ink}`}>{p.e} {p.t}</h3>
+                <p className="text-sm font-bold text-[#6B7280]">{p.d}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 rounded-[24px] bg-white border-2 border-[#EDE9FE] p-6">
+            <h3 className="text-lg font-black">✨ On all three you get</h3>
+            <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#374151] font-semibold">
+              <li>✅ Every lesson video and the PPT notes</li>
+              <li>✅ Quizzes, coding exercises and medals</li>
+              <li>✅ Live classes and Codo, the AI helper</li>
+              <li>✅ Final test and certificate</li>
+              <li>✅ Offline downloads to watch without internet</li>
+              <li>✅ Progress, coins and XP that stay in sync</li>
+            </ul>
           </div>
 
           <h2 className="mt-12 text-3xl font-black">Questions about this course</h2>

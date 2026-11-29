@@ -130,7 +130,7 @@ export default function PlayArea() {
                     <p className="text-[#4B5563]">{item.why}</p>
                     <div className="mt-3 flex flex-wrap gap-3">
                       <button onClick={next} className="rounded-xl bg-[#7C3AED] px-5 py-2 font-black text-white">Next puzzle →</button>
-                      <Link href="/free-learning" className="rounded-xl bg-white px-5 py-2 font-black text-[#6D28D9] border-2 border-[#DDD6FE]">Learn this properly</Link>
+                      <Link href="/learn" className="rounded-xl bg-white px-5 py-2 font-black text-[#6D28D9] border-2 border-[#DDD6FE]">Learn this properly</Link>
                     </div>
                   </div>
                 )}
@@ -179,7 +179,7 @@ export default function PlayArea() {
         </div>
 
         <div className="mt-8 text-center">
-          <Link href="/free-learning" className="inline-block rounded-2xl bg-[#7C3AED] px-8 py-4 text-lg font-black text-white border-b-[6px] border-[#5B21B6] hover:brightness-110">
+          <Link href="/free-learning?tab=videos" scroll={false} className="inline-block rounded-2xl bg-[#7C3AED] px-8 py-4 text-lg font-black text-white border-b-[6px] border-[#5B21B6] hover:brightness-110">
             Enjoyed it? Try a free lesson →
           </Link>
         </div>
