@@ -109,10 +109,15 @@ export async function GET(
     // Sign the original video URL (skip if already signed). Presigning is a
     // local HMAC op (~1ms) — collect all signing promises and await them in one
     // parallel batch rather than sequentially.
+    // HLS-only clients (website, updated apps send ?hlsOnly=1): when the HLS
+    // stream is ready, send NO MP4 links at all, so there's no whole-file link to
+    // save. Older installed apps don't send the flag and keep getting MP4.
+    const hlsOnly = req.nextUrl.searchParams.get("hlsOnly") === "1"
+      && media?.hlsStatus === "ready" && isCloudFrontConfigured();
     const alreadySigned = lesson.videoUrl?.includes("X-Amz-Signature");
     const signUrls: Promise<void>[] = [];
-    let signedVideoUrl = lesson.videoUrl;
-    if (!alreadySigned && s3KeyRaw) {
+    let signedVideoUrl = hlsOnly ? "" : lesson.videoUrl;
+    if (!hlsOnly && !alreadySigned && s3KeyRaw) {
       signUrls.push(
         getSignedFileUrlFromUrl(lesson.videoUrl).then((u) => { signedVideoUrl = u; })
       );
@@ -131,7 +136,7 @@ export async function GET(
       if (isCloudFrontConfigured() && media.hlsStatus === "ready") {
         hlsMasterUrl = media.hlsMasterUrl || getHlsMasterUrl(`hls/${media.id}`);
       }
-      if (media.hlsStatus === "ready" && media.hlsS3Prefix && hlsQualities.length > 0) {
+      if (!hlsOnly && media.hlsStatus === "ready" && media.hlsS3Prefix && hlsQualities.length > 0) {
         for (const q of hlsQualities) {
           const qKey = `${media.hlsS3Prefix}/${q}.mp4`;
           signUrls.push(

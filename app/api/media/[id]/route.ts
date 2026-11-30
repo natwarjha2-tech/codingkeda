@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { getSignedFileUrl } from "@/app/lib/s3";
+import { requireAdmin } from "@/app/lib/middleware";
 
+/** GET /api/media/:id — one media item. Admin only. */
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { error } = requireAdmin(req);
+    if (error) return error;
     const { id } = await params;
     const signed = req.nextUrl.searchParams.get("signed") === "true";
 
@@ -30,6 +34,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { error } = requireAdmin(req);
+    if (error) return error;
     const { id } = await params;
 
     await prisma.media.update({

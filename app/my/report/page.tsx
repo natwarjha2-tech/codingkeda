@@ -6,6 +6,7 @@ import { api, apiCached, apiOnce } from "../api";
 import { useMy } from "../MyContext";
 import { Loading, PageHeader, btn, fmtDate } from "@/components/my/ui";
 import { friendlyCoinReason } from "@/app/lib/medals";
+import { drawReportCard } from "../reportCard";
 
 /**
  * My Report — same as the mobile app (CodingKidaApps/app/my-report.tsx):
@@ -98,6 +99,11 @@ export default function ReportPage() {
   const [hist, setHist] = useState<{ joinedAt: string | null; days: DayRec[] }>({ joinedAt: null, days: [] });
   const [streak, setStreak] = useState(0);
   const [weekAct, setWeekAct] = useState<DayActivity[]>([]);
+  // Weekly report as a picture card (shared to WhatsApp).
+  const [cardBusy, setCardBusy] = useState(false);
+  const [cardUrl, setCardUrl] = useState<string | null>(null);
+  const [cardMsg, setCardMsg] = useState("");
+  useEffect(() => () => { if (cardUrl) URL.revokeObjectURL(cardUrl); }, [cardUrl]);
   const [profile, setProfile] = useState<{ name: string; parentName: string; parentContact: string }>({ name: "", parentName: "", parentContact: "" });
   const [viewAbs, setViewAbs] = useState<number | null>(null);
   const [badgeSel, setBadgeSel] = useState<string | null>(null);
@@ -323,6 +329,43 @@ export default function ReportPage() {
   })();
   const waUrl = `https://wa.me/${parentNum || ""}?text=${encodeURIComponent(reportText)}`;
 
+  // Picture card: share the PNG (phone / Windows share sheet → WhatsApp). If the
+  // browser can't share files, download the picture and open WhatsApp with a
+  // short note so the parent can attach it.
+  const makeCard = () => drawReportCard({
+    studentName, weekLabel: currentWeekLabel(), learningTime: fmtKpi(weekMins) === "—" ? "0 min" : fmtKpi(weekMins),
+    activeDays: weekDays, activeNames: wk.activeNames, lessons: wk.lessons, quizzes: wk.quizzes, avgScore: wk.avgScore,
+    solved: wk.solved, coinsWeek: wk.coins, badgesWeek: wk.badges, weeklyChallenges: streak, coinBalance: coins.totalCoins,
+    lessonsTotal: totalLessons, achievementsTotal: ach.length, daily: wk.daily,
+    courses: courses.map((c) => ({ title: c.title, pct: Math.round(c.progressPercent || 0), done: c.completedLessons || 0, total: c.totalLessons || 0 })),
+    motivation: `${motivation.title} ${motivation.text}`,
+  });
+  const previewCard = async () => {
+    setCardBusy(true); setCardMsg("");
+    try { const b = await makeCard(); setCardUrl(URL.createObjectURL(b)); }
+    catch { setCardMsg("Could not create the picture."); }
+    finally { setCardBusy(false); }
+  };
+  const shareCard = async () => {
+    setCardBusy(true); setCardMsg("");
+    try {
+      const blob = await makeCard();
+      const file = new File([blob], `CodingKida-report-${studentName.replace(/\s+/g, "-")}.png`, { type: "image/png" });
+      const caption = `📊 Weekly Learning Report · ${studentName} · ${currentWeekLabel()}\n— Team CodingKida`;
+      if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: caption, title: "Weekly Learning Report" });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        window.open(`https://wa.me/${parentNum || ""}?text=${encodeURIComponent(caption + "\n(Report picture attached 📎)")}`, "_blank", "noopener");
+        setCardMsg("Picture downloaded — attach it in WhatsApp with 📎.");
+      }
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) setCardMsg("Could not share the picture. Try again.");
+    } finally { setCardBusy(false); }
+  };
+
   return (
     <div className="w-full space-y-4 pt-2">
       <PageHeader icon="📊" back="/my/dashboard" title={<><span>My </span><span className="bg-gradient-to-r from-violet-400 to-pink-500 bg-clip-text text-transparent">Report</span></>} sub="Your learning journey at a glance 🚀"
@@ -416,11 +459,30 @@ export default function ReportPage() {
                 <div className="text-xs text-slate-400">{parentNum ? `Goes to ${profile.parentName || "your parent"} · ${maskNumber(parentNum)}` : "Add your parent’s WhatsApp number to send it in one tap"}</div>
               </div>
             </div>
-            <a href={waUrl} target="_blank" rel="noopener noreferrer"
-              className="block rounded-xl bg-[#25D366] py-3 text-center text-sm font-black text-white transition hover:brightness-105">💬 Send this week’s report on WhatsApp</a>
+            <button onClick={shareCard} disabled={cardBusy}
+              className="block w-full rounded-xl bg-[#25D366] py-3 text-center text-sm font-black text-white transition hover:brightness-105 disabled:opacity-70">
+              {cardBusy ? "⏳ Making the report card…" : "🖼️ Send report card on WhatsApp"}
+            </button>
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+              <button onClick={previewCard} disabled={cardBusy} className="font-bold text-[#25D366] hover:underline">👀 See the card</button>
+              <a href={waUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-400 hover:text-slate-200">or send as text</a>
+            </div>
+            {cardMsg && <div className="mt-2 text-xs font-semibold text-amber-300">{cardMsg}</div>}
             {!parentNum && <Link href="/my/profile" className="mt-2 block text-center text-sm font-extrabold text-[#25D366] hover:underline">＋ Add parent’s number</Link>}
+            {cardUrl && (
+              <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4" onClick={() => setCardUrl(null)}>
+                <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-[#16162a] p-3" onClick={(e) => e.stopPropagation()}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={cardUrl} alt="Weekly report card" className="w-full rounded-xl" />
+                  <div className="mt-3 flex gap-2">
+                    <button onClick={shareCard} className="flex-1 rounded-xl bg-[#25D366] py-2.5 text-sm font-black text-white">Send on WhatsApp</button>
+                    <button onClick={() => setCardUrl(null)} className="rounded-xl bg-white/10 px-4 py-2.5 text-sm font-bold">Close</button>
+                  </div>
+                </div>
+              </div>
+            )}
             <details className="mt-3 text-xs text-slate-400">
-              <summary className="cursor-pointer font-semibold text-slate-300">👀 Preview the message</summary>
+              <summary className="cursor-pointer font-semibold text-slate-300">👀 Preview the text message</summary>
               <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-xl bg-black/30 p-3 font-sans text-[12px] leading-relaxed text-slate-200">{reportText}</pre>
             </details>
           </section>

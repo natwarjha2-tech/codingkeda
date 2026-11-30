@@ -57,7 +57,7 @@ export default function MallPage() {
     finally { setBusy(""); }
   };
 
-  const header = <PageHeader icon="🏬" title="CodingKida Mall" sub="Turn your learning into rewards" />;
+  const header = <PageHeader icon="🏪" title="CK Mall" sub="Turn your learning into rewards" />;
   if (!mall) return <div className="w-full pt-2">{header}<Loading text="Loading offers..." /></div>;
 
   return (

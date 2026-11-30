@@ -9,7 +9,7 @@ import { Bar, btn } from "@/components/my/ui";
 import DeleteAccountModal from "@/components/my/DeleteAccountModal";
 
 type Student = {
-  name: string; email: string; studentName?: string | null; studentDob?: string | null; studentGrade?: string | null;
+  name: string; email: string; createdAt?: string | null; enrolledSince?: string | null; studentName?: string | null; studentDob?: string | null; studentGrade?: string | null;
   studentGender?: string | null; studentSchool?: string | null; parentName?: string | null; parentEmail?: string | null; parentContact?: string | null;
 };
 type Xp = { level: number; title: string; xp: number; progressPct: number; toNext: number; next?: { level: number; title: string } | null };
@@ -105,6 +105,11 @@ export default function ProfilePage() {
 
   if (!s) return <div className="py-16 text-center text-slate-400">Loading profile…</div>;
   const initial = (s.name || "?").charAt(0).toUpperCase();
+  // Joined date — real account date (same as the mobile app); hidden if missing.
+  const joined = (() => {
+    const d = new Date(s.createdAt || s.enrolledSince || "");
+    return isNaN(d.getTime()) ? null : d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  })();
   const active = TABS.find((t) => t.key === tab)!;
   const filled = [s.name, s.studentName, s.studentDob, s.studentGrade, s.studentGender, s.studentSchool, s.parentName, s.parentEmail, s.parentContact, avatar];
   const complete = Math.round((filled.filter((v) => !!(v && String(v).trim())).length / filled.length) * 100);
@@ -142,6 +147,13 @@ export default function ProfilePage() {
             <Stat icon="📚" value={courses} label="Courses" tint="139,92,246" href="/my/enrolled" />
             <Stat icon="🪙" value={coins} label="Coins" tint="245,158,11" href="/my/mall" />
             <Stat icon="🏅" value={badges} label="Badges" tint="244,63,94" href="/my/achievements" />
+            {joined && (
+              <div className="flex min-w-[92px] flex-col items-center justify-center rounded-2xl border px-4 py-3 text-center" style={{ borderColor: "rgba(56,189,248,0.3)", background: "rgba(56,189,248,0.08)" }}>
+                <span className="text-xl">🎓</span>
+                <span className="mt-1 text-lg font-extrabold leading-tight">{joined}</span>
+                <span className="text-[11px] text-slate-400">Joined</span>
+              </div>
+            )}
             {xp && (
               <div className="flex min-w-[220px] flex-1 items-center gap-3 rounded-2xl border border-white/10 bg-black/25 px-4 py-3 lg:max-w-xs">
                 <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-[#431407]">

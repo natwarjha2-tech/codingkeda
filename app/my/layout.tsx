@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Bookmark, BookOpen, Code2, Download, Globe, Gift, GraduationCap, Home, Info, Receipt, Star, Store, LogOut, Menu, RefreshCw, Trophy, User, Video, X, Zap } from "lucide-react";
+import { BarChart3, Bookmark, BookOpen, Terminal, Download, Globe, Gift, GraduationCap, Home, Info, Receipt, Star, Store, LogOut, Menu, RefreshCw, Trophy, User, Video, X, Zap } from "lucide-react";
 import { CoinsModal, LeaderboardModal, NotificationBell } from "@/components/my/Panels";
 import { clearLocalSession, getToken, isGuestSession, logoutUser } from "@/services/auth";
 import { apiCached, cacheClearUser, cacheDetectUserChange, cachePrefetchAll, cacheSet, tokenTag } from "./api";
@@ -24,7 +24,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/my/dashboard", label: "Dashboard", icon: Home, color: "#8b5cf6" },
       { href: "/my/courses", label: "Courses", icon: BookOpen, color: "#3b82f6" },
-      { href: "/my/code", label: "Code Editor", icon: Code2, color: "#10b981" },
+      { href: "/my/code", label: "Code Editor", icon: Terminal, color: "#10b981" },
       { href: "/my/live", label: "Live Classes", icon: Video, color: "#ef4444" },
     ],
   },
@@ -35,7 +35,8 @@ const NAV_GROUPS = [
       { href: "/my/report", label: "My Report", icon: BarChart3, color: "#f59e0b" },
       { href: "/my/progress", label: "Student Progress", icon: GraduationCap, color: "#06b6d4" },
       { href: "/my/downloads", label: "Downloads", icon: Download, color: "#22c55e" },
-      { href: "/my/watchlist", label: "Watchlist", icon: Bookmark, color: "#a855f7" },
+      // Same logo as the mobile app's Watchlist (📺)
+      { href: "/my/watchlist", label: "Watchlist", icon: Bookmark, emoji: "📺", color: "#a855f7" },
     ],
   },
 ];
@@ -174,7 +175,9 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
   const sidebar = (
     <aside className={`flex h-full w-60 flex-col ${L ? "border-r-2 border-[#EDE9FE] bg-white" : "border-r border-white/[0.07] bg-[#1a1a2e]"}`}>
       <Link href="/my/dashboard" className={`group flex items-center gap-2.5 px-5 py-5 text-[1.15rem] font-extrabold ${L ? "border-b-2 border-[#F5F3FF] font-black text-[#1E1B4B]" : "border-b border-white/[0.07] text-white"}`}>
-        <span className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs text-white transition group-hover:rotate-6 group-hover:scale-110 ${L ? "border-b-4 border-[#5B21B6] bg-[#7C3AED]" : "bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-[0_4px_14px_rgba(168,85,247,0.45)]"}`}>&lt;/&gt;</span>
+        {/* CodingKida logo (same image as the About page) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.jpg" alt="CodingKida" className={`h-9 w-9 shrink-0 rounded-xl object-cover transition group-hover:rotate-6 group-hover:scale-110 ${L ? "ring-2 ring-[#EDE9FE]" : "ring-1 ring-white/15 shadow-[0_4px_14px_rgba(168,85,247,0.35)]"}`} />
         <span>Coding<span className={L ? "text-[#F59E0B]" : "bg-gradient-to-r from-amber-300 to-pink-400 bg-clip-text text-transparent"}>Kida</span></span>
       </Link>
       <nav className="flex-1 overflow-y-auto px-3 py-4">
@@ -199,7 +202,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
                       style={active
                         ? (L ? { background: n.color, color: "#fff", boxShadow: `0 4px 0 ${n.color}99` } : { background: `linear-gradient(135deg, ${n.color}, ${n.color}aa)`, color: "#fff", boxShadow: `0 4px 12px ${n.color}66` })
                         : { background: `${n.color}${L ? "1a" : "1f"}`, color: n.color }}>
-                      <Icon size={18} strokeWidth={2.4} />
+                      {"emoji" in n && n.emoji ? <span className="text-[18px] leading-none">{n.emoji}</span> : <Icon size={18} strokeWidth={2.4} />}
                     </span>
                     <span className="flex-1 truncate">{n.label}</span>
                     {active && !L && <span className="h-1.5 w-1.5 rounded-full" style={{ background: n.color, boxShadow: `0 0 8px ${n.color}` }} />}
@@ -212,25 +215,23 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* Ask Codo — friendly mascot card (opens the AI Assistant) */}
-      {L ? (
-        <Link href="/my/ai" className="group m-3 flex items-center gap-3 overflow-hidden rounded-[22px] border-b-[5px] border-[#5B21B6] bg-[#7C3AED] p-3 text-white transition hover:-translate-y-0.5 hover:brightness-110">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/codo.jpg" alt="" className="h-12 w-12 shrink-0 rounded-2xl object-cover ring-[3px] ring-[#FFD84D] transition group-hover:scale-110 group-hover:rotate-3" />
-          <span className="min-w-0">
-            <span className="block text-[15px] font-black leading-tight">Stuck? Ask Codo!</span>
-            <span className="block text-[11.5px] font-bold leading-snug text-[#EDE9FE]">Your AI coding buddy ⚡</span>
+      {/* Ask Codo — compact assistant entry (like Notion AI / Copilot in a sidebar):
+          small avatar, one title, one hint, arrow. Thin gradient edge, gentle hover. */}
+      <Link href="/my/ai" title="Ask Codo, your AI coding buddy"
+        className={`group mx-3 mb-3 mt-2 block rounded-xl bg-gradient-to-r from-fuchsia-500/70 via-violet-500/70 to-cyan-400/70 p-px transition hover:from-fuchsia-500 hover:via-violet-500 hover:to-cyan-400 ${pathname === "/my/ai" ? "shadow-[0_0_14px_rgba(168,85,247,0.45)]" : ""}`}>
+        <span className={`flex items-center gap-2.5 rounded-[11px] px-2.5 py-2 ${L ? "bg-white group-hover:bg-[#FAF5FF]" : "bg-[#17122b] group-hover:bg-[#1d1636]"}`}>
+          <span className="relative shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/codo.jpg" alt="" className="h-8 w-8 rounded-lg object-cover transition group-hover:scale-105" />
+            <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ${L ? "ring-white" : "ring-[#17122b]"}`} />
           </span>
-        </Link>
-      ) : (
-        <Link href="/my/ai" className={`group m-3 flex items-center gap-3 overflow-hidden rounded-2xl border bg-gradient-to-br from-violet-600/30 via-fuchsia-600/15 to-transparent p-3 transition hover:-translate-y-0.5 hover:border-violet-400/50 ${pathname === "/my/ai" ? "border-pink-400/70 shadow-[0_0_18px_rgba(236,72,153,0.35)]" : "border-violet-400/25"}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/codo.jpg" alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-2 ring-white/15 transition group-hover:scale-110 group-hover:rotate-3" />
-          <span className="min-w-0">
-            <span className="block text-sm font-extrabold text-white">Stuck? Ask Codo!</span>
-            <span className="block text-[11px] leading-snug text-violet-200/80">Your AI coding buddy 🤖</span>
+          <span className="min-w-0 flex-1 leading-tight">
+            <span className={`block truncate text-[13px] font-extrabold ${L ? "text-[#1E1B4B]" : "text-white"}`}>Ask Codo <span className="text-[11px]">✨</span></span>
+            <span className={`block truncate text-[11px] font-medium ${L ? "text-[#6B7280]" : "text-slate-400"}`}>Stuck? Get AI help</span>
           </span>
-        </Link>
-      )}
+          <span className={`shrink-0 text-sm transition group-hover:translate-x-0.5 ${L ? "text-[#7C3AED]" : "text-violet-300"}`}>→</span>
+        </span>
+      </Link>
     </aside>
   );
 
@@ -258,16 +259,23 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
             <div className="flex-1" />
 
             <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Back to the public website (like Udemy / Coursera's "Home" link in the classroom bar) */}
+              <Link href="/" title="Go to the CodingKida website"
+                className={`flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-extrabold transition hover:-translate-y-px ${L ? "border-2 border-[#DBEAFE] bg-white text-[#2563EB] hover:bg-[#EFF6FF]" : "border border-sky-400/30 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20"}`}>
+                <Globe size={15} />
+                <span className="hidden md:inline">Website</span>
+              </Link>
               {/* Level / XP (Duolingo style) */}
               {xp && (
-                <Link href="/my/achievements" title={`${xp.title} · ${xp.xp} XP`}
-                  className={`hidden items-center gap-2 rounded-full py-1 pl-1 pr-3 transition lg:flex ${L ? "border-2 border-[#DDD6FE] bg-white hover:bg-[#F5F3FF]" : "border border-violet-400/30 bg-violet-500/10 hover:bg-violet-500/20"}`}>
+                // Info only (shows the student's level) — not a link, like the mobile app.
+                <div title={`Level ${xp.level} · ${xp.title} · ${xp.xp} XP`}
+                  className={`hidden cursor-default select-none items-center gap-2 rounded-full py-1 pl-1 pr-3 lg:flex ${L ? "border-2 border-[#DDD6FE] bg-white" : "border border-violet-400/30 bg-violet-500/10"}`}>
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-[11px] font-black text-[#431407]">{xp.level}</span>
                   <span className="flex flex-col leading-none">
                     <span className={`text-[11px] font-extrabold ${L ? "font-black text-[#5B21B6]" : "text-violet-100"}`}>{xp.title}</span>
                     <span className={`mt-1 h-1.5 w-16 overflow-hidden rounded-full ${L ? "bg-[#EDE9FE]" : "bg-white/10"}`}><span className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-pink-500" style={{ width: `${Math.max(4, Math.min(100, xp.progressPct || 0))}%` }} /></span>
                   </span>
-                </Link>
+                </div>
               )}
               <button onClick={() => setPanel("coins")} title="Your coins"
                 className={L
@@ -338,10 +346,9 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
                         {!guest && <MenuItem light={L} href="/my/profile" icon={<User size={16} />} tint="#8b5cf6" label="My Profile" />}
                         {!guest && <MenuItem light={L} href="/my/orders" icon={<Receipt size={16} />} tint="#14b8a6" label="My Orders" />}
                         <MenuItem light={L} href="/my/rate" icon={<Star size={16} />} tint="#22c55e" label="Rate Us" />
-                        <MenuItem light={L} href="/my/about" icon={<Info size={16} />} tint="#06b6d4" label="About CodingKida" />
+                        <MenuItem light={L} href="/my/about" icon={<Info size={16} />} tint="#06b6d4" label="About Us" />
                       </div>
                       <div className={`p-1.5 ${L ? "border-t-2 border-[#F5F3FF]" : "border-t border-white/10"}`}>
-                        <MenuItem light={L} href="/" icon={<Globe size={16} />} tint="#3b82f6" label="Go to CodingKida Website" />
                         <button onClick={logout} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold ${L ? "font-bold text-[#DC2626] hover:bg-[#FEE2E2]" : "text-red-400 hover:bg-red-500/10"}`}>
                           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500/10"><LogOut size={16} /></span> {guest ? "Leave guest mode" : "Logout"}
                         </button>

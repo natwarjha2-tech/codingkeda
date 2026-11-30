@@ -83,6 +83,16 @@ function Avatar({ name, size = "h-9 w-9 text-sm", ring = "" }: { name: string; s
   return <span className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-extrabold text-white ${avatarBg(name)} ${size} ${ring}`}>{(name || "?").trim().charAt(0).toUpperCase()}</span>;
 }
 
+/** Course board row detail (same as mobile): what the score is made of. */
+function Breakdown({ e, center = false }: { e: Entry; center?: boolean }) {
+  if (typeof e.quizAccuracy !== "number") return null;
+  return (
+    <span className={`block truncate text-[11px] font-medium text-white/50 ${center ? "text-center" : ""}`}>
+      📘 Quiz {e.quizAccuracy}% · 💻 Exercises {typeof e.exerciseRate === "number" ? e.exerciseRate : 0}% · 🎬 {typeof e.progressPercent === "number" ? e.progressPercent : 0}% watched
+    </span>
+  );
+}
+
 /** Kid-friendly board: podium for the top 3, a "your rank" card, then everyone else. */
 function BoardList({ board, unit = "%" }: { board: Board | null; unit?: string }) {
   if (!board) return <div className="py-10 text-center text-white/50">⏳ Loading…</div>;
@@ -119,6 +129,9 @@ function BoardList({ board, unit = "%" }: { board: Board | null; unit?: string }
               <Avatar name={e.name} size={e.rank === 1 ? "h-14 w-14 text-xl" : "h-11 w-11 text-base"} ring={p.ring} />
               <div className={`mt-1.5 w-full truncate text-xs font-extrabold ${e.isCurrentUser ? "text-violet-200" : ""}`}>{e.isCurrentUser ? "You 🎉" : e.name}</div>
               <div className="text-xs font-bold text-amber-300">{e.score}{unit}</div>
+              {typeof e.quizAccuracy === "number" && (
+                <div className="text-[10px] leading-tight text-white/50">📘 {e.quizAccuracy}% · 💻 {typeof e.exerciseRate === "number" ? e.exerciseRate : 0}% · 🎬 {typeof e.progressPercent === "number" ? e.progressPercent : 0}%</div>
+              )}
               <div className={`mt-1.5 flex w-full items-start justify-center rounded-t-xl border bg-gradient-to-b pt-1 text-lg font-black text-white/80 ${p.h} ${p.bg}`}>{e.rank}</div>
             </div>
           );
@@ -147,7 +160,10 @@ function BoardList({ board, unit = "%" }: { board: Board | null; unit?: string }
             <li key={e.rank} className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition ${e.isCurrentUser ? "border border-violet-400/50 bg-violet-500/20" : "bg-white/[0.04] hover:bg-white/[0.07]"}`}>
               <span className="w-7 text-center text-xs font-extrabold text-white/50">#{e.rank}</span>
               <Avatar name={e.name} size="h-8 w-8 text-xs" />
-              <span className="flex-1 truncate font-semibold">{e.name}{e.isCurrentUser ? " (You)" : ""}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{e.name}{e.isCurrentUser ? " (You)" : ""}</span>
+                <Breakdown e={e} />
+              </span>
               <span className="rounded-full bg-amber-400/10 px-2.5 py-0.5 text-xs font-bold text-amber-300">{e.score}{unit}</span>
             </li>
           ))}
@@ -187,6 +203,8 @@ export function LeaderboardModal({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
+          {/* Same note as the mobile app: how the % is worked out */}
+          <p className="mb-3 text-[11px] text-white/50">ℹ️ Score = average of quiz accuracy, exercises passed and lessons watched.</p>
           <BoardList board={board} />
         </>
       )}

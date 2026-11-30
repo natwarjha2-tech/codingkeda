@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSignedFileUrl, getS3KeyFromUrl } from "@/app/lib/s3";
-import { verifyToken } from "@/app/lib/auth";
+import { requireAdmin } from "@/app/lib/middleware";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { s3 } from "@/app/lib/s3";
 
@@ -16,12 +16,9 @@ const EXPIRES_IN = 3600; // 1 hour for segments
  */
 export async function GET(req: NextRequest) {
   try {
-    // Auth check
-    const authHeader = req.headers.get("authorization");
-    const token = authHeader?.replace("Bearer ", "");
-    if (token) {
-      try { verifyToken(token); } catch { /* continue */ }
-    }
+    // Admin only (no app or student page uses this; students play via /web-hls).
+    const { error } = requireAdmin(req);
+    if (error) return error;
 
     const s3Key = req.nextUrl.searchParams.get("key");
     if (!s3Key) {

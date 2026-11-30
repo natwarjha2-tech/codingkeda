@@ -3,7 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
-import { Bookmark, BookmarkCheck, CheckCircle2, ChevronRight, Download, Eye, FileText, Lock, PlayCircle, Settings2, ThumbsDown, ThumbsUp, Trophy } from "lucide-react";
+import { CheckCircle2, ChevronRight, Download, Eye, FileText, Lock, PlayCircle, Settings2, ThumbsDown, ThumbsUp, Trophy } from "lucide-react";
 import { isSaved, toggleSaved } from "../../watchlist";
 import { LessonBoardModal } from "@/components/my/Panels";
 import StreakTab, { type Streak } from "@/components/my/StreakTab";
@@ -126,7 +126,7 @@ function LessonInner() {
   // This lesson (signed on demand)
   useEffect(() => {
     setPlay(null); setHlsFailed(false); setEnded(false); setTab("ppt"); setVisited(new Set(["ppt"])); marked.current = false;
-    apiOnce(`/api/lessons/${encodeURIComponent(lessonId)}/play`)
+    apiOnce(`/api/lessons/${encodeURIComponent(lessonId)}/play?hlsOnly=1`)
       .then((d) => setPlay(d.lesson))
       .catch((e) => setError(e.message || "Could not load the lesson."));
   }, [lessonId]);
@@ -279,7 +279,10 @@ function LessonInner() {
             <span ref={setSettingsSlot} className="inline-flex shrink-0" />
             <IconBtn label={saved ? "Saved to Watchlist" : "Save to Watchlist"} active={saved} tint="violet"
               onClick={() => setSaved(toggleSaved(who, { lessonId, courseId, title: lesson?.title || play?.title || "Lesson", courseTitle: course?.title || "" }))}>
-              {saved ? <BookmarkCheck size={17} className="fill-violet-300/50" /> : <Bookmark size={17} />}
+              {/* Same bookmark as the mobile app: outline = not saved, filled = saved */}
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="h-[18px] w-[18px]">
+                <path d={saved ? "M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z" : "M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z"} />
+              </svg>
             </IconBtn>
             {dl.state === "done" ? (
               <IconBtn label="Downloaded — open Downloads" active tint="emerald" href="/my/downloads"><CheckCircle2 size={17} /></IconBtn>

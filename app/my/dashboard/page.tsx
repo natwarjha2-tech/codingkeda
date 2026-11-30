@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
-import { apiCached, apiOnce } from "../api";
+import { apiCached } from "../api";
 import { useMy } from "../MyContext";
 import { subjectLogo, subjectTheme } from "../ui";
 import VerifyBanner from "@/components/my/VerifyBanner";
@@ -17,6 +17,14 @@ import VerifyBanner from "@/components/my/VerifyBanner";
  */
 type Enrolled = { id: string; title: string; totalLessons: number; completedLessons: number; progressPercent: number; remainingDurationSeconds: number };
 type LastWatched = { courseId: string; courseTitle: string; moduleTitle: string; lessonId: string; lessonTitle: string } | null;
+type Xp = { level: number; title: string; xp?: number; floor?: number; toNext?: number; progressPct?: number; xpPerLevel?: number; rewards?: { video?: number; quizCorrect?: number; quizFinished?: number; exercise?: number; weekly?: number } };
+type Weekly = { completed?: boolean; reward?: number; xp?: number; coinsEarned?: number; medal?: { icon: string; label: string } | null; exercise: { title: string } | null };
+/** Badge type → emoji (same map as the mobile app). */
+const BADGE_EMOJI: Record<string, string> = {
+  "super-master": "🥇", master: "🥈", pro: "🥉",
+  "coding-gold": "🥇", "coding-silver": "🥈", "coding-bronze": "🥉",
+  "weekly-champion": "🏆", "weekly-finalist": "🎖️", "weekly-solver": "✅",
+};
 type Course = { id: string; title: string; subtitle?: string | null; rating?: number; students?: number | string; enrolledStudents?: number; lessonCount?: number; totalDurationSeconds?: number };
 
 const fmtLeft = (s: number) => { if (!s || s <= 0) return "—"; const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}h ${m}m remaining` : `${Math.max(1, m)}m remaining`; };
@@ -54,8 +62,10 @@ export default function MyDashboard() {
   const [completedVideos, setCompletedVideos] = useState(0);
   const [lastWatched, setLastWatched] = useState<LastWatched>(null);
   const [achCount, setAchCount] = useState(0);
-  const [xp, setXp] = useState<{ level: number; title: string; progressPct?: number } | null>(null);
-  const [streak, setStreak] = useState({ done: 0, total: 0 });
+  const [latestAch, setLatestAch] = useState<{ title: string; badgeType?: string } | null>(null);
+  const [xp, setXp] = useState<Xp | null>(null);
+  const [xpHowOpen, setXpHowOpen] = useState(false);
+  const [weekly, setWeekly] = useState<Weekly | null>(null);
   const [courses, setCourses] = useState<Course[] | null>(null);
   const [local, setLocal] = useState<{ courseId?: string; lessonId?: string } | null>(null);
 
@@ -64,11 +74,16 @@ export default function MyDashboard() {
     apiCached("/api/student/dashboard", async (d) => {
       const list: Enrolled[] = d.enrolledCourses || [];
       setEnrolled(list); setCompletedVideos(d.completedVideos || 0); setLastWatched(d.lastWatched || null);
-      const s = await Promise.all(list.map((c) => apiOnce(`/api/weekly-streak?courseId=${encodeURIComponent(c.id)}`).catch(() => ({}))));
-      setStreak({ done: s.reduce((a, x) => a + (x.completedCount || 0), 0), total: s.reduce((a, x) => a + (x.totalStreaks || 0), 0) });
     }).catch(() => setEnrolled([]));
-    apiCached("/api/achievements", (d) => setAchCount(d.totalCount ?? (d.achievements || []).length)).catch(() => {});
+    // Same list as the mobile app (quiz + coding + weekly medals); newest first.
+    apiCached("/api/achievements?include=coding", (d) => {
+      const list: { title: string; badgeType?: string; earnedAt?: string; createdAt?: string }[] = d.achievements || [];
+      setAchCount(list.length);
+      const t = (a: (typeof list)[number]) => new Date(a.earnedAt || a.createdAt || 0).getTime();
+      setLatestAch(list.length ? [...list].sort((a, b) => t(b) - t(a))[0] : null);
+    }).catch(() => {});
     apiCached("/api/xp", (d) => { if (d?.xp) setXp(d.xp); }).catch(() => {});
+    apiCached("/api/weekly-coding", (d) => setWeekly(d)).catch(() => setWeekly({ exercise: null }));
     apiCached("/api/courses", (d) => setCourses(d.courses || [])).catch(() => setCourses([]));
   }, []);
 
@@ -104,7 +119,7 @@ export default function MyDashboard() {
       <VerifyBanner light />
 
       {/* ── Welcome banner (the original one: student + rocket + floating code chips) ── */}
-      <section className="pro-in pro-aurora relative min-h-[240px] overflow-hidden rounded-[28px] p-7 text-white md:min-h-[270px] md:p-9"
+      <section className="pro-in pro-aurora relative min-h-[180px] overflow-hidden rounded-[24px] p-5 text-white md:min-h-[200px] md:p-6"
         style={{ background: "radial-gradient(circle at 65% 50%, rgba(124,47,255,0.35) 0%, rgba(91,32,180,0.15) 25%, transparent 50%), radial-gradient(circle at 78% 30%, rgba(236,72,153,0.18) 0%, transparent 32%), linear-gradient(100deg, #1E0B4B 0%, #2A1065 35%, #3B1383 60%, #24104F 100%)", boxShadow: "0 20px 40px -18px rgba(76,29,149,0.55)" }}>
         <div className="pointer-events-none absolute -left-[5%] top-[30%] h-[300px] w-[250px] blur-[30px]" style={{ background: "radial-gradient(ellipse,rgba(251,191,36,0.16),transparent 70%)" }} />
         <div className="pointer-events-none absolute bottom-[-15%] right-0 h-[250px] w-[300px] blur-[28px]" style={{ background: "radial-gradient(ellipse,rgba(249,115,22,0.18),rgba(251,191,36,0.08),transparent 65%)" }} />
@@ -123,15 +138,15 @@ export default function MyDashboard() {
               <span className="text-[11px] text-white/70">Lv {(xp?.level ?? 1) + 1}</span>
             </span>
           </div>
-          <h1 className="mt-3 text-[clamp(1.8rem,3.2vw,2.5rem)] font-extrabold leading-tight tracking-tight">
+          <h1 className="mt-2 text-[clamp(1.5rem,2.6vw,2.05rem)] font-extrabold leading-tight tracking-tight">
             Hey <span className="bg-gradient-to-r from-amber-200 via-pink-300 to-fuchsia-300 bg-clip-text text-transparent">{first}!</span> <span className="pro-wave inline-block">👋</span>
           </h1>
-          <p className="mb-6 mt-1 text-[1.02rem] font-medium text-white/80">Ready for today&apos;s coding adventure?</p>
+          <p className="mb-4 mt-0.5 text-[0.95rem] font-medium text-white/80">Ready for today&apos;s coding adventure?</p>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href={resumeHref} className="pro-glow inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#FFD84D] to-[#FFB020] px-7 py-3 text-[0.95rem] font-extrabold text-[#3B0764] shadow-[0_8px_22px_rgba(255,184,32,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(255,184,32,0.5)]">
+            <Link href={resumeHref} className="pro-glow inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#FFD84D] to-[#FFB020] px-6 py-2.5 text-[0.9rem] font-extrabold text-[#3B0764] shadow-[0_8px_22px_rgba(255,184,32,0.35)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(255,184,32,0.5)]">
               <Play size={16} fill="currentColor" /> {cont ? "Continue Learning" : "Start Learning"}
             </Link>
-            <span className="pro-float text-sm font-semibold italic text-[#E9D5FF]">↗ Keep your streak alive!</span>
+            <span className="pro-float text-sm font-semibold italic text-[#E9D5FF]">↗ Try this week’s challenge!</span>
           </div>
         </div>
 
@@ -152,7 +167,7 @@ export default function MyDashboard() {
           {/* The student. The box keeps the picture's shape (1536×1024) so the
               "CodingKida" logo can sit exactly on the laptop lid, and it is short
               enough that the hair is never cut off at the top. */}
-          <div className="absolute bottom-[-6px] right-[40px] z-[2] aspect-[3/2] h-[220px] lg:right-[96px] lg:h-[270px]">
+          <div className="absolute bottom-[-6px] right-[40px] z-[2] aspect-[3/2] h-[175px] lg:right-[96px] lg:h-[205px]">
             <img src="/desk/student.png" alt="Student coding on a laptop" className="h-full w-full object-contain" style={{ filter: "drop-shadow(0 12px 28px rgba(0,0,0,0.45)) drop-shadow(0 0 20px rgba(124,47,255,0.12))" }} />
             {/* Logo on the back of the laptop lid (lid is see-through in the picture) */}
             <span className="pro-lid absolute left-[34.2%] top-[66%] flex select-none flex-col items-center leading-none text-white"
@@ -164,14 +179,60 @@ export default function MyDashboard() {
         </div>
       </section>
 
+      {/* ── Level & XP (same card as the mobile app). XP = learning points; every 100 XP = 1 level. ── */}
+      {(() => {
+        const lv = xp?.level ?? 1, total = xp?.xp ?? 0, per = xp?.xpPerLevel ?? 100;
+        const into = Math.max(0, total - (xp?.floor ?? 0)), pct = Math.max(4, Math.min(100, xp?.progressPct ?? 0));
+        const r = xp?.rewards || {};
+        return (
+          <section className="pro-in relative overflow-hidden rounded-[20px] border-[1.5px] border-[#DDD6F7] bg-[#F3F1FB] px-4 py-3 shadow-[0_6px_18px_-10px_rgba(101,56,255,0.25)]" style={{ animationDelay: "0.03s" }}>
+            <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-[rgba(101,56,255,0.07)]" />
+            <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full border-[2.5px] border-[#FFC400] bg-[#7A3BFF] text-white">
+                <span className="text-[17px] font-black leading-none">{lv}</span>
+                <span className="text-[6.5px] font-black tracking-[0.6px]">LEVEL</span>
+              </span>
+              <div className="min-w-[110px]">
+                <div className="truncate text-[15px] font-black leading-tight text-[#5B2EF0]">{xp?.title ?? "Starter"}</div>
+                <div className="text-[12px] font-bold text-[#5C6680]">⭐ {total} XP earned</div>
+              </div>
+              <div className="min-w-[200px] flex-1">
+                <div className="h-2.5 overflow-hidden rounded-lg bg-[#E2DCF7]">
+                  <div className="pro-fill h-full rounded-lg bg-[#7A3BFF]" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="mt-1 text-[11.5px] font-bold text-[#5C6680]">
+                  {into} / {per} XP · {xp?.toNext ?? per} more XP to reach Level {lv + 1} 🚀
+                </div>
+              </div>
+              <button onClick={() => setXpHowOpen((v) => !v)} aria-expanded={xpHowOpen}
+                className="flex shrink-0 items-center gap-2 rounded-xl border border-[#E8E4F6] bg-white px-3 py-1.5 transition hover:bg-[#FAF9FF]">
+                <span className="text-[12.5px] font-extrabold text-[#5B2EF0]">How to earn XP</span>
+                <span className="text-[10px] font-extrabold text-[#5C6680]">{xpHowOpen ? "▲" : "▼"}</span>
+              </button>
+            </div>
+            {xpHowOpen && (
+              <div className="relative mt-2.5 flex flex-wrap gap-1.5">
+                {[`🎬 Watch a video +${r.video ?? 10}`, `✅ Right quiz answer +${r.quizCorrect ?? 5}`, `🧠 Finish a quiz +${r.quizFinished ?? 20}`, `💻 Solve an exercise +${r.exercise ?? 30}`, `🔥 Weekly challenge +${r.weekly ?? 50}`].map((t) => (
+                  <span key={t} className="rounded-xl border border-[#E8E4F6] bg-white px-2.5 py-1 text-[12px] font-extrabold text-[#4B3FA0]">{t}</span>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
+
       {/* ── Stat cards ── */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard i={1} color="#7C3AED" tint="#F3EEFF" icon="/desk/icon-books.png" value={enrolled?.length ?? 0} label="Enrolled Courses"
           sub={enrolled?.length ? `${enrolled.length} course${enrolled.length > 1 ? "s" : ""} enrolled` : "No courses yet"} cta="Start learning" href="/my/enrolled" />
         <StatCard i={2} color="#16A34A" tint="#EAFBF0" icon="/desk/icon-check.png" value={completedVideos} label="Videos Completed" sub="Lessons completed" cta="Continue watching" href="/my/completed" />
-        <StatCard i={3} color="#D97706" tint="#FFF6E0" icon="/desk/icon-trophy.png" value={achCount} label="Achievements" sub="Badges & Certificates" cta="See achievements" href="/my/achievements" />
-        <StatCard i={4} color="#E11D48" tint="#FFEEF1" icon="/desk/icon-flame.png" value={streak.done} label="Weekly Streak" cta="Keep it alive" href="/my/streak"
-          sub={streak.done ? `${streak.done} challenge${streak.done > 1 ? "s" : ""} passed 🔥` : "Let's begin! 🔥"} pips={streak.done} />
+        <StatCard i={3} color="#D97706" tint="#FFF6E0" icon="/desk/icon-trophy.png" emoji={latestAch ? (BADGE_EMOJI[latestAch.badgeType || ""] || "🏅") : "🏆"}
+          value={achCount} label="My Achievements" sub={latestAch ? `Latest: ${latestAch.title}` : "Earn your first badge!"} cta="See achievements" href="/my/achievements" />
+        {/* Weekly Challenge (this week's coding program, same as mobile) — replaces the old Weekly Streak tile */}
+        <StatCard i={4} color="#16A34A" tint="#E9F9EF" icon="/desk/icon-flame.png" emoji={weekly?.completed ? (weekly.medal?.icon || "✅") : "🔥"}
+          value={weekly?.completed ? 1 : 0} suffix=" / 1" label="Weekly Challenge" href="/my/weekly"
+          cta={weekly?.completed ? "See this week’s solvers" : "Start coding"}
+          sub={!weekly ? "Loading…" : !weekly.exercise ? "New challenge every Monday" : weekly.completed ? `${weekly.medal?.label || "Solved"} · +${weekly.coinsEarned ?? 0} coins` : weekly.exercise.title} />
       </section>
 
       {/* ── Continue Learning + Weekly Challenge ── */}
@@ -227,28 +288,6 @@ export default function MyDashboard() {
           )}
         </div>
 
-        <div className="pro-in flex w-full flex-col lg:w-[320px] lg:min-w-[320px]" style={{ animationDelay: "0.35s" }}>
-          <h2 className="mb-3 text-[1.15rem] font-extrabold">Weekly Challenge</h2>
-          <div className="group relative flex flex-1 flex-col justify-between overflow-hidden rounded-[22px] p-5 text-white shadow-[0_14px_30px_-12px_rgba(234,88,12,0.55)] transition duration-300 hover:-translate-y-1"
-            style={{ background: "linear-gradient(140deg,#FB923C 0%,#F97316 45%,#EC4899 100%)" }}>
-            <span aria-hidden className="pro-bob pointer-events-none absolute -right-3 -top-3 text-[86px] opacity-25">🏆</span>
-            <div className="relative">
-              <span className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur">Code Sprint ⚡</span>
-              <p className="mt-3 text-[15px] font-bold leading-snug">
-                {streak.total === 0 ? "Enroll in a course to unlock coding challenges!" : streak.done >= streak.total ? "All challenges completed! You're a champ! 🏆" : `Complete ${streak.total} coding challenges and earn 50 coins!`}
-              </p>
-              <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/25">
-                <div className="pro-fill h-full rounded-full bg-white" style={{ width: `${streak.total ? Math.round((streak.done / streak.total) * 100) : 0}%` }} />
-              </div>
-              <div className="mt-2 text-sm font-bold text-white/90">⭐ {streak.done} / {streak.total} Completed</div>
-              <div className="mt-1 text-[13px] font-semibold text-white/90">🪙 {streak.total > 0 && streak.done >= streak.total ? "🎉 50 Coins earned!" : "+50 Coins on completion"}</div>
-            </div>
-            <Link href={streak.total ? "/my/streak" : "/my/courses"}
-              className="relative mt-4 inline-flex w-fit items-center gap-1.5 rounded-xl bg-white px-5 py-2.5 text-sm font-extrabold text-[#C2410C] shadow transition hover:-translate-y-0.5">
-              Take Challenge <ArrowRight size={14} className="transition group-hover:translate-x-0.5" />
-            </Link>
-          </div>
-        </div>
       </section>
 
       {/* ── Recommended for You ── */}
@@ -271,16 +310,16 @@ export default function MyDashboard() {
   );
 }
 
-function StatCard({ i, color, tint, icon, value, label, sub, cta, href, pips }: { i: number; color: string; tint: string; icon: string; value: number; label: string; sub: string; cta: string; href: string; pips?: number }) {
+function StatCard({ i, color, tint, icon, emoji, value, suffix, label, sub, cta, href, pips }: { i: number; color: string; tint: string; icon: string; emoji?: string; value: number; suffix?: string; label: string; sub: string; cta: string; href: string; pips?: number }) {
   const shown = useCountUp(value);
   return (
     <Link href={href} className="pro-card pro-in group relative flex flex-col justify-between gap-3 overflow-hidden p-5" style={{ animationDelay: `${0.05 + i * 0.07}s` }}>
       <span className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-60 transition duration-500 group-hover:scale-125" style={{ background: tint }} />
       <div className="relative flex items-center justify-between">
         <span className="flex h-12 w-12 items-center justify-center rounded-xl transition duration-300 group-hover:-rotate-6 group-hover:scale-110" style={{ background: tint }}>
-          <img src={icon} alt="" className="h-8 w-8 object-contain" />
+          {emoji ? <span className="text-[28px] leading-none">{emoji}</span> : <img src={icon} alt="" className="h-8 w-8 object-contain" />}
         </span>
-        <span className="text-[2.1rem] font-extrabold leading-none tracking-tight">{shown}</span>
+        <span className="text-[2.1rem] font-extrabold leading-none tracking-tight">{shown}{suffix && <span className="text-lg font-bold text-[#9CA3AF]">{suffix}</span>}</span>
       </div>
       <div className="relative">
         <div className="text-[15px] font-bold">{label}</div>
@@ -291,7 +330,7 @@ function StatCard({ i, color, tint, icon, value, label, sub, cta, href, pips }: 
             ))}
           </div>
         )}
-        <div className="mt-0.5 text-[13px] text-[#6B7280]">{sub}</div>
+        <div className="mt-0.5 truncate text-[13px] text-[#6B7280]" title={sub}>{sub}</div>
       </div>
       <span className="relative inline-flex items-center gap-1 text-[13px] font-bold" style={{ color }}>
         {cta} <ArrowRight size={12} className="transition group-hover:translate-x-1" />

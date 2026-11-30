@@ -8,8 +8,8 @@ import { realUsersOr } from "@/app/lib/guest";
  * Leaderboards.
  *
  *  - Course board: every student enrolled in the course, ranked by the same
- *    "learning score" shown in Student Progress (quiz accuracy 50% + exercise
- *    pass rate 50%). Students who have not started yet are listed last.
+ *    "learning score" shown in Student Progress (average of quiz accuracy,
+ *    exercise pass rate and lessons watched). Not-started students are last.
  *  - Lesson boards: one for the quiz and one for the coding exercises of a
  *    single lesson. Anyone who attempted it is listed.
  */

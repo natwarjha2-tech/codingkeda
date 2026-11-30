@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { getSignedFileUrl } from "@/app/lib/s3";
 import { MediaType, Prisma } from "@prisma/client";
+import { requireAdmin } from "@/app/lib/middleware";
 
+/** GET /api/media — media library list. Admin only (it exposes file keys and signed links). */
 export async function GET(req: NextRequest) {
   try {
+    const { error } = requireAdmin(req);
+    if (error) return error;
     const { searchParams } = req.nextUrl;
     const type = searchParams.get("type")?.toUpperCase() as MediaType | null;
     const tag = searchParams.get("tag");

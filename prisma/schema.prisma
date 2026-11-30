@@ -1022,3 +1022,16 @@ model AccountDeletion {
 
   @@index([status, scheduledFor])
 }
+
+/// One offline download of a lesson video (website / desktop / mobile).
+/// Used to cap downloads at 3 per student per day (content protection).
+/// New, standalone table: no relations, nothing else changes.
+model ContentDownload {
+  id        String   @id @default(uuid())
+  userId    String
+  lessonId  String
+  platform  String   @default("web") // web | desktop | mobile
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

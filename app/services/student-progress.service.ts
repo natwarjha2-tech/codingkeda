@@ -43,6 +43,7 @@ export interface ProgressResult {
   ratingBreakdown: {
     quiz: { rating: number; accuracy: number; totalQuizzes: number; attempted: number; correct: number };
     exercise: { rating: number; passRate: number; totalExercises: number; attempted: number; passed: number };
+    lessons: { rating: number; percent: number; completed: number; total: number };
   };
   totalLessonsCompleted: number;
   totalLessons: number;
@@ -233,8 +234,11 @@ export function aggregateStudentProgress(
 
   const overallQuizAccuracy = totalQuizAttempted > 0 ? (totalQuizCorrect / totalQuizAttempted) * 100 : 0;
   const overallExerciseRate = totalExTotal > 0 ? (totalExPassed / totalExTotal) * 100 : 0;
-  // Quizzes and coding exercises count equally.
-  const overallScore = (overallQuizAccuracy * 0.5) + (overallExerciseRate * 0.5);
+  const totalLessonsAll = courses.reduce((s, c) => s + c.totalLessons, 0);
+  const totalLessonsDone = courses.reduce((s, c) => s + c.lessonsCompleted, 0);
+  const overallLessonRate = totalLessonsAll > 0 ? (totalLessonsDone / totalLessonsAll) * 100 : 0;
+  // Learning score = average of quiz accuracy, exercise pass rate and lessons watched (1/3 each).
+  const overallScore = (overallQuizAccuracy + overallExerciseRate + overallLessonRate) / 3;
 
   return {
     overallRating: scoreToRating(overallScore),
@@ -253,6 +257,12 @@ export function aggregateStudentProgress(
         totalExercises: totalExTotal,
         attempted: courses.reduce((s, c) => s + c.exercise.attempted, 0),
         passed: totalExPassed,
+      },
+      lessons: {
+        rating: scoreToRating(overallLessonRate),
+        percent: Math.round(overallLessonRate),
+        completed: totalLessonsDone,
+        total: totalLessonsAll,
       },
     },
     totalLessonsCompleted: courses.reduce((s, c) => s + c.lessonsCompleted, 0),

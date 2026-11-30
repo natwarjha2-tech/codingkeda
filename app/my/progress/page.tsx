@@ -105,8 +105,20 @@ export default function ProgressPage() {
             </div>
             <div className="mt-1.5 flex items-center gap-2"><Stars value={d.overallRating} size="text-xl" /><b className="text-sm">{d.overallRating} / 5</b></div>
             <p className="mt-2 max-w-md text-sm text-slate-300">
-              Your score mixes lessons watched, quiz accuracy and exercises passed. {score < 75 ? "Use the next steps below to raise it 📈" : "Amazing work — keep it up! 🎉"}
+              {score < 75 ? "Use the next steps below to raise it 📈" : "Amazing work — keep it up! 🎉"}
             </p>
+            {/* How the learning score is made: average of the three */}
+            <div className="mt-3 flex max-w-lg flex-wrap items-center gap-2 text-xs font-bold">
+              <span className="text-slate-500">(</span>
+              <span className="rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1 text-violet-200">📝 Quiz {q?.accuracy ?? 0}%</span>
+              <span className="text-slate-500">+</span>
+              <span className="rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-1 text-cyan-200">💻 Exercises {e?.passRate ?? 0}%</span>
+              <span className="text-slate-500">+</span>
+              <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-emerald-200">🎬 Lessons {lessonPct}%</span>
+              <span className="text-slate-500">) ÷ 3 =</span>
+              <span className="rounded-full border border-pink-400/30 bg-pink-500/15 px-3 py-1 text-pink-200">{score}%</span>
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500">ℹ️ Score = average of quiz accuracy, exercises passed and lessons watched.</p>
           </div>
           <div className="grid grid-cols-3 gap-3 lg:grid-cols-1">
             <Mini v={`${d.totalLessonsCompleted}/${d.totalLessons}`} l="Lessons done" c="#22c55e" />

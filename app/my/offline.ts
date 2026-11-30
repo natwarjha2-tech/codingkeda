@@ -163,6 +163,20 @@ export async function downloadLessonHls(opts: {
   if (existing && existing.expiresAt > Date.now()) return existing;
   if (existing) await deleteOffline(key);
 
+  // Daily limit (3 videos a day): ask the server first. 429 → stop with its message.
+  {
+    const token = getToken();
+    const r = await fetch("/api/downloads/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ lessonId, platform: "web" }),
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      throw new Error(d?.message || "Could not start the download. Please try again.");
+    }
+  }
+
   try { await navigator.storage?.persist?.(); } catch { /* optional */ }
 
   const base = `/api/lessons/${encodeURIComponent(lessonId)}/web-hls?file=`;

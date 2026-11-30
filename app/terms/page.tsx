@@ -89,7 +89,7 @@ export default async function TermsPage({
       <h2>5. Acceptable use</h2>
       <p>You agree not to:</p>
       <ul>
-        <li>Copy, record, share, resell or publish our videos, notes, tests, code exercises or other content.</li>
+        <li>Copy, download (except with the app&apos;s own offline download), screen-record, share, resell or publish our videos, notes, tests, code exercises or other content.</li>
         <li>Share login details, or use bots, scrapers or automated tools on the Platform.</li>
         <li>Cheat in tests, including by getting another person or tool to answer for you or by getting questions in advance.</li>
         <li>Post anything unlawful, harmful, abusive, hateful or sexually explicit, or anything that infringes someone&apos;s rights.</li>
@@ -98,6 +98,13 @@ export default async function TermsPage({
         <li>Run code in the coding editor that attacks or abuses our servers or other people.</li>
       </ul>
       <p>We may remove content, limit features, or suspend or end your account if you break these rules.</p>
+      <p>
+        <b>Our content is for your personal learning only.</b> All videos, notes and other course material belong to CodingKida and are
+        protected by copyright. Paying for a course gives you a personal right to watch and use it inside the Platform during your access
+        period; it does not give you ownership or any right to copy it. We watch for unusual activity such as opening or downloading many
+        lessons in a short time. If you copy or share our content, we may suspend or end your account without a refund, ask websites and
+        apps to remove the copied material, and take legal action.
+      </p>
 
       <h2>6. Live classes and recordings</h2>
       <p>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { getSignedHlsUrl } from "@/app/lib/s3";
-import { verifyToken } from "@/app/lib/auth";
+import { requireAdmin } from "@/app/lib/middleware";
 
 /**
  * GET /api/media/:id/hls
@@ -18,12 +18,10 @@ export async function GET(
   try {
     const { id } = await params;
 
-    // Auth check — same pattern as existing signed-url endpoint (non-blocking)
-    const authHeader = req.headers.get("authorization");
-    const token = authHeader?.replace("Bearer ", "");
-    if (token) {
-      try { verifyToken(token); } catch { /* expired/invalid — continue */ }
-    }
+    // Admin only. Students play through /api/lessons/[id]/web-hls and /hls-auth,
+    // which check the course purchase.
+    const { error } = requireAdmin(req);
+    if (error) return error;
 
     const media = await prisma.media.findUnique({
       where: { id, isActive: true },

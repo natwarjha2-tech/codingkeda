@@ -49,7 +49,7 @@ export default function AboutPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 pt-2">
-      <PageHeader icon="ℹ️" title="About" sub="Learn. Code. Grow." />
+      <PageHeader icon="ℹ️" title="About Us" sub="Learn. Code. Grow." />
       <section className="relative overflow-hidden rounded-3xl border border-violet-400/15 bg-[#12121f]/90 p-8 text-center">
         <div className="pointer-events-none absolute left-1/2 top-0 h-56 w-56 -translate-x-1/2 rounded-full bg-violet-600/15 blur-3xl" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -71,18 +71,33 @@ export default function AboutPage() {
           ))}
         </div>
       </section>
+      {/* About App — same text as the mobile app */}
       <section className="rounded-2xl border border-white/10 bg-[#161626]/75 p-5">
-        <div className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Quick Links</div>
-        <div className="space-y-1.5">
-          {links.map((l) => (
-            <Link key={l.t} href={l.href} className="flex items-center justify-between rounded-xl px-3 py-3 hover:bg-white/5">
-              <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5">{l.i}</span><span><span className="block text-sm font-semibold">{l.t}</span><span className="block text-xs text-slate-500">{l.s}</span></span></span>
-              <span className="text-slate-500">›</span>
-            </Link>
-          ))}
-        </div>
+        <div className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">📱 About App</div>
+        <p className="text-sm leading-relaxed text-slate-300">
+          CodingKida is an educational platform designed to make coding accessible and fun for young learners. Our mission is to empower the next generation of developers with quality programming education.
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-300">
+          Features include interactive video lessons, hands-on coding exercises, quizzes, AI mentoring, achievement system, weekly streaks, and much more.
+        </p>
       </section>
-      <div className="py-3 text-center text-xs text-slate-600">© {new Date().getFullYear()} CodingKida. All rights reserved.</div>
+      {[{ title: "Quick Links", items: [links[0]] }, { title: "Legal", items: [links[2], links[1], links[3]] }].map((g) => (
+        <section key={g.title} className="rounded-2xl border border-white/10 bg-[#161626]/75 p-5">
+          <div className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">{g.title}</div>
+          <div className="space-y-1.5">
+            {g.items.map((l) => (
+              <Link key={l.t} href={l.href} className="flex items-center justify-between rounded-xl px-3 py-3 hover:bg-white/5">
+                <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5">{l.i}</span><span><span className="block text-sm font-semibold">{l.t}</span><span className="block text-xs text-slate-500">{l.s}</span></span></span>
+                <span className="text-slate-500">›</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+      <div className="py-3 text-center text-xs text-slate-600">
+        <div className="mb-1 text-slate-500">Made with ❤️ in India</div>
+        © 2024-{new Date().getFullYear()} CodingKida. All rights reserved.
+      </div>
     </div>
   );
 }

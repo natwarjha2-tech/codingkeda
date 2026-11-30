@@ -105,7 +105,11 @@ export async function GET(
     // We still strip video/notes URLs from LOCKED lessons (not enrolled + not
     // free) so private S3 links never leak, and expose a `hasVideo` flag so the
     // client can show play vs lock without needing the URL.
-    const signedCourse = signed
+    // Content protection: only admins (the course editor) ever get raw file links.
+    // Everyone else gets the "safe" response — no raw video / PPT / PDF links —
+    // whether or not they asked for ?signed=true.
+    const safe = signed || !isAdminUser;
+    const signedCourse = safe
       ? {
           ...course,
           modules: course.modules.map((mod) => ({
@@ -118,6 +122,11 @@ export async function GET(
                 // Never expose raw/private URLs for locked lessons.
                 videoUrl: canPlay ? "" : "",   // signed on demand via /play
                 notes: canPlay ? lesson.notes : "",
+                // Lesson PPT / quiz / exercise PDFs: admin-only (students use module study material).
+                pptUrl: "",
+                quizPdfUrl: "",
+                exercisePdfUrl: "",
+                pptContent: canPlay ? lesson.pptContent : "",
                 mediaId: null,
                 hlsMasterUrl: null,
                 hlsStatus: "none",
@@ -133,8 +142,8 @@ export async function GET(
     // A module has only a handful of files (typically 4–5), so signing them all
     // here on course-open is cheap and simple. Enrolled users get signed,
     // ready-to-open URLs; non-enrolled users get the material stripped out so
-    // private S3 links never leak. Only runs for signed=true requests (the app).
-    if (signed) {
+    // private S3 links never leak. Runs for every non-admin request (and signed=true).
+    if (safe) {
       await Promise.all(
         signedCourse.modules.map(async (mod: any) => {
           // Guests (try-before-sign-up) also get the PPT/PDF of modules that have a free lesson.
