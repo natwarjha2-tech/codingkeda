@@ -44,7 +44,7 @@ jobs:
             echo "== Applying DB migrations (idempotent — no-op when none pending) =="
             npx prisma migrate deploy
             echo "== Building Next.js =="
-            npm run build
+            NODE_OPTIONS="--max-old-space-size=3072" npm run build
             echo "== Restarting app (PM2) =="
             pm2 restart codingkeda
             pm2 save
