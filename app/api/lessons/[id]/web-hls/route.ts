@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { isActiveEnrollment } from "@/app/lib/access";
 import { extractUser } from "@/app/lib/middleware";
+import { verifyToken } from "@/app/lib/auth";
 import { apiError } from "@/app/lib/response";
 import {
   getS3KeyFromUrl,
@@ -76,13 +77,20 @@ export async function GET(
     if (!lesson) return apiError(404, "Lesson not found.");
 
     const authUser = extractUser(req);
+    // Also accept the token as a query param — hls.js sends the first manifest
+    // request before xhrSetup can inject the Authorization header.
+    const tokenParam = req.nextUrl.searchParams.get("token");
+    const authUserFromParam = !authUser && tokenParam
+      ? (() => { try { return verifyToken(tokenParam); } catch { return null; } })()
+      : null;
+    const resolvedUser = authUser || authUserFromParam;
     const courseId = lesson.module?.courseId;
 
     if (!lesson.isFree) {
-      if (!authUser) return apiError(401, "Please log in to watch this lesson.");
+      if (!resolvedUser) return apiError(401, "Please log in to watch this lesson.");
       const enrollment = courseId
         ? await prisma.enrollment.findUnique({
-            where: { userId_courseId: { userId: authUser.userId, courseId } },
+            where: { userId_courseId: { userId: resolvedUser.userId, courseId } },
             select: { id: true, expiresAt: true },
           })
         : null;
@@ -91,10 +99,10 @@ export async function GET(
       }
     }
 
-    if (authUser) {
-      const deviceError = await checkStudentDevice(authUser);
+    if (resolvedUser) {
+      const deviceError = await checkStudentDevice(resolvedUser);
       if (deviceError) return deviceError;
-      const consentError = await checkParentConsent(authUser);
+      const consentError = await checkParentConsent(resolvedUser);
       if (consentError) return consentError;
     }
 
@@ -119,6 +127,10 @@ export async function GET(
 
     const dir = file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "";
     const cf = cloudFrontBase();
+    // Forward the token param through nested playlist URLs so every playlist
+    // request also carries the token (same-origin XHR adds the Authorization
+    // header, but the initial hls.loadSource call may not).
+    const tokenSuffix = tokenParam ? `&token=${encodeURIComponent(tokenParam)}` : "";
     const selfBase = `/api/lessons/${encodeURIComponent(lessonId)}/web-hls?file=`;
 
     const rewriteRef = (ref: string): string => {
@@ -127,7 +139,7 @@ export async function GET(
       const [pathPart] = r.split("?");
       const rel = resolveRel(dir, pathPart);
       if (!rel) return ref;
-      if (rel.toLowerCase().endsWith(".m3u8")) return `${selfBase}${encodeURIComponent(rel).replace(/%2F/g, "/")}`;
+      if (rel.toLowerCase().endsWith(".m3u8")) return `${selfBase}${encodeURIComponent(rel).replace(/%2F/g, "/")}${tokenSuffix}`;
       return `${cf}/${prefix}/${rel}?${signed}`;
     };
 

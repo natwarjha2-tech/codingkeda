@@ -118,7 +118,8 @@ export default function HlsPlayer({
     const video = videoRef.current;
     if (!video) return;
     const offline = !!src;
-    const url = src || `/api/lessons/${encodeURIComponent(lessonId)}/web-hls?file=master.m3u8`;
+    const token = getToken();
+    const url = src || `/api/lessons/${encodeURIComponent(lessonId)}/web-hls?file=master.m3u8${token ? `&token=${encodeURIComponent(token)}` : ""}`;
     const fail = (why: string) => { if (!cancelled) failRef.current?.(why); };
 
     loadHls()
