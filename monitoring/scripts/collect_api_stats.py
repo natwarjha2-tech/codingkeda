@@ -16,12 +16,17 @@ Usage:
   python3 collect_api_stats.py --dry-run     # print what it would insert, no database
   python3 collect_api_stats.py               # real run (needs MONITOR_DB_URL and psql)
 
+Run it by hand whenever you want fresh API numbers (see monitoring/README.md), then
+refresh the Grafana dashboard. No schedule is needed.
+
 Environment:
   MONITOR_DB_URL      postgresql://monitoring_writer:PASSWORD@HOST/DB?sslmode=require
-  NGINX_LOG_FILES     comma list, default /var/log/nginx/access.log,/var/log/nginx/access.log.1
-  LOOKBACK_HOURS      default 3
+  NGINX_LOG_FILES     comma list; default = every /var/log/nginx/access.log* file (.gz is read too)
+  LOOKBACK_HOURS      default 336 (14 days, about how long nginx keeps logs)
 """
 import csv
+import glob
+import gzip
 import io
 import os
 import re
@@ -31,11 +36,17 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 BUCKET_MIN = 15
-LOOKBACK_HOURS = int(os.environ.get("LOOKBACK_HOURS", "3"))
+# Each run catches up on everything still in the nginx logs (nginx keeps about 14 days),
+# so you can run it by hand whenever you want a report. Duplicates are ignored.
+LOOKBACK_HOURS = int(os.environ.get("LOOKBACK_HOURS", "336"))
 MAX_ROUTES = 300                      # keep at most this many distinct routes per run
 MAX_DEPTH = 8                         # path segments kept
-LOG_FILES = [p.strip() for p in os.environ.get(
-    "NGINX_LOG_FILES", "/var/log/nginx/access.log,/var/log/nginx/access.log.1").split(",") if p.strip()]
+_env_files = os.environ.get("NGINX_LOG_FILES", "").strip()
+if _env_files:
+    LOG_FILES = [p.strip() for p in _env_files.split(",") if p.strip()]
+else:
+    # access.log, access.log.1, access.log.2.gz, ... (rotated and compressed by logrotate)
+    LOG_FILES = sorted(glob.glob("/var/log/nginx/access.log*"))
 
 # nginx "combined" format: ip - user [time] "METHOD /path HTTP/1.1" status bytes "ref" "ua"
 LINE = re.compile(r'^\S+ \S+ \S+ \[(?P<ts>[^\]]+)\] "(?P<method>[A-Z]+) (?P<path>\S+)[^"]*" (?P<status>\d{3}) ')
@@ -90,7 +101,10 @@ def collect(start, end):
         try:
             if os.path.getmtime(path) < start.timestamp():
                 continue
-            fh = open(path, "r", encoding="utf-8", errors="replace")
+            if path.endswith(".gz"):
+                fh = gzip.open(path, "rt", encoding="utf-8", errors="replace")
+            else:
+                fh = open(path, "r", encoding="utf-8", errors="replace")
         except OSError:
             continue
         with fh:
@@ -172,10 +186,18 @@ def main():
           % (datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ"), start.isoformat(), end.isoformat(),
              lines, matched, len(data)))
     if dry:
-        for b, r, c, n in data[:40]:
-            print("  %s  %-55s %-7s %d" % (b.strftime("%H:%M"), r, c, n))
-        if len(data) > 40:
-            print("  ... %d more rows" % (len(data) - 40))
+        # Summary per route and result (busiest first), so you can check the routes look right.
+        per = defaultdict(int)
+        for b, r, c, n in data:
+            if r != "(heartbeat)":
+                per[(r, c)] += n
+        print("Busiest APIs in this window (route, result, responses):")
+        for (r, c), n in sorted(per.items(), key=lambda kv: -kv[1])[:40]:
+            print("  %-60s %-7s %d" % (r, c, n))
+        if len(per) > 40:
+            print("  ... %d more route/result combinations" % (len(per) - 40))
+        print("(plus %d empty heartbeat rows that mark quiet 15-minute windows)"
+              % sum(1 for row in data if row[1] == "(heartbeat)"))
         return 0
     url = os.environ.get("MONITOR_DB_URL")
     if not url:

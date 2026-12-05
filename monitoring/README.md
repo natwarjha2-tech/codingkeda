@@ -142,6 +142,21 @@ Grafana "CodingKida - API Monitoring" dashboard (same data source as before)
 - An "APIs needing attention" table: 5% or more server errors with at least 20 requests. Empty means all good.
 - An **API dropdown** at the top: pick one or several APIs and the bottom chart shows only those.
 
+### Updating the API numbers (on demand, no schedule)
+
+The API numbers come from the nginx log file, so there are two steps whenever you want a fresh report:
+
+1. On the main server, as `ubuntu`:
+   ```bash
+   bash ~/codingkeda/monitoring/scripts/refresh-api-stats.sh
+   ```
+   It reads the nginx logs (up to the last 14 days, including the compressed older ones) and saves the new counts. It is safe to run as often as you like, and it never saves the same data twice.
+2. In Grafana, click the **refresh** button.
+
+Nothing runs in the background and there is no cron job. If you do not run step 1, the dashboard shows data only up to the last time you ran it ("Last data collected" tile). Nginx keeps about 14 days of logs, so run step 1 at least once every two weeks or older days are lost for good.
+
+(If you ever want it automatic, a cron line that runs the same script every 15 minutes is all that is needed. Not required.)
+
 ### Setup (about 25 minutes)
 
 **1. Create the table and the write-only login (Neon).**
@@ -182,13 +197,14 @@ This file lives in your home folder, outside the repo, and is never committed.
 ```
 It should print `inserted (duplicates ignored)`. Running it again is safe (duplicates are ignored).
 
-**6. Schedule it every 15 minutes:**
-```bash
-crontab -e
-# add this one line:
-*/15 * * * * . /home/ubuntu/.codingkida-monitor.env && /usr/bin/python3 /home/ubuntu/codingkeda/monitoring/scripts/collect_api_stats.py >> /home/ubuntu/codingkida-monitor.log 2>&1
-```
-Check later with `tail -5 ~/codingkida-monitor.log`.
+**6. Schedule it hourly, 9 am to 9 pm India time.** Cron uses the server clock. Run `date` first.
+- If it shows UTC, `crontab -e` and add (03:30 to 15:30 UTC = 9:00 am to 9:00 pm IST):
+  ```
+  30 3-15 * * * . /home/ubuntu/.codingkida-monitor.env && /usr/bin/python3 /home/ubuntu/codingkeda/monitoring/scripts/collect_api_stats.py >> /home/ubuntu/codingkida-monitor.log 2>&1
+  ```
+- If it shows IST, use `0 9-21 * * *` in place of `30 3-15 * * *`.
+
+Nothing is lost overnight: each run catches up on everything since the last run. You can also run `bash ~/codingkeda/monitoring/scripts/refresh-api-stats.sh` by hand at any time (see "Updating the API numbers" above). Grafana itself stays on manual refresh.
 
 **7. Import the dashboard.** Grafana -> Dashboards -> New -> Import -> `grafana/codingkida-api-dashboard.json`, choose the same PostgreSQL data source as the business dashboard. The API dropdown stays empty until the first data arrives, so import it after step 5.
 
