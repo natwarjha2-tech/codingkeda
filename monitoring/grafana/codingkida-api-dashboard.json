@@ -29,7 +29,7 @@
         "multi": true,
         "refresh": 1,
         "sort": 1,
-        "current": {},
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
         "options": [],
         "hide": 0,
         "skipUrlSync": false
@@ -37,11 +37,11 @@
     ]
   },
   "time": { "from": "now-24h", "to": "now" },
-  "timepicker": {},
+  "timepicker": { "refresh_intervals": [] },
   "timezone": "Asia/Kolkata",
   "title": "CodingKida - API Monitoring",
   "uid": "codingkida-api",
-  "version": 1,
+  "version": 2,
   "panels": [
     { "id": 100, "type": "row", "title": "Is it healthy? (selected time range)", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "panels": [] },
 
@@ -51,9 +51,9 @@
       "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT coalesce(sum(hits), 0) AS \"Requests\", round(100.0 * sum(hits) FILTER (WHERE status_class = 'ok') / NULLIF(sum(hits), 0), 2) AS \"Success %\" FROM monitoring.api_stats WHERE $__timeFilter(bucket)" } ],
+        "rawSql": "SELECT coalesce(sum(hits), 0) AS \"Requests\", coalesce(round(100.0 * sum(hits) FILTER (WHERE status_class = 'ok') / NULLIF(sum(hits), 0), 2), 0) AS \"Success %\" FROM monitoring.api_stats WHERE $__timeFilter(bucket)" } ],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "orientation": "auto" },
-      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "green" }, "decimals": 2 }, "overrides": [
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "color": { "mode": "fixed", "fixedColor": "green" }, "decimals": 2 }, "overrides": [
         { "matcher": { "id": "byName", "options": "Requests" }, "properties": [ { "id": "decimals", "value": 0 } ] },
         { "matcher": { "id": "byName", "options": "Success %" }, "properties": [ { "id": "unit", "value": "percent" } ] }
       ] }
@@ -64,43 +64,44 @@
       "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT coalesce(sum(hits) FILTER (WHERE status_class = 'server'), 0) AS \"5xx errors\", round(100.0 * sum(hits) FILTER (WHERE status_class = 'server') / NULLIF(sum(hits), 0), 2) AS \"5xx %\" FROM monitoring.api_stats WHERE $__timeFilter(bucket)" } ],
+        "rawSql": "SELECT coalesce(sum(hits) FILTER (WHERE status_class = 'server'), 0) AS \"5xx errors\", coalesce(round(100.0 * sum(hits) FILTER (WHERE status_class = 'server') / NULLIF(sum(hits), 0), 2), 0) AS \"5xx %\" FROM monitoring.api_stats WHERE $__timeFilter(bucket)" } ],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "orientation": "auto" },
-      "fieldConfig": { "defaults": { "decimals": 2, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 50 } ] } }, "overrides": [
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 2, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 50 } ] } }, "overrides": [
         { "matcher": { "id": "byName", "options": "5xx errors" }, "properties": [ { "id": "decimals", "value": 0 } ] },
         { "matcher": { "id": "byName", "options": "5xx %" }, "properties": [ { "id": "unit", "value": "percent" }, { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 5 } ] } } ] }
       ] }
     },
     {
       "id": 3, "type": "stat", "title": "Login and permission failures (401 / 403)",
-      "description": "Usually expired logins or blocked requests, not a crash. A sudden jump can mean a login problem.",
+      "description": "Usually expired logins or blocked requests, not a crash. A sudden jump can mean a login problem. Other 4xx = bad requests, not found, too many requests and so on.",
       "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
         "rawSql": "SELECT coalesce(sum(hits) FILTER (WHERE status_class = 'auth'), 0) AS \"401 / 403\", coalesce(sum(hits) FILTER (WHERE status_class = 'client'), 0) AS \"Other 4xx\" FROM monitoring.api_stats WHERE $__timeFilter(bucket)" } ],
       "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "orientation": "auto" },
-      "fieldConfig": { "defaults": { "decimals": 0, "color": { "mode": "fixed", "fixedColor": "yellow" } }, "overrides": [] }
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "yellow" } }, "overrides": [] }
     },
     {
-      "id": 4, "type": "stat", "title": "Last data collected",
-      "description": "When the collector last saved data. If this is more than about 30 minutes old, the collector script on the server has stopped.",
+      "id": 4, "type": "stat", "title": "Data is up to",
+      "description": "The newest moment the dashboard has data for. The collector runs every hour from 9 am to 9 pm IST and only saves finished 15-minute windows, so during the day this is normally 15 to 75 minutes ago. Overnight it stays at about 9 pm. If it is much older during the day, the collector on the server has stopped. This panel ignores the time range.",
       "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT max(bucket) + interval '15 minutes' AS \"Data is up to\" FROM monitoring.api_stats" } ],
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "orientation": "auto" },
-      "fieldConfig": { "defaults": { "unit": "dateTimeFromNow", "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] }
+        "rawSql": "SELECT (extract(epoch FROM max(bucket) + interval '15 minutes') * 1000)::bigint AS \"Data is up to\" FROM monitoring.api_stats" } ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "orientation": "auto" },
+      "fieldConfig": { "defaults": { "noValue": "Never collected", "unit": "dateTimeFromNow", "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] }
     },
 
     { "id": 101, "type": "row", "title": "Traffic over time (all APIs together)", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 }, "panels": [] },
 
     {
-      "id": 5, "type": "timeseries", "title": "Responses per 15 minutes, by result",
-      "description": "Green = success, yellow = 401/403, orange = other 4xx, red = 5xx (our errors).",
-      "gridPos": { "h": 9, "w": 16, "x": 0, "y": 6 },
+      "id": 5, "type": "timeseries", "title": "All API requests over time, by result",
+      "description": "Each bar = all API requests in one time slot, split by result: green = success, yellow = 401/403, orange = other 4xx, red = 5xx (our errors). The slot size follows the time range: 15 minutes for short ranges, bigger (for example 1 hour or 1 day) for long ranges.",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 6 },
+      "interval": "15m",
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "time_series", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT bucket AS time, status_class AS metric, sum(hits) AS value FROM monitoring.api_stats WHERE $__timeFilter(bucket) GROUP BY 1, 2 ORDER BY 1" } ],
+        "rawSql": "SELECT $__timeGroupAlias(bucket, $__interval), status_class AS metric, sum(hits) AS value FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route <> '(heartbeat)' GROUP BY 1, 2 ORDER BY 1" } ],
       "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
       "fieldConfig": { "defaults": { "decimals": 0, "custom": { "drawStyle": "bars", "fillOpacity": 80, "lineWidth": 1, "stacking": { "mode": "normal", "group": "A" } } }, "overrides": [
         { "matcher": { "id": "byName", "options": "ok" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }, { "id": "displayName", "value": "Success (2xx/3xx)" } ] },
@@ -109,27 +110,17 @@
         { "matcher": { "id": "byName", "options": "server" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }, { "id": "displayName", "value": "5xx errors" } ] }
       ] }
     },
-    {
-      "id": 6, "type": "timeseries", "title": "Server error rate (5xx %)",
-      "description": "Share of responses that were server errors, per 15 minutes.",
-      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 6 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
-      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "time_series", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT bucket AS time, round(100.0 * sum(hits) FILTER (WHERE status_class = 'server') / NULLIF(sum(hits), 0), 2) AS \"5xx %\" FROM monitoring.api_stats WHERE $__timeFilter(bucket) GROUP BY 1 ORDER BY 1" } ],
-      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": false }, "tooltip": { "mode": "single" } },
-      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "decimals": 2, "color": { "mode": "fixed", "fixedColor": "red" }, "custom": { "drawStyle": "line", "fillOpacity": 20, "lineWidth": 2, "spanNulls": true } }, "overrides": [] }
-    },
 
     { "id": 102, "type": "row", "title": "Every API in one table, and the worst offenders", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 }, "panels": [] },
 
     {
-      "id": 7, "type": "table", "title": "All APIs (click a column to sort, type in the header to filter)",
-      "description": "One row per API for the selected time range. IDs in paths are shown as :id so all lessons count as one API. Sorted by 5xx errors by default.",
+      "id": 7, "type": "table", "title": "All APIs (busiest first; click a column to sort, type in the header to filter)",
+      "description": "Every CodingKida API the collector has ever seen, one row each, with its numbers for the selected time range. APIs with no requests in the range show 0. IDs in paths are shown as :id so all lessons count as one API. Sorted by requests, busiest first.",
       "gridPos": { "h": 14, "w": 24, "x": 0, "y": 16 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT route AS \"API\", sum(hits) AS \"Requests\", coalesce(sum(hits) FILTER (WHERE status_class = 'ok'), 0) AS \"Success\", coalesce(sum(hits) FILTER (WHERE status_class = 'auth'), 0) AS \"401/403\", coalesce(sum(hits) FILTER (WHERE status_class = 'client'), 0) AS \"Other 4xx\", coalesce(sum(hits) FILTER (WHERE status_class = 'server'), 0) AS \"5xx\", round(100.0 * coalesce(sum(hits) FILTER (WHERE status_class = 'server'), 0) / NULLIF(sum(hits), 0), 2) AS \"5xx %\" FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route <> '(heartbeat)' GROUP BY route HAVING sum(hits) > 0 ORDER BY \"5xx\" DESC, \"Requests\" DESC" } ],
-      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false }, "sortBy": [ { "displayName": "5xx", "desc": true } ] },
+        "rawSql": "WITH r AS (SELECT DISTINCT route FROM monitoring.api_stats WHERE route <> '(heartbeat)'), s AS (SELECT route, sum(hits) AS req, sum(hits) FILTER (WHERE status_class = 'ok') AS ok, sum(hits) FILTER (WHERE status_class = 'auth') AS auth, sum(hits) FILTER (WHERE status_class = 'client') AS client, sum(hits) FILTER (WHERE status_class = 'server') AS server FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route <> '(heartbeat)' GROUP BY route) SELECT r.route AS \"API\", coalesce(s.req, 0) AS \"Requests\", coalesce(s.ok, 0) AS \"Success\", coalesce(s.auth, 0) AS \"401/403\", coalesce(s.client, 0) AS \"Other 4xx\", coalesce(s.server, 0) AS \"5xx\", coalesce(round(100.0 * coalesce(s.server, 0) / NULLIF(s.req, 0), 2), 0) AS \"5xx %\" FROM r LEFT JOIN s ON s.route = r.route ORDER BY 2 DESC, 1" } ],
+      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false }, "sortBy": [ { "displayName": "Requests", "desc": true } ] },
       "fieldConfig": { "defaults": { "custom": { "filterable": true, "align": "auto" } }, "overrides": [
         { "matcher": { "id": "byName", "options": "API" }, "properties": [ { "id": "custom.width", "value": 420 } ] },
         { "matcher": { "id": "byName", "options": "5xx" }, "properties": [ { "id": "custom.cellOptions", "value": { "type": "color-text" } }, { "id": "color", "value": { "mode": "thresholds" } }, { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } } ] },
@@ -137,14 +128,18 @@
       ] }
     },
     {
-      "id": 8, "type": "barchart", "title": "Top 10 APIs by 5xx errors",
-      "description": "Fix these first.",
+      "id": 8, "type": "barchart", "title": "Top 10 APIs with errors (any 4xx or 5xx)",
+      "description": "The 10 APIs with the most failed responses in the selected time range, split by type: red = 5xx (our errors, fix first), orange = other 4xx (bad request, not found, too many requests), yellow = 401/403 (login or permission).",
       "gridPos": { "h": 9, "w": 12, "x": 0, "y": 30 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT route AS api, sum(hits) AS \"5xx errors\" FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND status_class = 'server' AND route <> '(heartbeat)' GROUP BY 1 ORDER BY 2 DESC LIMIT 10" } ],
-      "options": { "orientation": "horizontal", "legend": { "showLegend": false }, "showValue": "auto", "barWidth": 0.8, "tooltip": { "mode": "single" } },
-      "fieldConfig": { "defaults": { "decimals": 0, "color": { "mode": "fixed", "fixedColor": "red" } }, "overrides": [] }
+        "rawSql": "SELECT route AS api, coalesce(sum(hits) FILTER (WHERE status_class = 'server'), 0) AS \"5xx\", coalesce(sum(hits) FILTER (WHERE status_class = 'client'), 0) AS \"Other 4xx\", coalesce(sum(hits) FILTER (WHERE status_class = 'auth'), 0) AS \"401/403\" FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND status_class IN ('server', 'client', 'auth') AND route <> '(heartbeat)' GROUP BY 1 HAVING sum(hits) > 0 ORDER BY sum(hits) DESC LIMIT 10" } ],
+      "options": { "orientation": "horizontal", "stacking": "normal", "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" }, "showValue": "auto", "barWidth": 0.8, "tooltip": { "mode": "multi" } },
+      "fieldConfig": { "defaults": { "decimals": 0 }, "overrides": [
+        { "matcher": { "id": "byName", "options": "5xx" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } } ] },
+        { "matcher": { "id": "byName", "options": "Other 4xx" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } } ] },
+        { "matcher": { "id": "byName", "options": "401/403" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "yellow" } } ] }
+      ] }
     },
     {
       "id": 9, "type": "barchart", "title": "Top 10 busiest APIs",
@@ -152,7 +147,7 @@
       "gridPos": { "h": 9, "w": 12, "x": 12, "y": 30 },
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT route AS api, sum(hits) AS \"Requests\" FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route <> '(heartbeat)' GROUP BY 1 ORDER BY 2 DESC LIMIT 10" } ],
+        "rawSql": "SELECT route AS api, sum(hits) AS \"Requests\" FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route <> '(heartbeat)' GROUP BY 1 HAVING sum(hits) > 0 ORDER BY 2 DESC LIMIT 10" } ],
       "options": { "orientation": "horizontal", "legend": { "showLegend": false }, "showValue": "auto", "barWidth": 0.8, "tooltip": { "mode": "single" } },
       "fieldConfig": { "defaults": { "decimals": 0, "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] }
     },
@@ -174,17 +169,124 @@
 
     {
       "id": 11, "type": "timeseries", "title": "Selected API: success vs failure over time",
-      "description": "Choose one or more APIs in the dropdown at the top of the page. With several selected, they are added together. With All, it matches the big chart above.",
+      "description": "Choose one or more APIs in the dropdown at the top of the page (default: All). With several selected, they are added together. The slot size follows the time range, like the big chart above.",
       "gridPos": { "h": 10, "w": 24, "x": 0, "y": 48 },
+      "interval": "15m",
       "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
       "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "time_series", "rawQuery": true, "refId": "A",
-        "rawSql": "SELECT bucket AS time, status_class AS metric, sum(hits) AS value FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route IN ($api) GROUP BY 1, 2 ORDER BY 1" } ],
+        "rawSql": "SELECT $__timeGroupAlias(bucket, $__interval), status_class AS metric, sum(hits) AS value FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route IN ($api) GROUP BY 1, 2 ORDER BY 1" } ],
       "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
       "fieldConfig": { "defaults": { "decimals": 0, "custom": { "drawStyle": "bars", "fillOpacity": 80, "lineWidth": 1, "stacking": { "mode": "normal", "group": "A" } } }, "overrides": [
         { "matcher": { "id": "byName", "options": "ok" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }, { "id": "displayName", "value": "Success (2xx/3xx)" } ] },
         { "matcher": { "id": "byName", "options": "auth" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "yellow" } }, { "id": "displayName", "value": "401 / 403" } ] },
         { "matcher": { "id": "byName", "options": "client" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }, { "id": "displayName", "value": "Other 4xx" } ] },
         { "matcher": { "id": "byName", "options": "server" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }, { "id": "displayName", "value": "5xx errors" } ] }
+      ] }
+    },
+
+    { "id": 104, "type": "row", "title": "Security watch: outsiders trying to break in (selected time range)", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 58 }, "panels": [] },
+
+    {
+      "id": 12, "type": "stat", "title": "Hacking attempts (probes)",
+      "description": "Requests for things CodingKida does not have but attackers look for on every website: .env and secret files, .git folders, WordPress, phpMyAdmin, PHP scripts, ../ path tricks, backup files, code injection. The server refuses them. A few every day is normal internet noise; a big jump means someone is actively scanning us.",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 59 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT coalesce(sum(hits), 0) AS \"Attempts\" FROM monitoring.security_stats WHERE $__timeFilter(bucket) AND signal = 'probe'" } ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "orientation": "auto" },
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 200 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 13, "type": "stat", "title": "Hacking tools / scripts",
+      "description": "Requests sent by scripts or hacking tools instead of a browser or our apps: sqlmap, nikto, nmap, zgrab, curl, python-requests and similar, or no browser name at all. Our website, desktop app and mobile app are not counted here. A tester using Postman or curl on purpose is also counted.",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 59 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT coalesce(sum(hits), 0) AS \"Requests\" FROM monitoring.security_stats WHERE $__timeFilter(bucket) AND signal = 'tool'" } ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "orientation": "auto" },
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 200 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 14, "type": "stat", "title": "Failed logins and OTP attempts",
+      "description": "Rejected login, admin login, sign-up, OTP and password-reset requests (4xx answers). Students mistyping a password are counted too, so a few is normal. Hundreds in a short time means someone is guessing passwords.",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 59 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT coalesce(sum(hits), 0) AS \"Failed\" FROM monitoring.security_stats WHERE $__timeFilter(bucket) AND signal = 'login_fail'" } ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "orientation": "auto" },
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 20 }, { "color": "red", "value": 100 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 15, "type": "stat", "title": "Admin access denied",
+      "description": "Someone without admin rights called an admin API (/api/admin/...) and was refused with 401/403. This should be 0 or close to it.",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 59 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT coalesce(sum(hits), 0) AS \"Denied\" FROM monitoring.security_stats WHERE $__timeFilter(bucket) AND signal = 'admin_denied'" } ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "orientation": "auto" },
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 10 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 16, "type": "stat", "title": "Rate limit hits (429)",
+      "description": "Requests the app blocked because one user or device sent too many too fast (for example login, code run, Codo). Some is normal; a spike means someone is hammering an API.",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 59 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT coalesce(sum(hits), 0) AS \"Blocked\" FROM monitoring.security_stats WHERE $__timeFilter(bucket) AND signal = 'rate_limited'" } ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "orientation": "auto" },
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 20 }, { "color": "red", "value": 200 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 17, "type": "stat", "title": "Fake API addresses",
+      "description": "Requests to /api/... addresses that do not exist in CodingKida (shown as '(unmatched path)' above). Almost always bots guessing.",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 59 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT coalesce(sum(hits), 0) AS \"Requests\" FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route = '(unmatched path)'" } ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value", "orientation": "auto" },
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 200 } ] } }, "overrides": [] }
+    },
+    {
+      "id": 19, "type": "timeseries", "title": "Security signals over time",
+      "description": "All security signals added up per time slot, split by type. Normal days show a low, steady line; a tall bar is the moment to look at the table below.",
+      "gridPos": { "h": 9, "w": 16, "x": 0, "y": 63 },
+      "interval": "15m",
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "time_series", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT $__timeGroupAlias(bucket, $__interval), metric, sum(hits) AS value FROM (SELECT bucket, CASE signal WHEN 'probe' THEN 'Hacking attempts' WHEN 'tool' THEN 'Hacking tools / scripts' WHEN 'login_fail' THEN 'Failed logins / OTP' WHEN 'admin_denied' THEN 'Admin access denied' WHEN 'rate_limited' THEN 'Rate limit hits' END AS metric, hits FROM monitoring.security_stats WHERE $__timeFilter(bucket) AND signal IN ('probe', 'tool', 'login_fail', 'admin_denied', 'rate_limited') UNION ALL SELECT bucket, 'Fake API addresses', hits FROM monitoring.api_stats WHERE $__timeFilter(bucket) AND route = '(unmatched path)') x GROUP BY 1, 2 ORDER BY 1" } ],
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "fieldConfig": { "defaults": { "decimals": 0, "custom": { "drawStyle": "bars", "fillOpacity": 80, "lineWidth": 1, "stacking": { "mode": "normal", "group": "A" } } }, "overrides": [
+        { "matcher": { "id": "byName", "options": "Hacking attempts" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } } ] },
+        { "matcher": { "id": "byName", "options": "Hacking tools / scripts" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "purple" } } ] },
+        { "matcher": { "id": "byName", "options": "Failed logins / OTP" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "yellow" } } ] },
+        { "matcher": { "id": "byName", "options": "Admin access denied" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "dark-red" } } ] },
+        { "matcher": { "id": "byName", "options": "Rate limit hits" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } } ] },
+        { "matcher": { "id": "byName", "options": "Fake API addresses" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "blue" } } ] }
+      ] }
+    },
+    {
+      "id": 18, "type": "stat", "title": "Busiest single visitor (peak 15 minutes)",
+      "description": "Requests: the most requests one visitor (one internet address) sent in any 15-minute slot. A student using the app normally sends tens to a few hundred; thousands means a bot or an attack. Suspicious visitors: the most different addresses that probed or used hacking tools in any 15-minute slot. IP addresses are counted but never stored.",
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 63 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT coalesce(max(hits) FILTER (WHERE signal = 'busiest_visitor'), 0) AS \"Requests from one visitor\", coalesce(max(hits) FILTER (WHERE signal = 'suspicious_visitors'), 0) AS \"Suspicious visitors at once\" FROM monitoring.security_stats WHERE $__timeFilter(bucket) AND signal IN ('busiest_visitor', 'suspicious_visitors')" } ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "orientation": "vertical" },
+      "fieldConfig": { "defaults": { "noValue": "Not loaded", "decimals": 0, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 500 }, { "color": "red", "value": 2000 } ] } }, "overrides": [
+        { "matcher": { "id": "byName", "options": "Suspicious visitors at once" }, "properties": [ { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 5 }, { "color": "red", "value": 20 } ] } } ] }
+      ] }
+    },
+    {
+      "id": 20, "type": "table", "title": "What they tried (most first)",
+      "description": "Every security signal with its detail for the selected time range: which attack family, which tool, which login or admin API. Use this to see what an attacker was after.",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 72 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" },
+      "targets": [ { "datasource": { "type": "grafana-postgresql-datasource", "uid": "${DS_CODINGKIDA}" }, "editorMode": "code", "format": "table", "rawQuery": true, "refId": "A",
+        "rawSql": "SELECT CASE signal WHEN 'probe' THEN 'Hacking attempt' WHEN 'tool' THEN 'Hacking tool / script' WHEN 'login_fail' THEN 'Failed login / OTP' WHEN 'admin_denied' THEN 'Admin access denied' WHEN 'rate_limited' THEN 'Rate limit hit' END AS \"Type\", detail AS \"What\", sum(hits) AS \"Count\" FROM monitoring.security_stats WHERE $__timeFilter(bucket) AND signal IN ('probe', 'tool', 'login_fail', 'admin_denied', 'rate_limited') GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 200" } ],
+      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false } },
+      "fieldConfig": { "defaults": { "custom": { "filterable": true, "align": "auto" } }, "overrides": [
+        { "matcher": { "id": "byName", "options": "Type" }, "properties": [ { "id": "custom.width", "value": 240 } ] },
+        { "matcher": { "id": "byName", "options": "What" }, "properties": [ { "id": "custom.width", "value": 480 } ] }
       ] }
     }
   ]

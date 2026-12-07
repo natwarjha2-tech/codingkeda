@@ -7,6 +7,7 @@ monitoring/
   README.md                                   <- this guide
   sql/01_create_monitoring_views_and_readonly_user.sql   <- you run this once in Neon
   sql/02_api_stats_table_and_writer.sql       <- API monitoring: one small table (run after 01)
+  sql/03_learning_results_views.sql           <- extra views for quiz / exercise / Codo results (run after 02)
   sql/99_rollback_monitoring.sql              <- removes everything above
   grafana/codingkida-business-dashboard.json  <- import into Grafana (business metrics)
   grafana/codingkida-api-dashboard.json       <- import into Grafana (API monitoring)
@@ -81,22 +82,20 @@ If a panel says "datasource not found", open the dashboard settings -> JSON mode
 | # | Panel | What it tells you |
 |---|---|---|
 | 1 | Registered students | Total student accounts (guests and admins excluded) |
-| 2 | New sign-ups + trend | Today / 7 days / 30 days, and a daily chart |
+| 2 | New sign-ups | Today / last 7 days / last 30 days |
 | 3 | Enrolled students | Students with a course that has not expired |
-| 4 | New enrollments + trend | Same periods, plus a daily chart |
+| 4 | New enrollments | Today / last 7 days / last 30 days |
 | 5 | Sign-up to paid conversion | % of students who paid for at least one course |
-| 6 | Revenue + trend | Today / this month / last month, and a daily chart (courses only) |
+| 6 | Revenue per day | Bar chart of the last 30 days, courses only; days with no payments show 0 |
 | 7 | Revenue by course | Which subject earns most |
 | 9 | Payments success vs failed | Checkout health over 30 days |
 | 11 | Enrollments by course | Which subject is most popular |
 | 12 | Completion rate by course | Enrolled vs finished (completed every lesson) |
 | 15 | Final tests and certificates | Tests taken, passed, certificates issued |
-| 16 | Active students today | Opened the app today, vs same weekday last week |
-| 17 | DAU / WAU / MAU + stickiness | How often students come back |
+| 16 | Active students today | Learned at least 1 minute today, vs same weekday last week |
+| 17 | DAU / WAU / MAU | Active students today, 7 days, 30 days |
 | 18 | Learning minutes per active student | Today and last 7 days |
 | 19 | Where active students learn | Desktop / Android / iOS / Web (estimate) |
-| 20 | Enrolled students who went quiet | Inactive 7+ and 14+ days |
-| 21 | Retention of new students | Day 7 and Day 30 |
 | 22 | Quiz and exercise results | Quiz accuracy and exercise pass rate (30 days) |
 | 23 | Average lesson rating | Stars and number of ratings |
 | 24 | Live classes | Classes held and attendance % (30 days) |
@@ -105,6 +104,17 @@ If a panel says "datasource not found", open the dashboard settings -> JSON mode
 All dates use **India time**. Revenue is shown in rupees (stored as paise in the app, divided by 100).
 
 Left out on purpose: top drop-off lessons, average progress by course, repeat purchases and expiring access, and revenue per paying student.
+
+## The time box on the business dashboard does nothing
+
+Every business panel uses a fixed window (today, last 7 days, last 30 days, or "right now"). Panels show **Today, Last 7 days and Last 30 days side by side**. Grafana only shows the refresh button together with the time box, so the time box is visible, but changing it does not change any number. Use only the refresh button next to it. Empty results show **0**, not "No data". (The API dashboard does use the time range, because it is a history of requests over time.)
+
+## If some panels randomly show "No data" or a red triangle
+
+Different panels failing on different refreshes is almost always the database connection limit. The read-only login allows 5 connections at once and the dashboard runs about 20 queries at the same moment. Fix it in Grafana (no database change):
+Connections -> Data sources -> CodingKida DB -> **Connection limits** -> set **Max open** to `4` and **Max lifetime** to `300` -> Save & test. Queries then wait their turn instead of failing.
+
+Also: Neon puts an idle database to sleep and wakes it on the first query, so the very first refresh after a quiet spell can fail. Click refresh again. Hover over a red triangle to read the exact error.
 
 ## Things to know (honest limits)
 
@@ -217,6 +227,22 @@ The dashboard is on-demand like the other one: it shows the last 24 hours and up
 - Everything is counted per nginx log, so requests answered by CloudFront or S3 directly (video segments) are not included.
 - "Last data collected" on the dashboard shows when the collector last saved. If it is more than about 30 minutes old, the cron job has stopped.
 - The table has no automatic cleanup. It grows slowly. To remove old rows yourself (after reviewing), in the Neon SQL Editor as the owner: `DELETE FROM monitoring.api_stats WHERE bucket < now() - interval '180 days';`
+
+## Security watch (outsiders trying to break in)
+
+A section at the bottom of the API dashboard. The same collector reads the same nginx log and counts suspicious requests into `monitoring.security_stats` (needs `sql/04_security_stats_table.sql`, run once in Neon). It is a warning light only: it does not block anyone, and it stores no IP addresses (they are counted in memory and dropped).
+
+| Signal | What it counts |
+|---|---|
+| Hacking attempts (probes) | Requests for .env / secret files, .git, WordPress, phpMyAdmin, PHP/ASP scripts, `../` path tricks, backup files, code injection |
+| Hacking tools / scripts | Requests from sqlmap, nikto, nmap, zgrab, curl, python-requests and similar, or with no browser name. Our website, desktop and mobile apps are not counted. The server's own local cron calls are ignored. |
+| Failed logins and OTP attempts | 4xx answers on login, admin login, sign-up, OTP and password-reset APIs |
+| Admin access denied | 401/403 on `/api/admin/...` |
+| Rate limit hits | Any 429 answer |
+| Fake API addresses | `/api/...` addresses that do not exist (the `(unmatched path)` row) |
+| Busiest single visitor | Most requests from one address in one 15-minute slot, and most suspicious addresses at once |
+
+If `sql/04` has not been run yet, the collector still saves API stats and prints a note that the security rows were not saved.
 
 ## Remove monitoring completely
 1. Grafana: delete the dashboard and the data source.

@@ -1,0 +1,1513 @@
+{
+    "annotations":  {
+                        "list":  [
+
+                                 ]
+                    },
+    "editable":  true,
+    "graphTooltip":  0,
+    "links":  [
+
+              ],
+    "refresh":  "",
+    "schemaVersion":  39,
+    "tags":  [
+                 "codingkida",
+                 "business"
+             ],
+    "templating":  {
+                       "list":  [
+
+                                ]
+                   },
+    "time":  {
+                 "from":  "now-30d",
+                 "to":  "now"
+             },
+    "timepicker":  {
+                       "hidden":  false,
+                       "refresh_intervals":  [
+
+                                             ]
+                   },
+    "timezone":  "Asia/Kolkata",
+    "title":  "CodingKida - Business Overview",
+    "uid":  "codingkida-business",
+    "panels":  [
+                   {
+                       "id":  100,
+                       "type":  "row",
+                       "title":  "At a glance",
+                       "collapsed":  false,
+                       "gridPos":  {
+                                       "h":  1,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  0
+                                   },
+                       "panels":  [
+
+                                  ]
+                   },
+                   {
+                       "id":  1,
+                       "type":  "stat",
+                       "title":  "Registered students",
+                       "description":  "All student accounts (excludes guests and admins).",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  4,
+                                       "x":  0,
+                                       "y":  1
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "SELECT count(*) AS \"Students\" FROM monitoring.users WHERE role = \u0027user\u0027"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "purple"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  3,
+                       "type":  "stat",
+                       "title":  "Enrolled students",
+                       "description":  "Students with at least one course whose access has not expired.",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  4,
+                                       "x":  4,
+                                       "y":  1
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "SELECT count(DISTINCT user_id) AS \"Enrolled\" FROM monitoring.enrollments WHERE expires_at IS NULL OR expires_at \u003e now()"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "blue"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  16,
+                       "type":  "stat",
+                       "title":  "Active students today",
+                       "description":  "Students who spent at least 1 minute actually learning today (India time): watching a lesson video, or working on a lesson, code editor, live class, AI or final test page. Only opening the app or the dashboard does not count. Compared with the same weekday last week.",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  4,
+                                       "x":  8,
+                                       "y":  1
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), a AS (SELECT d.user_id, d.day FROM monitoring.daily_activity d JOIN monitoring.users u ON u.id = d.user_id AND u.role = \u0027user\u0027 WHERE d.minutes \u003e 0 OR d.sessions \u003e 0) SELECT count(*) FILTER (WHERE a.day = t.d) AS \"Active today\", count(*) FILTER (WHERE a.day = t.d - 7) AS \"Same day last week\" FROM a CROSS JOIN t"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "green"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  5,
+                       "type":  "stat",
+                       "title":  "Sign-up to paid conversion",
+                       "description":  "Share of registered students who have made at least one successful course payment.",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  4,
+                                       "x":  12,
+                                       "y":  1
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH paid AS (SELECT DISTINCT user_id FROM monitoring.payments WHERE status = \u0027success\u0027 AND (plan IS NULL OR plan NOT LIKE \u0027sparks%\u0027)) SELECT coalesce(round(100.0 * count(p.user_id) / NULLIF(count(u.id), 0), 1), 0) AS \"Paid students\" FROM monitoring.users u LEFT JOIN paid p ON p.user_id = u.id WHERE u.role = \u0027user\u0027"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "unit":  "percent",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "orange"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  23,
+                       "type":  "stat",
+                       "title":  "Average lesson rating",
+                       "description":  "Average of all lesson star ratings (1 to 5).",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  4,
+                                       "x":  16,
+                                       "y":  1
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "SELECT coalesce(round(avg(rating), 2), 0) AS \"Average rating\", count(*) AS \"Ratings given\" FROM monitoring.lesson_ratings"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "yellow"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  18,
+                       "type":  "stat",
+                       "title":  "Learning minutes per active student",
+                       "description":  "Average minutes learned by each active student: today, and averaged over the last 7 days.",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  4,
+                                       "x":  20,
+                                       "y":  1
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d) SELECT coalesce(round(avg(d.minutes) FILTER (WHERE d.day = t.d), 1), 0) AS \"Today\", coalesce(round(1.0 * sum(d.minutes) FILTER (WHERE d.day \u003e t.d - 7) / NULLIF(count(DISTINCT d.user_id) FILTER (WHERE d.day \u003e t.d - 7), 0), 1), 0) AS \"Last 7 days (average)\" FROM monitoring.daily_activity d JOIN monitoring.users u ON u.id = d.user_id AND u.role = \u0027user\u0027 CROSS JOIN t WHERE d.minutes \u003e 0"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "unit":  "m",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "teal"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  101,
+                       "type":  "row",
+                       "title":  "Growth and sales",
+                       "collapsed":  false,
+                       "gridPos":  {
+                                       "h":  1,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  5
+                                   },
+                       "panels":  [
+
+                                  ]
+                   },
+                   {
+                       "id":  2,
+                       "type":  "stat",
+                       "title":  "New sign-ups",
+                       "description":  "New student accounts: today, last 7 days, last 30 days (India time).",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  12,
+                                       "x":  0,
+                                       "y":  6
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d) SELECT count(*) FILTER (WHERE u.created_day = t.d) AS \"Today\", count(*) FILTER (WHERE u.created_day \u003e t.d - 7) AS \"Last 7 days\", count(*) FILTER (WHERE u.created_day \u003e t.d - 30) AS \"Last 30 days\" FROM monitoring.users u CROSS JOIN t WHERE u.role = \u0027user\u0027"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "purple"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  4,
+                       "type":  "stat",
+                       "title":  "New enrollments",
+                       "description":  "Courses newly given to students: today, last 7 days, last 30 days (India time).",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  12,
+                                       "x":  12,
+                                       "y":  6
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d) SELECT count(*) FILTER (WHERE e.created_day = t.d) AS \"Today\", count(*) FILTER (WHERE e.created_day \u003e t.d - 7) AS \"Last 7 days\", count(*) FILTER (WHERE e.created_day \u003e t.d - 30) AS \"Last 30 days\" FROM monitoring.enrollments e CROSS JOIN t"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "blue"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  25,
+                       "type":  "stat",
+                       "title":  "Revenue from all courses",
+                       "description":  "Successful course and ZenAlpha payments in rupees (India time). Codo Spark sales are not included.",
+                       "gridPos":  {
+                                       "h":  4,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  10
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), p AS (SELECT created_day, amount_rupees FROM monitoring.payments WHERE status = \u0027success\u0027 AND (plan IS NULL OR plan NOT LIKE \u0027sparks%\u0027)) SELECT coalesce(sum(p.amount_rupees) FILTER (WHERE p.created_day = t.d), 0) AS \"Today\", coalesce(sum(p.amount_rupees) FILTER (WHERE p.created_day \u003e t.d - 7), 0) AS \"Last 7 days\", coalesce(sum(p.amount_rupees) FILTER (WHERE p.created_day \u003e t.d - 30), 0) AS \"Last 30 days\" FROM t LEFT JOIN p ON p.created_day \u003e t.d - 30 GROUP BY t.d"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "unit":  "currencyINR",
+                                                            "decimals":  0,
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "green"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  24,
+                       "type":  "timeseries",
+                       "title":  "Revenue per day (courses, last 30 days)",
+                       "description":  "Successful course and ZenAlpha payments in rupees, one bar per day. Days with no payments show 0. Codo Spark sales are shown separately.",
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  14
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "time_series",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "SELECT g.d AS time, coalesce(sum(p.amount_rupees), 0) AS \"Revenue\" FROM generate_series(((now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date - 29)::timestamp, (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date::timestamp, interval \u00271 day\u0027) AS g(d) LEFT JOIN monitoring.payments p ON p.created_day = g.d::date AND p.status = \u0027success\u0027 AND (p.plan IS NULL OR p.plan NOT LIKE \u0027sparks%\u0027) GROUP BY g.d ORDER BY g.d"
+                                       }
+                                   ],
+                       "options":  {
+                                       "legend":  {
+                                                      "displayMode":  "list",
+                                                      "placement":  "bottom",
+                                                      "showLegend":  false
+                                                  },
+                                       "tooltip":  {
+                                                       "mode":  "single"
+                                                   }
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "currencyINR",
+                                                            "decimals":  0,
+                                                            "min":  0,
+                                                            "custom":  {
+                                                                           "drawStyle":  "bars",
+                                                                           "fillOpacity":  70,
+                                                                           "lineWidth":  1
+                                                                       },
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "green"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  102,
+                       "type":  "row",
+                       "title":  "Subjects (courses)",
+                       "collapsed":  false,
+                       "gridPos":  {
+                                       "h":  1,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  22
+                                   },
+                       "panels":  [
+
+                                  ]
+                   },
+                   {
+                       "id":  11,
+                       "type":  "barchart",
+                       "title":  "Enrollments by course",
+                       "description":  "Which subject has the most active students.",
+                       "gridPos":  {
+                                       "h":  9,
+                                       "w":  8,
+                                       "x":  0,
+                                       "y":  23
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "SELECT c.title AS course, count(DISTINCT e.user_id) AS \"Enrolled students\" FROM monitoring.enrollments e JOIN monitoring.courses c ON c.id = e.course_id WHERE e.expires_at IS NULL OR e.expires_at \u003e now() GROUP BY 1 ORDER BY 2 DESC"
+                                       }
+                                   ],
+                       "options":  {
+                                       "orientation":  "horizontal",
+                                       "legend":  {
+                                                      "showLegend":  false
+                                                  },
+                                       "showValue":  "auto",
+                                       "barWidth":  0.8,
+                                       "tooltip":  {
+                                                       "mode":  "single"
+                                                   }
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "blue"
+                                                                      },
+                                                            "decimals":  0
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  7,
+                       "type":  "barchart",
+                       "title":  "Revenue by course",
+                       "description":  "Which subject earns the most (successful payments, rupees).",
+                       "gridPos":  {
+                                       "h":  9,
+                                       "w":  8,
+                                       "x":  8,
+                                       "y":  23
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "SELECT coalesce(c.title, \u0027ZenAlpha bundle\u0027) AS course, sum(p.amount_rupees) AS \"Revenue\" FROM monitoring.payments p LEFT JOIN monitoring.courses c ON c.id = p.course_id WHERE p.status = \u0027success\u0027 AND (p.plan IS NULL OR p.plan NOT LIKE \u0027sparks%\u0027) GROUP BY 1 ORDER BY 2 DESC"
+                                       }
+                                   ],
+                       "options":  {
+                                       "orientation":  "horizontal",
+                                       "legend":  {
+                                                      "showLegend":  false
+                                                  },
+                                       "showValue":  "auto",
+                                       "barWidth":  0.8,
+                                       "tooltip":  {
+                                                       "mode":  "single"
+                                                   }
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "currencyINR",
+                                                            "decimals":  0,
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "green"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  12,
+                       "type":  "table",
+                       "title":  "Completion rate by course",
+                       "description":  "Finished = the student completed every lesson of the course.",
+                       "gridPos":  {
+                                       "h":  9,
+                                       "w":  8,
+                                       "x":  16,
+                                       "y":  23
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH tot AS (SELECT course_id, count(*) AS lessons FROM monitoring.course_lessons GROUP BY 1), done AS (SELECT cl.course_id, p.user_id, count(*) AS done FROM monitoring.progress p JOIN monitoring.course_lessons cl ON cl.lesson_id = p.lesson_id WHERE p.completed GROUP BY 1, 2), enr AS (SELECT DISTINCT user_id, course_id FROM monitoring.enrollments) SELECT c.title AS \"Course\", count(*) AS \"Enrolled\", count(*) FILTER (WHERE d.done \u003e= t.lessons) AS \"Finished\", round(100.0 * count(*) FILTER (WHERE d.done \u003e= t.lessons) / NULLIF(count(*), 0), 1) AS \"Completion %\" FROM enr JOIN monitoring.courses c ON c.id = enr.course_id JOIN tot t ON t.course_id = enr.course_id LEFT JOIN done d ON d.course_id = enr.course_id AND d.user_id = enr.user_id GROUP BY c.title ORDER BY 4 DESC NULLS LAST"
+                                       }
+                                   ],
+                       "options":  {
+                                       "showHeader":  true,
+                                       "cellHeight":  "sm"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+
+                                                        },
+                                           "overrides":  [
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byName",
+                                                                                 "options":  "Completion %"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "unit",
+                                                                                        "value":  "percent"
+                                                                                    },
+                                                                                    {
+                                                                                        "id":  "custom.cellOptions",
+                                                                                        "value":  {
+                                                                                                      "type":  "gauge",
+                                                                                                      "mode":  "basic"
+                                                                                                  }
+                                                                                    },
+                                                                                    {
+                                                                                        "id":  "min",
+                                                                                        "value":  0
+                                                                                    },
+                                                                                    {
+                                                                                        "id":  "max",
+                                                                                        "value":  100
+                                                                                    }
+                                                                                ]
+                                                             }
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  103,
+                       "type":  "row",
+                       "title":  "Activity and retention",
+                       "collapsed":  false,
+                       "gridPos":  {
+                                       "h":  1,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  32
+                                   },
+                       "panels":  [
+
+                                  ]
+                   },
+                   {
+                       "id":  17,
+                       "type":  "stat",
+                       "title":  "Daily / weekly / monthly active students",
+                       "description":  "Active = spent at least 1 minute actually learning (video, lesson, code editor, live class, AI or final test) on the website, desktop or mobile app. Daily = today, Weekly = last 7 days, Monthly = last 30 days. Each student is counted once.",
+                       "gridPos":  {
+                                       "h":  5,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  33
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), a AS (SELECT d.user_id, d.day FROM monitoring.daily_activity d JOIN monitoring.users u ON u.id = d.user_id AND u.role = \u0027user\u0027 WHERE d.minutes \u003e 0 OR d.sessions \u003e 0) SELECT count(DISTINCT a.user_id) FILTER (WHERE a.day = t.d) AS \"Daily (DAU)\", count(DISTINCT a.user_id) FILTER (WHERE a.day \u003e t.d - 7) AS \"Weekly (WAU)\", count(DISTINCT a.user_id) FILTER (WHERE a.day \u003e t.d - 30) AS \"Monthly (MAU)\" FROM a CROSS JOIN t"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  false
+                                                         },
+                                       "colorMode":  "value",
+                                       "graphMode":  "none",
+                                       "textMode":  "value_and_name",
+                                       "orientation":  "auto"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "noValue":  "Not loaded",
+                                                            "color":  {
+                                                                          "mode":  "fixed",
+                                                                          "fixedColor":  "green"
+                                                                      }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  40,
+                       "type":  "piechart",
+                       "title":  "Subjects students learned today",
+                       "description":  "Number of different students who learned each subject in this period (India time). A student counts for a subject when they completed a lesson, answered a quiz, submitted an exercise, took the final test or joined a live class of that course. Watching a video without finishing the lesson is not stored per course, so it is not counted here. A student who learned 2 subjects is counted in both.",
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  8,
+                                       "x":  0,
+                                       "y":  38
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), act AS (SELECT p.user_id, cl.course_id, (p.completed_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.progress p JOIN monitoring.course_lessons cl ON cl.lesson_id = p.lesson_id WHERE p.completed_at IS NOT NULL UNION ALL SELECT user_id, course_id, (created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.quiz_attempts UNION ALL SELECT user_id, course_id, (created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.exercise_submissions UNION ALL SELECT user_id, course_id, (submitted_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.final_test_attempts WHERE submitted_at IS NOT NULL UNION ALL SELECT lp.user_id, lc.course_id, (lp.joined_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.live_participants lp JOIN monitoring.live_classes lc ON lc.id = lp.live_class_id WHERE lp.role = \u0027student\u0027 AND lp.joined_at IS NOT NULL) SELECT c.title AS subject, count(DISTINCT a.user_id) AS students FROM act a JOIN monitoring.users u ON u.id = a.user_id AND u.role = \u0027user\u0027 JOIN monitoring.courses c ON c.id = a.course_id CROSS JOIN t WHERE a.day \u003e t.d - 1 GROUP BY c.title ORDER BY 2 DESC"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  true
+                                                         },
+                                       "pieType":  "pie",
+                                       "legend":  {
+                                                      "displayMode":  "table",
+                                                      "placement":  "right",
+                                                      "showLegend":  true,
+                                                      "values":  [
+                                                                     "value",
+                                                                     "percent"
+                                                                 ]
+                                                  },
+                                       "tooltip":  {
+                                                       "mode":  "single"
+                                                   }
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "decimals":  0,
+                                                            "noValue":  "0 students"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  41,
+                       "type":  "piechart",
+                       "title":  "Subjects students learned (last 7 days)",
+                       "description":  "Number of different students who learned each subject in this period (India time). A student counts for a subject when they completed a lesson, answered a quiz, submitted an exercise, took the final test or joined a live class of that course. Watching a video without finishing the lesson is not stored per course, so it is not counted here. A student who learned 2 subjects is counted in both.",
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  8,
+                                       "x":  8,
+                                       "y":  38
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), act AS (SELECT p.user_id, cl.course_id, (p.completed_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.progress p JOIN monitoring.course_lessons cl ON cl.lesson_id = p.lesson_id WHERE p.completed_at IS NOT NULL UNION ALL SELECT user_id, course_id, (created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.quiz_attempts UNION ALL SELECT user_id, course_id, (created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.exercise_submissions UNION ALL SELECT user_id, course_id, (submitted_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.final_test_attempts WHERE submitted_at IS NOT NULL UNION ALL SELECT lp.user_id, lc.course_id, (lp.joined_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.live_participants lp JOIN monitoring.live_classes lc ON lc.id = lp.live_class_id WHERE lp.role = \u0027student\u0027 AND lp.joined_at IS NOT NULL) SELECT c.title AS subject, count(DISTINCT a.user_id) AS students FROM act a JOIN monitoring.users u ON u.id = a.user_id AND u.role = \u0027user\u0027 JOIN monitoring.courses c ON c.id = a.course_id CROSS JOIN t WHERE a.day \u003e t.d - 7 GROUP BY c.title ORDER BY 2 DESC"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  true
+                                                         },
+                                       "pieType":  "pie",
+                                       "legend":  {
+                                                      "displayMode":  "table",
+                                                      "placement":  "right",
+                                                      "showLegend":  true,
+                                                      "values":  [
+                                                                     "value",
+                                                                     "percent"
+                                                                 ]
+                                                  },
+                                       "tooltip":  {
+                                                       "mode":  "single"
+                                                   }
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "decimals":  0,
+                                                            "noValue":  "0 students"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  42,
+                       "type":  "piechart",
+                       "title":  "Subjects students learned (last 30 days)",
+                       "description":  "Number of different students who learned each subject in this period (India time). A student counts for a subject when they completed a lesson, answered a quiz, submitted an exercise, took the final test or joined a live class of that course. Watching a video without finishing the lesson is not stored per course, so it is not counted here. A student who learned 2 subjects is counted in both.",
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  8,
+                                       "x":  16,
+                                       "y":  38
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), act AS (SELECT p.user_id, cl.course_id, (p.completed_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.progress p JOIN monitoring.course_lessons cl ON cl.lesson_id = p.lesson_id WHERE p.completed_at IS NOT NULL UNION ALL SELECT user_id, course_id, (created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.quiz_attempts UNION ALL SELECT user_id, course_id, (created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.exercise_submissions UNION ALL SELECT user_id, course_id, (submitted_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.final_test_attempts WHERE submitted_at IS NOT NULL UNION ALL SELECT lp.user_id, lc.course_id, (lp.joined_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date FROM monitoring.live_participants lp JOIN monitoring.live_classes lc ON lc.id = lp.live_class_id WHERE lp.role = \u0027student\u0027 AND lp.joined_at IS NOT NULL) SELECT c.title AS subject, count(DISTINCT a.user_id) AS students FROM act a JOIN monitoring.users u ON u.id = a.user_id AND u.role = \u0027user\u0027 JOIN monitoring.courses c ON c.id = a.course_id CROSS JOIN t WHERE a.day \u003e t.d - 30 GROUP BY c.title ORDER BY 2 DESC"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  true
+                                                         },
+                                       "pieType":  "pie",
+                                       "legend":  {
+                                                      "displayMode":  "table",
+                                                      "placement":  "right",
+                                                      "showLegend":  true,
+                                                      "values":  [
+                                                                     "value",
+                                                                     "percent"
+                                                                 ]
+                                                  },
+                                       "tooltip":  {
+                                                       "mode":  "single"
+                                                   }
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "decimals":  0,
+                                                            "noValue":  "0 students"
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  9,
+                       "type":  "piechart",
+                       "title":  "Payments: success vs failed (last 30 days)",
+                       "description":  "Course and ZenAlpha payments only. A growing failed or pending slice means customers are getting stuck at checkout.",
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  46
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "SELECT status, count(*) AS payments FROM monitoring.payments WHERE (plan IS NULL OR plan NOT LIKE \u0027sparks%\u0027) AND created_at \u003e now() - interval \u002730 days\u0027 GROUP BY 1 ORDER BY 2 DESC"
+                                       }
+                                   ],
+                       "options":  {
+                                       "reduceOptions":  {
+                                                             "calcs":  [
+                                                                           "lastNotNull"
+                                                                       ],
+                                                             "fields":  "",
+                                                             "values":  true
+                                                         },
+                                       "pieType":  "donut",
+                                       "legend":  {
+                                                      "displayMode":  "table",
+                                                      "placement":  "right",
+                                                      "showLegend":  true,
+                                                      "values":  [
+                                                                     "value",
+                                                                     "percent"
+                                                                 ]
+                                                  },
+                                       "tooltip":  {
+                                                       "mode":  "single"
+                                                   }
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "decimals":  0
+                                                        },
+                                           "overrides":  [
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byName",
+                                                                                 "options":  "success"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "color",
+                                                                                        "value":  {
+                                                                                                      "mode":  "fixed",
+                                                                                                      "fixedColor":  "green"
+                                                                                                  }
+                                                                                    }
+                                                                                ]
+                                                             },
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byName",
+                                                                                 "options":  "failed"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "color",
+                                                                                        "value":  {
+                                                                                                      "mode":  "fixed",
+                                                                                                      "fixedColor":  "red"
+                                                                                                  }
+                                                                                    }
+                                                                                ]
+                                                             },
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byName",
+                                                                                 "options":  "pending"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "color",
+                                                                                        "value":  {
+                                                                                                      "mode":  "fixed",
+                                                                                                      "fixedColor":  "yellow"
+                                                                                                  }
+                                                                                    }
+                                                                                ]
+                                                             },
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byName",
+                                                                                 "options":  "refunded"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "color",
+                                                                                        "value":  {
+                                                                                                      "mode":  "fixed",
+                                                                                                      "fixedColor":  "purple"
+                                                                                                  }
+                                                                                    }
+                                                                                ]
+                                                             }
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  104,
+                       "type":  "row",
+                       "title":  "Tests, quizzes, exercises, live classes and Codo (Today / Last 7 days / Last 30 days)",
+                       "collapsed":  false,
+                       "gridPos":  {
+                                       "h":  1,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  54
+                                   },
+                       "panels":  [
+
+                                  ]
+                   },
+                   {
+                       "id":  30,
+                       "type":  "table",
+                       "title":  "Final course tests",
+                       "description":  "Final tests submitted by students: how many students took one, how many attempts passed or failed, pass percentage and certificates issued. Dates are India time.",
+                       "gridPos":  {
+                                       "h":  6,
+                                       "w":  12,
+                                       "x":  0,
+                                       "y":  55
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH periods(period, days) AS (VALUES (\u0027Today\u0027, 1), (\u0027Last 7 days\u0027, 7), (\u0027Last 30 days\u0027, 30)), t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), ft AS (SELECT f.user_id, f.passed, (f.submitted_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.final_test_attempts f JOIN monitoring.users u ON u.id = f.user_id AND u.role = \u0027user\u0027 WHERE f.submitted_at IS NOT NULL), ce AS (SELECT (issued_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.certificates) SELECT v.period AS \"Period\", s.students AS \"Students who took the test\", s.attempts AS \"Attempts\", s.passed AS \"Passed\", s.attempts - s.passed AS \"Failed\", coalesce(round(100.0 * s.passed / NULLIF(s.attempts, 0), 1), 0) AS \"Pass %\", c.n AS \"Certificates issued\" FROM periods v CROSS JOIN t CROSS JOIN LATERAL (SELECT count(DISTINCT ft.user_id) AS students, count(*) AS attempts, count(*) FILTER (WHERE ft.passed) AS passed FROM ft WHERE ft.day \u003e= t.d - (v.days - 1)) s CROSS JOIN LATERAL (SELECT count(*) AS n FROM ce WHERE ce.day \u003e= t.d - (v.days - 1)) c ORDER BY v.days"
+                                       }
+                                   ],
+                       "options":  {
+                                       "showHeader":  true,
+                                       "cellHeight":  "sm"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "custom":  {
+                                                                           "align":  "auto"
+                                                                       }
+                                                        },
+                                           "overrides":  [
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byRegexp",
+                                                                                 "options":  ".*%.*"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "unit",
+                                                                                        "value":  "percent"
+                                                                                    }
+                                                                                ]
+                                                             }
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  31,
+                       "type":  "table",
+                       "title":  "Quizzes",
+                       "description":  "Students who answered quiz questions, answers given, and the share that were correct. A full lesson quiz is completed when a student answered every question of that lesson at least once in the period.",
+                       "gridPos":  {
+                                       "h":  6,
+                                       "w":  12,
+                                       "x":  12,
+                                       "y":  55
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH periods(period, days) AS (VALUES (\u0027Today\u0027, 1), (\u0027Last 7 days\u0027, 7), (\u0027Last 30 days\u0027, 30)), t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), base AS (SELECT a.user_id, q.lesson_id, a.quiz_id, a.correct, (a.created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.quiz_attempts a JOIN monitoring.quizzes q ON q.id = a.quiz_id JOIN monitoring.users u ON u.id = a.user_id AND u.role = \u0027user\u0027), tot AS (SELECT lesson_id, count(*) AS n FROM monitoring.quizzes GROUP BY 1) SELECT v.period AS \"Period\", s.students AS \"Students who took quizzes\", s.answers AS \"Answers given\", coalesce(round(100.0 * s.n_correct / NULLIF(s.answers, 0), 1), 0) AS \"Average accuracy %\", s.full_sets AS \"Full lesson quizzes completed\" FROM periods v CROSS JOIN t CROSS JOIN LATERAL (SELECT count(DISTINCT x.user_id) AS students, coalesce(sum(x.tries), 0) AS answers, coalesce(sum(x.n_correct), 0) AS n_correct, count(*) FILTER (WHERE x.answered \u003e= tot.n) AS full_sets FROM (SELECT b.lesson_id, b.user_id, count(DISTINCT b.quiz_id) AS answered, count(*) AS tries, count(*) FILTER (WHERE b.correct) AS n_correct FROM base b WHERE b.day \u003e= t.d - (v.days - 1) GROUP BY 1, 2) x JOIN tot ON tot.lesson_id = x.lesson_id) s ORDER BY v.days"
+                                       }
+                                   ],
+                       "options":  {
+                                       "showHeader":  true,
+                                       "cellHeight":  "sm"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "custom":  {
+                                                                           "align":  "auto"
+                                                                       }
+                                                        },
+                                           "overrides":  [
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byRegexp",
+                                                                                 "options":  ".*%.*"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "unit",
+                                                                                        "value":  "percent"
+                                                                                    }
+                                                                                ]
+                                                             }
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  32,
+                       "type":  "table",
+                       "title":  "Coding exercises",
+                       "description":  "Students who submitted code, submissions, and the share that passed. A full exercise set is attempted (or passed) when a student tried (or passed) every exercise of one lesson in the period.",
+                       "gridPos":  {
+                                       "h":  6,
+                                       "w":  12,
+                                       "x":  0,
+                                       "y":  61
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH periods(period, days) AS (VALUES (\u0027Today\u0027, 1), (\u0027Last 7 days\u0027, 7), (\u0027Last 30 days\u0027, 30)), t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), base AS (SELECT s.user_id, x.lesson_id, s.exercise_id, s.passed, (s.created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.exercise_submissions s JOIN monitoring.exercises x ON x.id = s.exercise_id JOIN monitoring.users u ON u.id = s.user_id AND u.role = \u0027user\u0027), tot AS (SELECT lesson_id, count(*) AS n FROM monitoring.exercises GROUP BY 1) SELECT v.period AS \"Period\", s.students AS \"Students who submitted code\", s.subs AS \"Submissions\", coalesce(round(100.0 * s.pass_subs / NULLIF(s.subs, 0), 1), 0) AS \"Submission pass rate %\", s.tried_sets AS \"Full exercise sets attempted\", s.passed_sets AS \"Full exercise sets passed\" FROM periods v CROSS JOIN t CROSS JOIN LATERAL (SELECT count(DISTINCT y.user_id) AS students, coalesce(sum(y.subs), 0) AS subs, coalesce(sum(y.pass_subs), 0) AS pass_subs, count(*) FILTER (WHERE y.tried \u003e= tot.n) AS tried_sets, count(*) FILTER (WHERE y.passed_ex \u003e= tot.n) AS passed_sets FROM (SELECT b.lesson_id, b.user_id, count(DISTINCT b.exercise_id) AS tried, count(DISTINCT b.exercise_id) FILTER (WHERE b.passed) AS passed_ex, count(*) AS subs, count(*) FILTER (WHERE b.passed) AS pass_subs FROM base b WHERE b.day \u003e= t.d - (v.days - 1) GROUP BY 1, 2) y JOIN tot ON tot.lesson_id = y.lesson_id) s ORDER BY v.days"
+                                       }
+                                   ],
+                       "options":  {
+                                       "showHeader":  true,
+                                       "cellHeight":  "sm"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "custom":  {
+                                                                           "align":  "auto"
+                                                                       }
+                                                        },
+                                           "overrides":  [
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byRegexp",
+                                                                                 "options":  ".*%.*"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "unit",
+                                                                                        "value":  "percent"
+                                                                                    }
+                                                                                ]
+                                                             }
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  33,
+                       "type":  "table",
+                       "title":  "Live classes",
+                       "description":  "Classes that ended in the period, how many student attendances they had, how many different students came, and attendance as a share of the students enrolled in each class\u0027s course.",
+                       "gridPos":  {
+                                       "h":  6,
+                                       "w":  12,
+                                       "x":  12,
+                                       "y":  61
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH periods(period, days) AS (VALUES (\u0027Today\u0027, 1), (\u0027Last 7 days\u0027, 7), (\u0027Last 30 days\u0027, 30)), t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), cls AS (SELECT id, course_id, (started_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.live_classes WHERE status = \u0027ended\u0027 AND started_at IS NOT NULL), att AS (SELECT live_class_id, count(DISTINCT user_id) AS n FROM monitoring.live_participants WHERE role = \u0027student\u0027 GROUP BY 1), enr AS (SELECT course_id, count(DISTINCT user_id) AS n FROM monitoring.enrollments WHERE expires_at IS NULL OR expires_at \u003e now() GROUP BY 1) SELECT v.period AS \"Period\", s.classes AS \"Classes held\", s.attended AS \"Student attendances\", s.students AS \"Different students who attended\", coalesce(round(100.0 * s.attended / NULLIF(s.invited, 0), 1), 0) AS \"Attendance %\" FROM periods v CROSS JOIN t CROSS JOIN LATERAL (SELECT count(*) AS classes, coalesce(sum(att.n), 0) AS attended, coalesce(sum(enr.n), 0) AS invited, (SELECT count(DISTINCT lp.user_id) FROM monitoring.live_participants lp JOIN cls c2 ON c2.id = lp.live_class_id WHERE lp.role = \u0027student\u0027 AND c2.day \u003e= t.d - (v.days - 1)) AS students FROM cls LEFT JOIN att ON att.live_class_id = cls.id LEFT JOIN enr ON enr.course_id = cls.course_id WHERE cls.day \u003e= t.d - (v.days - 1)) s ORDER BY v.days"
+                                       }
+                                   ],
+                       "options":  {
+                                       "showHeader":  true,
+                                       "cellHeight":  "sm"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "custom":  {
+                                                                           "align":  "auto"
+                                                                       }
+                                                        },
+                                           "overrides":  [
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byRegexp",
+                                                                                 "options":  ".*%.*"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "unit",
+                                                                                        "value":  "percent"
+                                                                                    }
+                                                                                ]
+                                                             }
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  34,
+                       "type":  "table",
+                       "title":  "Codo questions and Spark sales",
+                       "description":  "Questions asked = all questions sent to Codo (free and paid), counted from the API monitoring log (POST /api/ai-mentor). If that log has fewer, the database count is used instead (paid questions on every day + free questions of today). Spark packs sold and Spark revenue = successful Spark pack payments.",
+                       "gridPos":  {
+                                       "h":  5,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  67
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH periods(period, days) AS (VALUES (\u0027Today\u0027, 1), (\u0027Last 7 days\u0027, 7), (\u0027Last 30 days\u0027, 30)), t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), sp AS (SELECT (created_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.codo_transactions WHERE type = \u0027SPENT\u0027), pk AS (SELECT amount_rupees, created_day AS day FROM monitoring.payments WHERE status = \u0027success\u0027 AND plan LIKE \u0027sparks%\u0027), fr AS (SELECT coalesce(sum(w.free_used), 0) AS n FROM monitoring.codo_wallets w CROSS JOIN t WHERE w.free_day = to_char(t.d, \u0027YYYY-MM-DD\u0027)), api AS (SELECT (bucket AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day, hits FROM monitoring.api_stats WHERE route = \u0027POST /api/ai-mentor\u0027 AND status_class = \u0027ok\u0027) SELECT v.period AS \"Period\", GREATEST((SELECT coalesce(sum(hits), 0) FROM api WHERE api.day \u003e= t.d - (v.days - 1)), (SELECT count(*) FROM sp WHERE sp.day \u003e= t.d - (v.days - 1)) + (SELECT n FROM fr)) AS \"Questions asked\", (SELECT count(*) FROM pk WHERE pk.day \u003e= t.d - (v.days - 1)) AS \"Spark packs sold\", (SELECT coalesce(sum(amount_rupees), 0) FROM pk WHERE pk.day \u003e= t.d - (v.days - 1)) AS \"Spark revenue (INR)\" FROM periods v CROSS JOIN t ORDER BY v.days"
+                                       }
+                                   ],
+                       "options":  {
+                                       "showHeader":  true,
+                                       "cellHeight":  "sm"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "custom":  {
+                                                                           "align":  "auto"
+                                                                       }
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       }
+                   },
+                   {
+                       "id":  105,
+                       "type":  "row",
+                       "title":  "Live classes by course",
+                       "collapsed":  false,
+                       "gridPos":  {
+                                       "h":  1,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  72
+                                   },
+                       "panels":  [
+
+                                  ]
+                   },
+                   {
+                       "id":  36,
+                       "type":  "table",
+                       "title":  "Live classes by course (today / last 7 days / last 30 days)",
+                       "description":  "For each course: classes held and student attendances today, in the last 7 days and in the last 30 days, and 30-day attendance as a share of the enrolled students.",
+                       "gridPos":  {
+                                       "h":  10,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  73
+                                   },
+                       "datasource":  {
+                                          "type":  "grafana-postgresql-datasource",
+                                          "uid":  "eg6db2smt84xsb"
+                                      },
+                       "targets":  [
+                                       {
+                                           "datasource":  {
+                                                              "type":  "grafana-postgresql-datasource",
+                                                              "uid":  "eg6db2smt84xsb"
+                                                          },
+                                           "editorMode":  "code",
+                                           "format":  "table",
+                                           "rawQuery":  true,
+                                           "refId":  "A",
+                                           "rawSql":  "WITH t AS (SELECT (now() AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS d), cls AS (SELECT id, course_id, (started_at AT TIME ZONE \u0027Asia/Kolkata\u0027)::date AS day FROM monitoring.live_classes WHERE status = \u0027ended\u0027 AND started_at IS NOT NULL), att AS (SELECT live_class_id, count(DISTINCT user_id) AS n FROM monitoring.live_participants WHERE role = \u0027student\u0027 GROUP BY 1), enr AS (SELECT course_id, count(DISTINCT user_id) AS n FROM monitoring.enrollments WHERE expires_at IS NULL OR expires_at \u003e now() GROUP BY 1) SELECT c.title AS \"Course\", count(*) FILTER (WHERE cls.day = t.d) AS \"Classes today\", count(*) FILTER (WHERE cls.day \u003e t.d - 7) AS \"Classes last 7 days\", count(*) AS \"Classes last 30 days\", coalesce(sum(att.n) FILTER (WHERE cls.day = t.d), 0) AS \"Attendances today\", coalesce(sum(att.n) FILTER (WHERE cls.day \u003e t.d - 7), 0) AS \"Attendances last 7 days\", coalesce(sum(att.n), 0) AS \"Attendances last 30 days\", coalesce(round(100.0 * sum(att.n) / NULLIF(sum(enr.n), 0), 1), 0) AS \"Attendance % (30 days)\" FROM cls JOIN monitoring.courses c ON c.id = cls.course_id LEFT JOIN att ON att.live_class_id = cls.id LEFT JOIN enr ON enr.course_id = cls.course_id CROSS JOIN t WHERE cls.day \u003e t.d - 30 GROUP BY c.title ORDER BY 4 DESC, 1"
+                                       }
+                                   ],
+                       "options":  {
+                                       "showHeader":  true,
+                                       "cellHeight":  "sm"
+                                   },
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "custom":  {
+                                                                           "align":  "auto"
+                                                                       }
+                                                        },
+                                           "overrides":  [
+                                                             {
+                                                                 "matcher":  {
+                                                                                 "id":  "byRegexp",
+                                                                                 "options":  ".*%.*"
+                                                                             },
+                                                                 "properties":  [
+                                                                                    {
+                                                                                        "id":  "unit",
+                                                                                        "value":  "percent"
+                                                                                    }
+                                                                                ]
+                                                             }
+                                                         ]
+                                       }
+                   }
+               ]
+}
