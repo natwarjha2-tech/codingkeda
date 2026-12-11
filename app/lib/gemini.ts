@@ -39,6 +39,8 @@ export interface GeminiConfig {
    * generation (solutions, quizzes) where quality matters more than speed.
    */
   thinkingLevel?: ThinkingLevel;
+  /** Give up on one request after this many ms (student chat). Unset = no limit. */
+  timeoutMs?: number;
 }
 
 const DEFAULT_CONFIG: GeminiConfig = {
@@ -56,18 +58,43 @@ function buildGenerationConfig(opts: GeminiConfig, withThinking: boolean): Recor
 }
 
 /**
- * Call Gemini and return raw text response.
- * Handles retries (429), model fallback, and errors.
- * Returns empty string on failure (never throws).
+ * Why Gemini gave no answer (worst cause across all models wins):
+ *  - "config":  our API key is missing / invalid / not allowed (our problem)
+ *  - "quota":   our Gemini quota or credit is used up (our problem)
+ *  - "busy":    rate limited or Google overloaded (try again soon)
+ *  - "timeout": Gemini took too long
+ *  - "network": couldn't reach Gemini
+ *  - "blocked": Gemini answered, but with no text (e.g. safety filter)
  */
-export async function callGemini(
+export type GeminiFailure = "config" | "quota" | "busy" | "timeout" | "network" | "blocked";
+const FAILURE_RANK: Record<GeminiFailure, number> = { config: 6, quota: 5, busy: 4, timeout: 3, network: 2, blocked: 1 };
+const worse = (a: GeminiFailure | null, b: GeminiFailure): GeminiFailure =>
+  !a || FAILURE_RANK[b] > FAILURE_RANK[a] ? b : a;
+
+/** Map a failed Gemini HTTP answer to a cause (reads Google's error text). */
+async function classifyHttpFailure(res: Response): Promise<GeminiFailure> {
+  const body = await res.text().catch(() => "");
+  const quotaWords = /quota|billing|credit|plan|exceeded your current/i;
+  if (res.status === 401 || res.status === 403) return "config";
+  if (res.status === 400 && /api key|api_key_invalid|permission/i.test(body)) return "config";
+  if (res.status === 402) return "quota";
+  if (res.status === 429) return quotaWords.test(body) && /day|daily|billing|credit|plan/i.test(body) ? "quota" : "busy";
+  return "busy"; // 5xx, 404 model gone, other 4xx: treat as "try again"
+}
+
+/**
+ * Call Gemini and return the text, or "" plus WHY it failed. Same retries and
+ * model fallback as callGemini. Never throws.
+ */
+export async function callGeminiDetailed(
   prompt: string,
   config: GeminiConfig = {}
-): Promise<string> {
-  if (!GEMINI_API_KEY) return "";
+): Promise<{ text: string; failure: GeminiFailure | null }> {
+  if (!GEMINI_API_KEY) return { text: "", failure: "config" };
 
   const opts = { ...DEFAULT_CONFIG, ...config };
   const maxRetries = opts.maxRetries || 3;
+  let failure: GeminiFailure | null = null;
 
   for (const model of MODEL_CHAIN) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
@@ -82,12 +109,14 @@ export async function callGemini(
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: buildGenerationConfig(opts, withThinking),
           }),
+          ...(opts.timeoutMs ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {}),
         });
 
         if (res.ok) {
           const data = await res.json();
           const text = joinParts(data);
-          if (text) return text;
+          if (text) return { text, failure: null };
+          failure = worse(failure, "blocked");
           break; // empty answer (e.g. safety block) — try the next model
         }
         // A model that doesn't accept the thinking setting: ask once more without it.
@@ -96,14 +125,21 @@ export async function callGemini(
           attempt--;
           continue;
         }
+        const cause = await classifyHttpFailure(res);
+        failure = worse(failure, cause);
+        // A bad key fails the same way on every model: stop here.
+        if (cause === "config") return { text: "", failure };
         // Busy / rate limited: one short retry, then move on to the next model
         // straight away (a student shouldn't wait 10+ seconds on one model).
-        if (res.status === 429 && attempt < maxRetries) {
+        if (res.status === 429 && cause === "busy" && attempt < maxRetries) {
           await sleep(800);
           continue;
         }
-        break; // 429 again, 5xx, 402 (no credit), 404 (model gone) → next model
-      } catch {
+        break; // 429 again, quota, 5xx, 404 (model gone) → next model
+      } catch (err) {
+        const name = (err as Error)?.name;
+        failure = worse(failure, name === "TimeoutError" || name === "AbortError" ? "timeout" : "network");
+        if (name === "TimeoutError" || name === "AbortError") break; // don't wait 30 s twice on one model
         if (attempt < maxRetries) {
           await sleep(600);
           continue;
@@ -113,7 +149,19 @@ export async function callGemini(
     }
   }
 
-  return "";
+  return { text: "", failure: failure ?? "busy" };
+}
+
+/**
+ * Call Gemini and return raw text response.
+ * Handles retries (429), model fallback, and errors.
+ * Returns empty string on failure (never throws).
+ */
+export async function callGemini(
+  prompt: string,
+  config: GeminiConfig = {}
+): Promise<string> {
+  return (await callGeminiDetailed(prompt, config)).text;
 }
 
 /** The answer text. Skips "thought" parts, joins the rest. */

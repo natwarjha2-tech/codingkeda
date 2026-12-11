@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/app/my/api";
+import { codoErrorText } from "@/app/my/codo-messages";
 
 type Source = { name: string; fileUrl: string | null; snippet: string };
 
@@ -34,7 +35,7 @@ export default function CodoHelp({ kind, itemId }: { kind: "quiz" | "exercise"; 
         a.play().catch(() => {});
       }
       if (stage === "hint") setStage("answer");
-    } catch (e) { setErr(e instanceof Error ? e.message : "Codo couldn't help right now."); }
+    } catch (e) { setErr(codoErrorText(e)); }
     finally { setBusy(false); }
   };
 

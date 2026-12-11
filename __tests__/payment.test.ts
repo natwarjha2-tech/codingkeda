@@ -216,7 +216,7 @@ const webhookReq = (body: unknown, signature?: string) => {
   headers.set("content-type", "application/json");
   const sig = signature !== undefined ? signature : sign(body);
   if (sig) headers.set("x-razorpay-signature", sig);
-  return { json: async () => body, headers } as never;
+  return { json: async () => body, text: async () => JSON.stringify(body), headers } as never;
 };
 
 const capturedBody = (event: string) => ({

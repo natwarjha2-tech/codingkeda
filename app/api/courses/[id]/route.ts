@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { isActiveEnrollment } from "@/app/lib/access";
-import { priceFor, ACCESS_DAYS } from "@/app/lib/pricing";
+import { priceFor } from "@/app/lib/pricing";
 import { extractUser } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { getSignedFileUrlFromUrl, getS3KeyFromUrl } from "@/app/lib/s3";
@@ -180,11 +180,11 @@ export async function GET(
         isEnrolled,
         accessEndsAt,
         accessExpired,
-        // What "Unlock" buys: the ZenAlpha plan (4 subjects) or this one subject. Same price for both.
+        // What "Unlock" buys: the ZenAlpha plan (4 subjects) or this one subject. Same standard
+        // price for both, unless this course has its own sale terms (Course.salePrice).
         purchase: {
           plan: course.inZenAlpha ? "zenalpha" : "course",
-          ...priceFor(0),
-          accessDays: ACCESS_DAYS,
+          ...priceFor(0, course.inZenAlpha ? null : course),
         },
         progressPercent,
         completedLessons: userProgress,

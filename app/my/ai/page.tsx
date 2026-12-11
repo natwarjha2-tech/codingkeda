@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Send } from "lucide-react";
-import { api } from "../api";
+import { api, ApiError } from "../api";
+import { codoErrorText } from "../codo-messages";
 
 type Msg = { role: "user" | "codo"; text: string; out?: boolean };
 type Sparks = { balance: number; freeLeftToday: number; dailyFree: number; canAsk: boolean; guest: boolean };
@@ -130,7 +131,10 @@ export default function CodoPage() {
       setMsgs((m) => [...m, { role: "codo", text: answer, out: !!d.sparksExhausted }]);
       if (voiceOn && !d.sparksExhausted) void speak(index, answer);
     } catch (e) {
-      setMsgs((m) => [...m, { role: "codo", text: e instanceof Error ? e.message : "Something went wrong. Please try again!" }]);
+      // The server returns the student's spark counter with the error (the question was given back).
+      const s = e instanceof ApiError ? (e.data?.sparks as typeof sparks | undefined) : undefined;
+      if (s) setSparks(s);
+      setMsgs((m) => [...m, { role: "codo", text: codoErrorText(e) }]);
     } finally { setBusy(false); }
   };
 

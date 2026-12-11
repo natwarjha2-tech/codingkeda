@@ -4,7 +4,7 @@ import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { logger } from "@/app/lib/logger";
 import { isActiveEnrollment } from "@/app/lib/access";
-import { priceFor, ACCESS_DAYS, ZENALPHA_NAME, COUPON_MAX_PERCENT, type PlanId } from "@/app/lib/pricing";
+import { priceFor, ZENALPHA_NAME, COUPON_MAX_PERCENT, type PlanId, type CourseTerms } from "@/app/lib/pricing";
 import { zenAlphaCourses } from "@/app/services/plan-access.service";
 import { SPARKS_NAME, SPARK_PACKS, sparkPlanId } from "@/app/lib/sparks";
 import { isGuestRole } from "@/app/lib/guest";
@@ -82,6 +82,9 @@ export async function POST(req: NextRequest) {
     // ── What is being bought ──
     let title = ZENALPHA_NAME;
     let coveredIds: string[] = [];
+    // Sale terms of a single course sold on its own (price / access length). ZenAlpha
+    // and every course without its own sale price use the standard plan.
+    let terms: CourseTerms | null = null;
     if (plan === "course") {
       if (!courseId) return apiError(400, "Course ID is required.");
       const course = await prisma.course.findUnique({ where: { id: courseId } });
@@ -91,6 +94,7 @@ export async function POST(req: NextRequest) {
       } else {
         title = course.title;
         coveredIds = [course.id];
+        terms = course;
       }
     }
     if (plan === "zenalpha") {
@@ -121,7 +125,7 @@ export async function POST(req: NextRequest) {
       if (!disc) return apiError(400, "Discount is invalid, already used, or does not belong to you.");
       applied = { id: disc.id, percent: Math.max(0, Math.min(COUPON_MAX_PERCENT, disc.percent)) };
     }
-    const price = priceFor(applied?.percent ?? 0);
+    const price = priceFor(applied?.percent ?? 0, terms);
 
     // Razorpay order for the FINAL amount.
     const amountInPaisa = Math.round(price.finalPrice * 100);
@@ -156,12 +160,12 @@ export async function POST(req: NextRequest) {
       plan,
       title,
       amount: price.finalPrice, // ₹ to pay
-      baseAmount: price.price, // ₹599 before the coupon
-      listPrice: price.listPrice, // ₹1,999
-      offPercent: price.offPercent, // 70
+      baseAmount: price.price, // price before the coupon (₹599, or the course's own price)
+      listPrice: price.listPrice, // struck-out price (₹1,999)
+      offPercent: price.offPercent, // % off
       discountPercent: price.couponPercent,
       couponOff: price.couponOff,
-      accessDays: ACCESS_DAYS,
+      accessDays: price.accessDays,
       currency: "INR",
       keyId: RAZORPAY_KEY_ID,
       paymentId: payment.id,

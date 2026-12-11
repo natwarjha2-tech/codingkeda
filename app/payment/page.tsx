@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Shield, Loader2, CheckCircle, ArrowRight, AlertCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
-import { priceFor, rupees, COUPON_MAX_PERCENT } from "@/app/lib/pricing";
+import { priceFor, accessLabel, rupees, COUPON_MAX_PERCENT, type CourseTerms } from "@/app/lib/pricing";
 
 declare global {
   interface Window {
@@ -20,11 +20,11 @@ const ZENALPHA_FEATURES = [
   "3 months of full access",
   "Works on the website, mobile app and desktop app",
 ];
-const COURSE_FEATURES = [
+const courseFeatures = (access: string) => [
   "Full course: all lessons, notes and quizzes",
   "Live mentor support and doubt sessions",
   "Certificate on completion",
-  "3 months of full access",
+  `${access} of full access`,
   "Works on the website, mobile app and desktop app",
 ];
 
@@ -55,7 +55,11 @@ function PaymentContent() {
   const planName = isZenAlpha ? "ZenAlpha" : courseTitle || "this course";
   const planTag = isZenAlpha ? "4 subjects in one plan" : "Single subject";
   const planEmoji = isZenAlpha ? "⚡" : "📘";
-  const planFeatures = isZenAlpha ? ZENALPHA_FEATURES : COURSE_FEATURES;
+
+  // This course's own price and access length (e.g. the live C and DSA courses). The
+  // server charges exactly this; the page waits for it so the price shown is never a guess.
+  const [terms, setTerms] = useState<CourseTerms | null>(null);
+  const [termsReady, setTermsReady] = useState(!courseIdParam);
 
   const [paying, setPaying] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -68,8 +72,10 @@ function PaymentContent() {
   const [discountApplied, setDiscountApplied] = useState(false);
 
   const couponPct = discountApplied && availableDiscount ? availableDiscount.percent : 0;
-  const price = priceFor(couponPct); // same numbers the server charges
+  const price = priceFor(couponPct, isZenAlpha ? null : terms); // same numbers the server charges
   const finalPrice = price.finalPrice;
+  const access = accessLabel(price.accessDays);
+  const planFeatures = isZenAlpha ? ZENALPHA_FEATURES : courseFeatures(access);
 
   useEffect(() => {
     const currentToken = getToken();
@@ -109,12 +115,16 @@ function PaymentContent() {
           fetch(`/api/courses/${encodeURIComponent(courseIdParam)}`, { headers: { Authorization: `Bearer ${currentToken}` } })
             .then(r => r.json())
             .then(data => {
-              if (data.success && data.course) {
-                setCourseTitle(data.course.title || null);
-                setCourseInBundle(data.course.purchase?.plan === "zenalpha");
+              if (!data.success || !data.course) throw new Error("no course");
+              const purchase = data.course.purchase;
+              setCourseTitle(data.course.title || null);
+              setCourseInBundle(purchase?.plan === "zenalpha");
+              if (purchase && purchase.plan !== "zenalpha") {
+                setTerms({ salePrice: purchase.price, listPrice: purchase.listPrice, accessDays: purchase.accessDays });
               }
+              setTermsReady(true);
             })
-            .catch(() => {});
+            .catch(() => setEnrollError("Could not load the price for this course. Please refresh the page."));
         }
       })
       .catch(() => {
@@ -171,7 +181,7 @@ function PaymentContent() {
         amount: orderData.amount * 100, // Convert to paisa
         currency: orderData.currency,
         name: "CodingKida",
-        description: `${orderData.title || planName} - 3 months access`,
+        description: `${orderData.title || planName} - ${accessLabel(Number(orderData.accessDays) || price.accessDays)} access`,
         order_id: orderData.orderId,
         handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           // Payment successful - webhook will handle enrollment
@@ -322,13 +332,19 @@ function PaymentContent() {
                   </span>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-slate-500 line-through">{rupees(price.listPrice)}</p>
-                  <p className="text-xl font-extrabold text-white">{rupees(price.price)}</p>
-                  <span className="text-[10px] font-bold text-green-400">{price.offPercent}% OFF</span>
+                  {termsReady ? (
+                    <>
+                      {price.listPrice > price.price && <p className="text-xs text-slate-500 line-through">{rupees(price.listPrice)}</p>}
+                      <p className="text-xl font-extrabold text-white">{rupees(price.price)}</p>
+                      {price.offPercent > 0 && <span className="text-[10px] font-bold text-green-400">{price.offPercent}% OFF</span>}
+                    </>
+                  ) : (
+                    <p className="text-xl font-extrabold text-slate-500">…</p>
+                  )}
                 </div>
               </div>
 
-              <p className="text-slate-300 text-sm mb-5">3 months of full access. One payment, no auto-renewal.</p>
+              <p className="text-slate-300 text-sm mb-5">{access} of full access. One payment, no auto-renewal.</p>
 
               {/* Features */}
               <ul className="space-y-2.5 mb-6">
@@ -411,7 +427,7 @@ function PaymentContent() {
                 whileHover={!paying ? { scale: 1.03, boxShadow: "0 12px 36px rgba(124,58,237,0.5)" } : {}}
                 whileTap={!paying ? { scale: 0.97 } : {}}
                 onClick={handlePayment}
-                disabled={paying}
+                disabled={paying || !termsReady}
                 className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-bold text-white text-sm transition-all duration-200 disabled:opacity-70"
                 style={{ background: "linear-gradient(135deg,#7c3aed,#ec4899)", boxShadow: "0 6px 24px rgba(124,58,237,0.35)" }}
               >
@@ -419,8 +435,10 @@ function PaymentContent() {
                   <><motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }}>
                     <Loader2 size={16} />
                   </motion.div> Processing...</>
+                ) : !termsReady ? (
+                  <>Loading price…</>
                 ) : token ? (
-                  <>Pay {rupees(finalPrice)} for 3 months <ArrowRight size={15} /></>
+                  <>Pay {rupees(finalPrice)} for {access} <ArrowRight size={15} /></>
                 ) : (
                   <>Login to Purchase <ArrowRight size={15} /></>
                 )}

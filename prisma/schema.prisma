@@ -77,6 +77,12 @@ model Course {
   isActive    Boolean      @default(true)
   /// Part of the ZenAlpha plan (one payment unlocks all ZenAlpha courses for 3 months).
   inZenAlpha  Boolean      @default(false)
+  /// Optional sale terms for THIS course alone: price after discount and struck-out
+  /// price (whole rupees) and how many days access lasts. All empty = the standard
+  /// plan in app/lib/pricing.ts. Used by the live C and DSA courses.
+  salePrice   Int?
+  listPrice   Int?
+  accessDays  Int?
   createdBy   String?
   createdAt   DateTime     @default(now())
   enrollments Enrollment[]
@@ -1034,4 +1040,20 @@ model ContentDownload {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// Demo registration for the /live-classes page.
+/// A visitor (logged-in or not) registers interest in the free Sunday demo class.
+/// Standalone table — no FK to User so a registration survives even if the
+/// visitor hasn't signed up yet. Additive migration: CREATE TABLE only.
+model LiveClassDemoRegistration {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  phone     String   @default("")
+  subject   String   @default("") // "C" | "DSA" | "Both" | ""
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([createdAt])
 }

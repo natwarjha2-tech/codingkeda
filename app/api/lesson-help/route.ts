@@ -2,7 +2,8 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
-import { callGemini, callGeminiStream, isGeminiConfigured } from "@/app/lib/gemini";
+import { callGeminiDetailed, callGeminiStream, isGeminiConfigured, type GeminiFailure } from "@/app/lib/gemini";
+import { codoErrorFor, codoErrorResponse, isOurProblem } from "@/app/lib/codo-errors";
 import { searchChunks, resolveSources } from "@/app/lib/rag";
 import { synthesizeSpeech } from "@/app/api/tts/route";
 import { hasOptionA, isCurrentVoice } from "@/app/lib/speech-text";
@@ -145,7 +146,8 @@ export async function POST(req: NextRequest) {
     if (error) return error;
 
     if (!isGeminiConfigured()) {
-      return apiError(503, "AI service not configured.");
+      logger.error("lesson-help", "ai_provider_unavailable", { reason: "not_configured" });
+      return codoErrorResponse(codoErrorFor("not_configured"));
     }
 
     const body = await req.json();
@@ -349,6 +351,7 @@ Your explanation:`;
           const send = (obj: unknown) =>
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
           let full = "";
+          let failureCause: GeminiFailure | null = null;
           try {
             for await (const piece of callGeminiStream(prompt, {
               temperature: 0.5,
@@ -367,10 +370,12 @@ Your explanation:`;
           // Nothing streamed (model busy) — try a one-shot fallback so the
           // child is never left stuck.
           if (!full) {
-            const oneShot = await callGemini(prompt, {
+            const { text: oneShot, failure } = await callGeminiDetailed(prompt, {
               temperature: 0.5,
               maxOutputTokens: 1024, // Hindi needs more tokens; avoid truncation
+              timeoutMs: 30_000,
             });
+            failureCause = failure;
             if (oneShot) {
               full = oneShot;
               send({ type: "text", chunk: oneShot });
@@ -394,6 +399,9 @@ Your explanation:`;
           }
 
           // Final metadata frame: full text + source attribution + audio.
+          // No answer at all: say why (busy / technical problem), same wording as the chat.
+          const noAnswer = full ? null : codoErrorFor(failureCause ?? "busy");
+          if (noAnswer) logger.warn("lesson-help", "no_answer", { userId: user!.userId, kind, reason: failureCause });
           send({
             type: "done",
             stage,
@@ -402,6 +410,7 @@ Your explanation:`;
             sources: outSources,
             audio: synth?.audio ?? null,
             voice: synth?.voice ?? null,
+            ...(noAnswer ? { code: noAnswer.code, message: noAnswer.message } : {}),
           });
           controller.close();
 
@@ -428,9 +437,10 @@ Your explanation:`;
     // ---- Non-streaming path (unchanged shape for other clients) -----------
     // Hindi (Devanagari) uses several tokens per character; a low cap would cut
     // the answer short. 1024 lets it finish while staying brief.
-    const answer = await callGemini(prompt, {
+    const { text: answer, failure } = await callGeminiDetailed(prompt, {
       temperature: 0.5,
       maxOutputTokens: 1024,
+      timeoutMs: 30_000,
     });
 
     if (!answer) {
@@ -444,7 +454,8 @@ Your explanation:`;
           source: "stored",
         });
       }
-      return apiError(429, "Codo is a little busy. Please try again in a moment.");
+      (isOurProblem(failure) ? logger.error : logger.warn)("lesson-help", "no_answer", { userId: user!.userId, kind, reason: failure });
+      return codoErrorResponse(codoErrorFor(failure ?? "busy"));
     }
 
     logger.success("lesson-help", "help_generated", {
@@ -471,8 +482,9 @@ Your explanation:`;
       audio: synth?.audio ?? null,
       voice: synth?.voice ?? null,
     });
-  } catch {
-    return apiError(500, "Internal server error.");
+  } catch (err) {
+    logger.error("lesson-help", "unhandled_error", { error: (err as Error)?.message });
+    return codoErrorResponse(codoErrorFor("server"));
   }
 }
 

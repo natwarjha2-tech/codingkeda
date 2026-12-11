@@ -2,7 +2,8 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
-import { callGemini, isGeminiConfigured } from "@/app/lib/gemini";
+import { callGemini, callGeminiDetailed, isGeminiConfigured } from "@/app/lib/gemini";
+import { codoErrorFor, codoErrorResponse, isOurProblem } from "@/app/lib/codo-errors";
 import { getSignedFileUrlFromUrl, getS3KeyFromUrl } from "@/app/lib/s3";
 import { searchChunks, resolveSources } from "@/app/lib/rag";
 import { logger } from "@/app/lib/logger";
@@ -31,16 +32,19 @@ export async function POST(req: NextRequest) {
   let sparkStatus: SparkStatus | null = null;
   const { error, user } = requireAuth(req);
   if (error) return error;
-  const giveBack = async () => {
-    if (!sparkCharge) return;
+  /** Give the question back. True when nothing is left charged. */
+  const giveBack = async (): Promise<boolean> => {
+    if (!sparkCharge) return true;
     const s = await refundQuestion(user!.userId, user!.role, sparkCharge.usedFree);
     sparkCharge = null;
     if (s) sparkStatus = s;
+    return !!s;
   };
   try {
 
     if (!isGeminiConfigured()) {
-      return apiError(503, "AI service not configured.");
+      logger.error("ai-mentor", "ai_provider_unavailable", { reason: "not_configured" });
+      return codoErrorResponse(codoErrorFor("not_configured"));
     }
 
     const { question, lessonId, mode, history } = await req.json();
@@ -70,6 +74,7 @@ export async function POST(req: NextRequest) {
         return apiSuccess({
           answer: outOfSparksMessage(spent.status.guest),
           sparksExhausted: true,
+          code: spent.status.guest ? "GUEST_LIMIT" : "NO_SPARKS",
           sparks: spent.status,
         });
       }
@@ -127,6 +132,7 @@ ${convo}
 Student's question: ${question.trim()}`;
 
         const ragAnswer = await callGemini(ragPrompt, {
+          timeoutMs: 30_000,
           temperature: 0.4,
           maxOutputTokens: ANSWER_TOKENS,
         });
@@ -249,19 +255,26 @@ Student's question: ${question.trim()}`;
     }
 
     // Call Gemini API (uses centralized client with retry + model fallback)
-    const answer = await callGemini(systemPrompt, { temperature: 0.5, maxOutputTokens: ANSWER_TOKENS });
+    const { text: answer, failure } = await callGeminiDetailed(systemPrompt, {
+      temperature: 0.5,
+      maxOutputTokens: ANSWER_TOKENS,
+      timeoutMs: 30_000,
+    });
 
     if (!answer) {
-      logger.warn("ai-mentor", "all_retries_failed", { userId: user!.userId, mode });
-      await giveBack(); // no answer → the question is not charged
-      return apiError(429, "AI is currently busy. Please wait a few seconds and try again.");
+      // Quota / bad key = the CodingKida team must act; busy etc. = just a retry.
+      const log = isOurProblem(failure) ? logger.error : logger.warn;
+      log("ai-mentor", isOurProblem(failure) ? "ai_provider_unavailable" : "all_retries_failed", { userId: user!.userId, mode, reason: failure });
+      const returned = await giveBack(); // no answer → the question is not charged
+      return codoErrorResponse(codoErrorFor(failure ?? "busy", returned), sparkStatus ? { sparks: sparkStatus } : {});
     }
 
     logger.success("ai-mentor", "response_generated", { userId: user!.userId, mode, answerLength: answer.length });
     return apiSuccess({ answer, ...(sparkStatus ? { sparks: sparkStatus } : {}) });
-  } catch {
-    await giveBack().catch(() => {});
-    return apiError(500, "Internal server error.");
+  } catch (err) {
+    logger.error("ai-mentor", "unhandled_error", { error: (err as Error)?.message });
+    const returned = await giveBack().catch(() => false);
+    return codoErrorResponse(codoErrorFor("server", returned), sparkStatus ? { sparks: sparkStatus } : {});
   }
 }
 

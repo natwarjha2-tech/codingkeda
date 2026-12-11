@@ -6,7 +6,7 @@ import KidsPage from "@/components/site/KidsPage";
 import CourseIcon from "@/components/site/CourseIcon";
 import { getPublicCourse, getHomeCourses } from "@/app/services/home.service";
 import CourseCard from "@/components/site/CourseCard";
-import { PLAN_LIST_PRICE, PLAN_OFF_PERCENT, PLAN_PRICE, ACCESS_DAYS, rupees } from "@/app/lib/pricing";
+import { priceFor, accessLabel, rupees } from "@/app/lib/pricing";
 import { SITE_URL } from "@/app/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
@@ -25,13 +25,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const months = Math.round(ACCESS_DAYS / 30);
-
 export default async function CoursePage({ params }: Props) {
   await connection();
   const { id } = await params;
   const c = await getPublicCourse(id);
   if (!c) notFound();
+
+  // Same numbers the payment page and the server charge (a ZenAlpha course always uses the standard plan).
+  const plan = priceFor(0, c.inZenAlpha ? null : c);
+  const accessText = accessLabel(plan.accessDays);
 
   const freeCount = c.modules.reduce((s, m) => s + m.lessons.filter((l) => l.isFree).length, 0);
   const all = await getHomeCourses();
@@ -50,7 +52,7 @@ export default async function CoursePage({ params }: Props) {
     ...(c.rating > 0 && c.studentCount > 0
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: c.rating.toFixed(1), ratingCount: c.studentCount } }
       : {}),
-    offers: { "@type": "Offer", price: PLAN_PRICE, priceCurrency: "INR", category: "Paid" },
+    offers: { "@type": "Offer", price: plan.price, priceCurrency: "INR", category: "Paid" },
   };
 
   return (
@@ -166,12 +168,16 @@ export default async function CoursePage({ params }: Props) {
               <span className="inline-block rounded-full bg-[#FFD84D] px-3 py-1 text-xs font-black text-[#7C2D12]">✨ Part of the ZenAlpha plan</span>
             )}
             <div className="mt-3 flex items-end gap-3 flex-wrap">
-              <span className="text-4xl font-black">{rupees(PLAN_PRICE)}</span>
-              <span className="pb-1 text-lg font-bold line-through text-[#9CA3AF]">{rupees(PLAN_LIST_PRICE)}</span>
-              <span className="mb-1 rounded-full bg-[#22C55E] px-3 py-1 text-xs font-black text-white">{PLAN_OFF_PERCENT}% OFF</span>
+              <span className="text-4xl font-black">{rupees(plan.price)}</span>
+              {plan.listPrice > plan.price && (
+                <span className="pb-1 text-lg font-bold line-through text-[#9CA3AF]">{rupees(plan.listPrice)}</span>
+              )}
+              {plan.offPercent > 0 && (
+                <span className="mb-1 rounded-full bg-[#22C55E] px-3 py-1 text-xs font-black text-white">{plan.offPercent}% OFF</span>
+              )}
             </div>
             <p className="mt-1 text-sm font-bold text-[#6B7280]">
-              {months} months of full access{c.inZenAlpha ? " to all 4 ZenAlpha subjects" : ""}
+              {accessText} of full access{c.inZenAlpha ? " to all 4 ZenAlpha subjects" : ""}
             </p>
             <a
               href={`/payment?courseId=${encodeURIComponent(c.id)}`}
@@ -239,7 +245,7 @@ export default async function CoursePage({ params }: Props) {
           <div className="mt-6 space-y-3">
             {[
               { q: "Do I need to know coding already?", a: "No. Lessons start from the basics and get harder step by step." },
-              { q: "How long do I get access?", a: `${months} months of full access from the day you pay.${c.inZenAlpha ? " The ZenAlpha plan also unlocks the other ZenAlpha subjects." : ""}` },
+              { q: "How long do I get access?", a: `${accessText} of full access from the day you pay.${c.inZenAlpha ? " The ZenAlpha plan also unlocks the other ZenAlpha subjects." : ""}` },
               { q: "Can I try it first?", a: freeCount > 0 ? `Yes. ${freeCount} lesson${freeCount === 1 ? " is" : "s are"} free to watch on the website.` : "Yes. Try our free tutorials and the code playground." },
               { q: "Is there a certificate?", a: c.hasCert ? "Yes, when you finish the course." : "This course does not include a certificate." },
             ].map((f) => (

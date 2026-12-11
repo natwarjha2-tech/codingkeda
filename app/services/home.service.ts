@@ -108,6 +108,10 @@ export async function getHomeCourses(): Promise<HomeCourse[]> {
 export interface PublicCourse extends HomeCourse {
   instructor: string;
   institute: string;
+  /** This course's own sale terms (null = the standard plan). */
+  salePrice: number | null;
+  listPrice: number | null;
+  accessDays: number | null;
   modules: {
     id: string; title: string;
     lessons: { id: string; title: string; duration: string; isFree: boolean }[];
@@ -132,6 +136,7 @@ export async function getPublicCourse(id: string): Promise<PublicCourse | null> 
       select: {
         id: true, title: true, subtitle: true, category: true, color: true, icon: true,
         rating: true, totalHours: true, hasCert: true, inZenAlpha: true, instructor: true, institute: true,
+        salePrice: true, listPrice: true, accessDays: true,
         _count: { select: { enrollments: true } },
         modules: {
           orderBy: { order: "asc" },
@@ -157,6 +162,7 @@ export async function getPublicCourse(id: string): Promise<PublicCourse | null> 
         id: c.id, title: c.title, subtitle: c.subtitle, category: c.category, color: c.color, icon: c.icon,
         rating: c.rating, totalHours: c.totalHours, hasCert: c.hasCert, inZenAlpha: c.inZenAlpha,
         instructor: c.instructor, institute: c.institute,
+        salePrice: c.salePrice, listPrice: c.listPrice, accessDays: c.accessDays,
         lessonCount: lessons.length,
         studentCount: c._count.enrollments,
         totalDurationSeconds: lessons.reduce((s, l) => s + durToSeconds(l.duration), 0),

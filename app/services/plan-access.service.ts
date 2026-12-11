@@ -4,12 +4,14 @@
  *  - ZenAlpha: every active course marked "Include in ZenAlpha".
  *  - Single subject: that one course.
  *
- * Access lasts ACCESS_DAYS (3 months). Buying again while access is still on
- * adds 3 months to the current end date (no days are lost). Access that never
- * ends (older purchases, free/admin enrolments) is never shortened.
+ * Access lasts ACCESS_DAYS (3 months), or the access length set on the course
+ * itself (Course.accessDays, used by the live C and DSA courses). Buying again
+ * while access is still on adds that time to the current end date (no days are
+ * lost). Access that never ends (older purchases, free/admin enrolments) is never
+ * shortened.
  */
 import { prisma } from "@/app/lib/prisma";
-import { ACCESS_DAYS, type PlanId } from "@/app/lib/pricing";
+import { ACCESS_DAYS, planTerms, type PlanId } from "@/app/lib/pricing";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -22,13 +24,13 @@ export async function zenAlphaCourses(): Promise<{ id: string; title: string }[]
   });
 }
 
-/** New end date for one course: 3 months from now, or from the current end if it is later. */
-function nextEnd(current: Date | null | undefined, now: Date): Date {
+/** New end date for one course: `days` from now, or from the current end if it is later. */
+function nextEnd(current: Date | null | undefined, now: Date, days: number): Date {
   const base = current && current.getTime() > now.getTime() ? current : now;
-  return new Date(base.getTime() + ACCESS_DAYS * DAY_MS);
+  return new Date(base.getTime() + days * DAY_MS);
 }
 
-/** Give (or extend) 3 months of access to these courses. Returns the new end date. */
+/** Give (or extend) access to these courses. Returns the new end date. */
 export async function grantPlanAccess(
   userId: string,
   courseIds: string[],
@@ -43,7 +45,19 @@ export async function grantPlanAccess(
     });
     // Lifetime access (no end date) stays lifetime.
     if (existing && !existing.expiresAt) continue;
-    const end = nextEnd(existing?.expiresAt, now);
+
+    // A course sold on its own terms keeps the access length set on that course.
+    // ZenAlpha (several courses in one payment) always uses the standard length.
+    let days = ACCESS_DAYS;
+    if (source === "course") {
+      const sold = await prisma.course.findUnique({
+        where: { id: courseId },
+        select: { salePrice: true, listPrice: true, accessDays: true },
+      });
+      days = planTerms(sold).accessDays;
+    }
+
+    const end = nextEnd(existing?.expiresAt, now, days);
     await prisma.enrollment.upsert({
       where: { userId_courseId: { userId, courseId } },
       update: { expiresAt: end, source },

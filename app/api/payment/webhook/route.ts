@@ -25,18 +25,31 @@ export async function POST(req: NextRequest) {
       return apiError(503, "Payment webhook is not configured.");
     }
 
-    const body = await req.json();
+    // Razorpay signs the EXACT bytes it sends. Verify on the raw text, never on
+    // re-serialised JSON: Razorpay escapes non-ASCII (e.g. "⚡" in the Codo
+    // Sparks order notes) as \uXXXX, so JSON.stringify(parsed) would not match.
+    const rawBody = await req.text();
     const signature = req.headers.get("x-razorpay-signature");
     if (!signature) {
       logger.warn("payment-webhook", "missing_signature", {});
       return apiError(400, "Signature verification failed.");
     }
 
-    // Verify webhook signature using timing-safe comparison
-    const expectedSignature = crypto.createHmac("sha256", webhookSecret).update(JSON.stringify(body)).digest("hex");
-    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
+    // Verify webhook signature using timing-safe comparison (lengths first:
+    // timingSafeEqual throws on unequal lengths).
+    const expectedSignature = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
+    const got = Buffer.from(signature);
+    const want = Buffer.from(expectedSignature);
+    if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) {
       logger.warn("payment-webhook", "signature_mismatch", {});
       return apiError(401, "Signature verification failed.");
+    }
+
+    let body;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return apiError(400, "Invalid webhook payload.");
     }
 
     const event = body.event;
