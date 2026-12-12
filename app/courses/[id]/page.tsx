@@ -6,7 +6,7 @@ import KidsPage from "@/components/site/KidsPage";
 import CourseIcon from "@/components/site/CourseIcon";
 import { getPublicCourse, getHomeCourses } from "@/app/services/home.service";
 import CourseCard from "@/components/site/CourseCard";
-import { priceFor, accessLabel, rupees } from "@/app/lib/pricing";
+import { priceFor, singleBase, ownTerms, isLivePlanCourse, LIVE_TERMS, accessLabel, rupees } from "@/app/lib/pricing";
 import { SITE_URL } from "@/app/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
@@ -31,8 +31,11 @@ export default async function CoursePage({ params }: Props) {
   const c = await getPublicCourse(id);
   if (!c) notFound();
 
-  // Same numbers the payment page and the server charge (a ZenAlpha course always uses the standard plan).
-  const plan = priceFor(0, c.inZenAlpha ? null : c);
+  // Same numbers the payment page and the server charge. The main price is this one subject
+  // alone; a ZenAlpha subject also shows the price of all 4 together.
+  const plan = priceFor(0, ownTerms(c), singleBase(c.inZenAlpha));
+  const livePlan = isLivePlanCourse(c.title) ? priceFor(0, null, LIVE_TERMS) : null;
+  const bundlePlan = c.inZenAlpha ? priceFor(0, null) : null;
   const accessText = accessLabel(plan.accessDays);
 
   const freeCount = c.modules.reduce((s, m) => s + m.lessons.filter((l) => l.isFree).length, 0);
@@ -177,8 +180,23 @@ export default async function CoursePage({ params }: Props) {
               )}
             </div>
             <p className="mt-1 text-sm font-bold text-[#6B7280]">
-              {accessText} of full access{c.inZenAlpha ? " to all 4 ZenAlpha subjects" : ""}
+              {accessText} of full access to this subject
             </p>
+            {livePlan && (
+              <a
+                href={`/payment?courseId=${encodeURIComponent(c.id)}&plan=live`}
+                className="mt-2 block rounded-xl bg-[#FFE4E6] px-3 py-2 text-sm font-bold text-[#9F1239]"
+              >
+                🔴 Live classes with a teacher + these lessons: {rupees(livePlan.price)}{" "}
+                <span className="line-through opacity-70">{rupees(livePlan.listPrice)}</span> for {accessLabel(livePlan.accessDays)} →
+              </a>
+            )}
+            {bundlePlan && (
+              <p className="mt-2 rounded-xl bg-[#FEF9C3] px-3 py-2 text-sm font-bold text-[#7C2D12]">
+                Or get all 4 ZenAlpha subjects for {rupees(bundlePlan.price)}{" "}
+                <span className="line-through opacity-70">{rupees(bundlePlan.listPrice)}</span>
+              </p>
+            )}
             <a
               href={`/payment?courseId=${encodeURIComponent(c.id)}`}
               className="mt-6 block text-center rounded-2xl bg-[#7C3AED] px-6 py-4 text-lg font-black text-white border-b-[6px] border-[#5B21B6] hover:brightness-110 active:translate-y-0.5 transition-all"

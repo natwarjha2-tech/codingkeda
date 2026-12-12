@@ -11,7 +11,7 @@
  * shortened.
  */
 import { prisma } from "@/app/lib/prisma";
-import { ACCESS_DAYS, planTerms, type PlanId } from "@/app/lib/pricing";
+import { ACCESS_DAYS, LIVE_TERMS, planTerms, ownTerms, type PlanId } from "@/app/lib/pricing";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -41,27 +41,34 @@ export async function grantPlanAccess(
   for (const courseId of courseIds) {
     const existing = await prisma.enrollment.findUnique({
       where: { userId_courseId: { userId, courseId } },
-      select: { expiresAt: true },
+      select: { expiresAt: true, source: true },
     });
     // Lifetime access (no end date) stays lifetime.
     if (existing && !existing.expiresAt) continue;
 
     // A course sold on its own terms keeps the access length set on that course.
     // ZenAlpha (several courses in one payment) always uses the standard length.
+    // The live plan (live C / live DSA) lasts LIVE_TERMS.accessDays (1 year).
     let days = ACCESS_DAYS;
-    if (source === "course") {
+    if (source === "live") {
+      days = LIVE_TERMS.accessDays;
+    } else if (source === "course") {
       const sold = await prisma.course.findUnique({
         where: { id: courseId },
-        select: { salePrice: true, listPrice: true, accessDays: true },
+        select: { title: true, salePrice: true, listPrice: true, accessDays: true },
       });
-      days = planTerms(sold).accessDays;
+      days = planTerms(ownTerms(sold)).accessDays;
     }
+
+    // Never turn a live plan that is still on into a recorded-only one.
+    const keepLive = source !== "live" && existing?.source === "live" && !!existing.expiresAt && existing.expiresAt > now;
+    const newSource = keepLive ? "live" : source;
 
     const end = nextEnd(existing?.expiresAt, now, days);
     await prisma.enrollment.upsert({
       where: { userId_courseId: { userId, courseId } },
-      update: { expiresAt: end, source },
-      create: { userId, courseId, expiresAt: end, source },
+      update: { expiresAt: end, source: newSource },
+      create: { userId, courseId, expiresAt: end, source: newSource },
     });
     if (!latest || end > latest) latest = end;
   }

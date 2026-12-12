@@ -8,6 +8,8 @@ import {
   postLessonMessage,
   resolveLessonContext,
 } from "@/app/lib/lesson-chat";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
+import { chatOffByParent } from "@/app/services/parent-controls.service";
 
 /**
  * GET /api/lesson-chat?lessonId=...&after=<ISO?>
@@ -18,6 +20,10 @@ export async function GET(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
+    const chatOff = await chatOffByParent(user);
+    if (chatOff) return chatOff;
 
     const lessonId = req.nextUrl.searchParams.get("lessonId")?.trim();
     const after = req.nextUrl.searchParams.get("after")?.trim() || undefined;
@@ -62,6 +68,10 @@ export async function POST(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
+    const chatOff = await chatOffByParent(user);
+    if (chatOff) return chatOff;
 
     const { lessonId, text, parentId } = await req.json();
     if (!lessonId?.trim()) return apiError(400, "lessonId is required.");

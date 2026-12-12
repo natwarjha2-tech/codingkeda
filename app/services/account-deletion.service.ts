@@ -268,6 +268,11 @@ async function eraseOne(userId: string): Promise<void> {
     prisma.parentReportConsent.deleteMany({ where: { userId } }),
     prisma.weeklyReportLog.deleteMany({ where: { userId } }),
     prisma.enrollToken.deleteMany({ where: { userId } }),
+    prisma.contentDownload.deleteMany({ where: { userId } }),
+    // Consent records stay as proof of what was agreed and when, but lose the parent's email.
+    prisma.consentEvent.updateMany({ where: { userId }, data: { parentEmail: null } }),
+    // Free-demo bookings are stored by email (name, email, phone): erase them too.
+    prisma.liveClassDemoRegistration.deleteMany({ where: { email: { in: emails.map((e) => e.toLowerCase()) } } }),
     // Text the student wrote.
     prisma.lessonChatMessage.updateMany({ where: { senderId: userId }, data: { text: redacted } }),
     prisma.liveChatMessage.updateMany({ where: { senderId: userId }, data: { message: redacted } }),

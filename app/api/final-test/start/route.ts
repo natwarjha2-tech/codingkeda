@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { logger } from "@/app/lib/logger";
 import { FinalTestError, startFinalTest } from "@/app/services/final-test.service";
 
@@ -13,6 +14,8 @@ export async function POST(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
     const body = await req.json().catch(() => ({}));
     const courseId = typeof body?.courseId === "string" ? body.courseId.trim() : "";
     if (!courseId) return apiError(400, "courseId is required.");

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { createRateLimiter } from "@/app/lib/rate-limit";
 import { logger } from "@/app/lib/logger";
 import { executeCode, isExecutionAvailable, VALID_LANGUAGE_IDS, MAX_SOURCE_CODE_SIZE } from "@/app/lib/code-runner";
@@ -21,6 +22,8 @@ export async function POST(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
     if (!submitLimiter.check(user!.userId)) {
       return apiError(429, "Too many submissions. Please wait a minute and try again.");
     }

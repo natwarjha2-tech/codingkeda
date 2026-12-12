@@ -4,7 +4,10 @@ import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { logger } from "@/app/lib/logger";
 import { isActiveEnrollment } from "@/app/lib/access";
-import { priceFor, ZENALPHA_NAME, COUPON_MAX_PERCENT, type PlanId, type CourseTerms } from "@/app/lib/pricing";
+import {
+  priceFor, singleBase, ownTerms, isLivePlanCourse, BUNDLE_TERMS, LIVE_TERMS, ZENALPHA_NAME, COUPON_MAX_PERCENT,
+  type PlanId, type PlanTerms, type CourseTerms,
+} from "@/app/lib/pricing";
 import { zenAlphaCourses } from "@/app/services/plan-access.service";
 import { SPARKS_NAME, SPARK_PACKS, sparkPlanId } from "@/app/lib/sparks";
 import { isGuestRole } from "@/app/lib/guest";
@@ -23,13 +26,15 @@ function getRazorpay(): Razorpay {
 
 /**
  * POST /api/payment/create-order
- * body: { plan?: "zenalpha" | "course", courseId?: string, discountId?: string }
+ * body: { plan?: "zenalpha" | "course", courseId?: string, single?: boolean, discountId?: string }
  *
- * The SERVER decides the price (₹1,999 − 70% = ₹599 for 3 months, then the
- * student's coupon, at most 30%). Any `amount` sent by the browser is ignored.
+ * The SERVER decides the price (see app/lib/pricing.ts), then the student's
+ * coupon, at most 30%. Any `amount` sent by the browser is ignored.
  *  - plan "zenalpha": AI, Cyber Safety, Robotics, GreenTech (courses marked
- *    "Include in ZenAlpha"). A course in ZenAlpha is always sold as ZenAlpha.
- *  - plan "course": one subject.
+ *    "Include in ZenAlpha") together: ₹699.
+ *  - plan "course": one subject. A ZenAlpha subject is sold alone (₹249) only with
+ *    `single: true`; without it the request is sold as the ZenAlpha bundle.
+ *    Other subjects: ₹499, or the course's own sale terms.
  * Buying again while access is on extends it (renewal); lifetime access can't be bought again.
  */
 export async function POST(req: NextRequest) {
@@ -76,7 +81,7 @@ export async function POST(req: NextRequest) {
     }
 
     const discountId: string | undefined = body?.discountId ? String(body.discountId) : undefined;
-    let plan: PlanId = body?.plan === "zenalpha" ? "zenalpha" : "course";
+    let plan: PlanId = body?.plan === "zenalpha" ? "zenalpha" : body?.plan === "live" ? "live" : "course";
     let courseId: string | null = typeof body?.courseId === "string" && body.courseId.trim() ? body.courseId.trim() : null;
 
     // ── What is being bought ──
@@ -85,16 +90,33 @@ export async function POST(req: NextRequest) {
     // Sale terms of a single course sold on its own (price / access length). ZenAlpha
     // and every course without its own sale price use the standard plan.
     let terms: CourseTerms | null = null;
-    if (plan === "course") {
+    // Standard prices used when the course has no sale terms of its own.
+    let base: PlanTerms = BUNDLE_TERMS;
+    // A ZenAlpha subject is sold alone only when the buyer asks for it (single: true).
+    // Requests without it (old app versions, old links) still get the ZenAlpha bundle.
+    const wantsSingle = body?.single === true;
+    if (plan === "live") {
+      // Live C / live DSA: live classes + recorded lessons, fixed price (₹999 for 1 year).
       if (!courseId) return apiError(400, "Course ID is required.");
       const course = await prisma.course.findUnique({ where: { id: courseId } });
       if (!course) return apiError(404, "Course not found.");
-      if (course.inZenAlpha) {
-        plan = "zenalpha"; // ZenAlpha subjects are sold together
+      if (!isLivePlanCourse(course.title)) return apiError(400, "Live classes are not sold for this course.");
+      title = `${course.title} (Live classes)`;
+      coveredIds = [course.id];
+      terms = null;
+      base = LIVE_TERMS;
+    } else if (plan === "course") {
+      if (!courseId) return apiError(400, "Course ID is required.");
+      const course = await prisma.course.findUnique({ where: { id: courseId } });
+      if (!course) return apiError(404, "Course not found.");
+      if (course.inZenAlpha && !wantsSingle) {
+        plan = "zenalpha"; // sold together as the ZenAlpha bundle
       } else {
         title = course.title;
         coveredIds = [course.id];
-        terms = course;
+        // C and DSA recorded lessons always cost the fixed subject price (₹499).
+        terms = ownTerms(course);
+        base = singleBase(course.inZenAlpha);
       }
     }
     if (plan === "zenalpha") {
@@ -115,6 +137,10 @@ export async function POST(req: NextRequest) {
     if (allLifetime) {
       return apiError(409, plan === "zenalpha" ? "You already have ZenAlpha." : "You are already enrolled in this course.");
     }
+    // The live plan already includes the recorded lessons, so don't sell them again while it is on.
+    if (plan === "course" && existing.some((e) => e?.source === "live" && isActiveEnrollment(e))) {
+      return apiError(409, "Your live plan already includes the recorded lessons of this course.");
+    }
 
     // ── Coupon (validated and capped SERVER-SIDE) ──
     let applied: { id: string; percent: number } | null = null;
@@ -125,7 +151,7 @@ export async function POST(req: NextRequest) {
       if (!disc) return apiError(400, "Discount is invalid, already used, or does not belong to you.");
       applied = { id: disc.id, percent: Math.max(0, Math.min(COUPON_MAX_PERCENT, disc.percent)) };
     }
-    const price = priceFor(applied?.percent ?? 0, terms);
+    const price = priceFor(applied?.percent ?? 0, terms, base);
 
     // Razorpay order for the FINAL amount.
     const amountInPaisa = Math.round(price.finalPrice * 100);

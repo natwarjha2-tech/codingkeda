@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import { signToken } from "@/app/lib/auth";
+import { signToken, tokenTtlFor } from "@/app/lib/auth";
 import { claimDevice, claimErrorResponse, parseDevice } from "@/app/services/student-device.service";
 import { cancelDeletionOnSignIn } from "@/app/services/account-deletion.service";
 import { cleanName, validateName } from "@/app/lib/name";
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
     // Generate JWT (365 days)
     const token = signToken(
       { userId: user.id, email: user.email, role: user.role, ...(did ? { did } : {}) },
-      "365d"
+      tokenTtlFor(user.role)
     );
 
     return NextResponse.json({

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { callGeminiJSON, isGeminiConfigured } from "@/app/lib/gemini";
 
 /**
@@ -39,6 +40,8 @@ export async function POST(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
 
     const { exerciseId, code, courseId, language } = await req.json();
 

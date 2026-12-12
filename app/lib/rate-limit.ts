@@ -39,12 +39,14 @@ export function createRateLimiter(config: RateLimitConfig = {}): RateLimiter {
 
   // Periodic cleanup to prevent memory leaks
   if (typeof setInterval !== "undefined") {
-    setInterval(() => {
+    const timer = setInterval(() => {
       const now = Date.now();
       store.forEach((entry, key) => {
         if (now > entry.resetAt) store.delete(key);
       });
     }, cleanupIntervalMs);
+    // Don't keep the process alive just for this cleanup (lets tests and scripts exit cleanly).
+    (timer as { unref?: () => void }).unref?.();
   }
 
   return {

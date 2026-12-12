@@ -31,3 +31,14 @@ export function validateName(raw?: string | null): string | null {
   if (/(.)\1{3,}/u.test(name)) return NAME_MESSAGE; // "aaaa", "hhhhh"
   return null;
 }
+
+/**
+ * Name shown to OTHER students (leaderboards): first name + last initial,
+ * e.g. "Rahul Sharma" → "Rahul S.". Children's full names are not shown to others.
+ */
+export function publicName(raw?: string | null): string {
+  const parts = cleanName(raw).split(" ").filter(Boolean);
+  if (parts.length === 0) return "Student";
+  const first = parts[0];
+  return parts.length > 1 ? `${first} ${parts[parts.length - 1].charAt(0).toUpperCase()}.` : first;
+}

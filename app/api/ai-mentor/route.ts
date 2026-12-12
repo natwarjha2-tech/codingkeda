@@ -4,6 +4,7 @@ import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { callGemini, callGeminiDetailed, isGeminiConfigured } from "@/app/lib/gemini";
 import { codoErrorFor, codoErrorResponse, isOurProblem } from "@/app/lib/codo-errors";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { getSignedFileUrlFromUrl, getS3KeyFromUrl } from "@/app/lib/s3";
 import { searchChunks, resolveSources } from "@/app/lib/rag";
 import { logger } from "@/app/lib/logger";
@@ -32,6 +33,9 @@ export async function POST(req: NextRequest) {
   let sparkStatus: SparkStatus | null = null;
   const { error, user } = requireAuth(req);
   if (error) return error;
+  // A child's questions go to the AI provider: parent consent first (DPDP).
+  const consentError = await checkParentConsent(user);
+  if (consentError) return consentError;
   /** Give the question back. True when nothing is left charged. */
   const giveBack = async (): Promise<boolean> => {
     if (!sparkCharge) return true;
@@ -208,15 +212,9 @@ ${convo ? `7. ${FOLLOW_UP_RULE}\n` : ""}${convo}
 Student's question: ${question.trim()}`;
 
     } else {
-      // General AI assistant (dashboard)
-      const studentUser = await prisma.user.findUnique({
-        where: { id: user!.userId },
-        select: { name: true },
-      });
-
+      // General AI assistant (dashboard). Privacy: the student's name (or any other
+      // personal detail) is never sent to the AI provider — it isn't needed to answer.
       systemPrompt = `You are an expert AI mentor for CodingKida EdTech platform — an educational app for students.
-
-STUDENT: ${studentUser?.name || "Student"}
 
 ALLOWED TOPICS (answer ONLY these):
 - Programming & Coding (all languages: C, Java, Python, JavaScript, etc.)

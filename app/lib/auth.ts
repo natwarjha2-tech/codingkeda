@@ -18,6 +18,16 @@ export type JwtPayload = {
   did?: string;
 };
 
+/**
+ * How long a login token lasts. Students stay signed in for 90 days (they sign in again after
+ * that). Admin roles can see and change every student's data, so theirs last only 12 hours.
+ */
+export const STUDENT_TOKEN_TTL = "90d";
+export const ADMIN_TOKEN_TTL = "12h";
+export function tokenTtlFor(role?: string): string {
+  return role === "admin" || role === "super-admin" ? ADMIN_TOKEN_TTL : STUDENT_TOKEN_TTL;
+}
+
 export function signToken(payload: JwtPayload, expiresIn?: string | number): string {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return jwt.sign(payload, SECRET, { algorithm: "HS256", expiresIn: (expiresIn ?? "365d") as any });

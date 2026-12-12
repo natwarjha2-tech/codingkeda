@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/app/lib/prisma";
-import { signToken } from "@/app/lib/auth";
+import { signToken, tokenTtlFor } from "@/app/lib/auth";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { createRateLimiter } from "@/app/lib/rate-limit";
 import { logger } from "@/app/lib/logger";
@@ -13,6 +13,7 @@ import { cleanName, validateName } from "@/app/lib/name";
 import { dobError, isMinorDob } from "@/app/lib/age";
 import { normalizeWhatsAppNumber } from "@/app/lib/whatsapp";
 import { getConsentState, requireConsentNow } from "@/app/services/parent-consent.service";
+import { recordConsent } from "@/app/services/consent-record.service";
 
 // Rate limiter: 3 signups per hour per IP (prevents mass account creation)
 const signupLimiter = createRateLimiter({ windowMs: 60 * 60_000, max: 3 });
@@ -122,7 +123,10 @@ export async function POST(req: NextRequest) {
             parentContact: parentPhoneClean || null,
           },
         });
-        if (acceptedTerms) logger.info("auth-signup", "terms_accepted", { userId: user.id });
+        if (acceptedTerms) {
+          logger.info("auth-signup", "terms_accepted", { userId: user.id });
+          await recordConsent({ userId: user.id, type: "terms_accepted", channel: "signup" });
+        }
         if (minor) await requireConsentNow(user.id);
         consent = await getConsentState(user.id);
       } catch (err) {
@@ -134,7 +138,7 @@ export async function POST(req: NextRequest) {
     const claim = await claimDevice({ id: user.id, role: user.role }, parseDevice(device));
     const did = claim.ok ? claim.did : undefined;
 
-    const token = signToken({ userId: user.id, email: user.email, role: user.role, ...(did ? { did } : {}) }, "365d");
+    const token = signToken({ userId: user.id, email: user.email, role: user.role, ...(did ? { did } : {}) }, tokenTtlFor(user.role));
 
     // Welcome notification (non-blocking — never fail signup)
     try {

@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
       teamHtml
     );
     if (!sent) {
-      logger.error("live-class-demo", "team_email_failed", { email });
+      logger.error("live-class-demo", "team_email_failed", { domain: email.split("@")[1] || "" });
       // Still return success to the user — registration was saved.
     }
 

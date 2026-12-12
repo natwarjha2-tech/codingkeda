@@ -3,6 +3,7 @@ import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { extractUser } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { callGeminiJSON, isGeminiConfigured } from "@/app/lib/gemini";
 import { notifyWeeklyStreak } from "@/app/lib/notification";
 
@@ -70,6 +71,8 @@ export async function POST(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
 
     const { streakId, answer } = await req.json();
 

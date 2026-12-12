@@ -3,6 +3,7 @@ import { prisma } from "@/app/lib/prisma";
 import { isActiveEnrollment } from "@/app/lib/access";
 import { requireAuth, extractUser } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { logger } from "@/app/lib/logger";
 import { recalculateAndAwardCoins } from "@/app/services/quiz-leaderboard.service";
 
@@ -67,6 +68,8 @@ export async function POST(req: NextRequest) {
       logger.warn("quiz-submit", "unauthorized_attempt", {});
       return error;
     }
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
 
     const { quizId, selected, courseId, lessonId, timeTaken } = await req.json();
     logger.info("quiz-submit", "request_received", { userId: user!.userId, quizId, courseId, lessonId });

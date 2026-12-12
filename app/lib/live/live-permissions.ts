@@ -15,8 +15,12 @@
  * These helpers are pure read-only DB checks (no writes, no side effects).
  */
 
+import type { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { isActiveEnrollment } from "@/app/lib/access";
+import { isLivePlanCourse } from "@/app/lib/pricing";
+import type { JwtPayload } from "@/app/lib/auth";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 
 /**
  * Is this user the instructor/owner of the course?
@@ -59,9 +63,18 @@ export async function isEnrolledStudent(
   if (!userId || !courseId) return false;
   const enrollment = await prisma.enrollment.findUnique({
     where: { userId_courseId: { userId, courseId } },
-    select: { id: true, expiresAt: true },
+    select: { id: true, expiresAt: true, source: true },
   });
-  return isActiveEnrollment(enrollment);
+  if (!isActiveEnrollment(enrollment)) return false;
+
+  // C and DSA are sold two ways: recorded lessons (₹499) and the live plan (₹999).
+  // Only the live plan opens their live classes. Free / admin / older enrolments
+  // (source empty) keep access, so nobody who had it before loses it.
+  const course = await prisma.course.findUnique({ where: { id: courseId }, select: { title: true } });
+  if (isLivePlanCourse(course?.title)) {
+    return enrollment!.source === "live" || !enrollment!.source;
+  }
+  return true;
 }
 
 /**
@@ -96,4 +109,25 @@ export async function resolveJoinAccess(
   }
 
   return { allowed: false, role: "student" };
+}
+
+/**
+ * DPDP: a STUDENT needs a verified parent before joining a live class or its chat
+ * (their voice, video and messages are processed). Teachers (host of the class or
+ * instructor of its course) are never blocked. Returns a 403/503 response or null.
+ */
+export async function liveConsentError(
+  user: JwtPayload | null | undefined,
+  liveClassId: string
+): Promise<NextResponse | null> {
+  if (!user) return null;
+  const blocked = await checkParentConsent(user);
+  if (!blocked) return null;
+  const lc = await prisma.liveClass
+    .findUnique({ where: { id: liveClassId }, select: { hostUserId: true, courseId: true } })
+    .catch(() => null);
+  if (lc && (lc.hostUserId === user.userId || (lc.courseId && (await isCourseInstructor(user.userId, lc.courseId))))) {
+    return null;
+  }
+  return blocked;
 }

@@ -54,9 +54,10 @@ export default async function TermsPage({
         </li>
         <li>The parent or guardian is responsible for the child&apos;s use of the Platform.</li>
         <li>
-          <b>Parent verification.</b> We ask for your date of birth. If you are under 18, you give your parent or guardian&apos;s email
-          address and phone number, and they confirm with a one-time code before you can use the Platform. If you started without
-          doing this, you have 14 days to complete it. After that, learning is paused until your parent or guardian is verified.
+          <b>Parent verification.</b> We ask for your date of birth. If you are under 18 (or we don&apos;t know your age yet), you give
+          your parent or guardian&apos;s email address and phone number, and they confirm with a one-time code. Until they confirm, you
+          can&apos;t use lessons, Codo AI help, chat, live classes, quizzes or the code editor. By sharing the code, the parent or
+          guardian confirms they are 18 or older and agrees to these Terms and the <Link href="/privacy">Privacy Policy</Link>.
         </li>
         <li>We may ask for proof of age or of parental consent, and may suspend an account if we cannot confirm it.</li>
       </ul>
@@ -81,8 +82,12 @@ export default async function TermsPage({
         <li>Payments are processed by third-party payment providers. We do not store your card or UPI details.</li>
         <li>Access to a paid course starts when payment is confirmed and lasts for the period shown for that course.</li>
         <li>
-          <b>Refunds:</b> [Add your refund policy here, including the number of days, any usage limit, and how long a refund takes.]
+          <b>Refunds:</b> You can ask for a full refund of a course within {LEGAL.refundWindowDays} days of paying, if{" "}
+          {LEGAL.refundCondition}. Write to {LEGAL.supportEmail} with your order ID. Approved refunds go back to the original payment
+          method within {LEGAL.refundProcessingDays} working days. Codo Sparks that have already been used, and courses accessed after
+          the refund period, are not refundable. If a payment was taken twice or by mistake, we refund it in full.
         </li>
+        <li>Cancellation: you can stop using a course at any time. Access stays until the end of the period you paid for.</li>
         <li>We may change prices or course content. A change does not affect courses you have already paid for.</li>
       </ul>
 
@@ -109,14 +114,16 @@ export default async function TermsPage({
       <h2>6. Live classes and recordings</h2>
       <p>
         Live classes may be recorded and made available to enrolled students. By joining, you agree to appear in the recording through
-        your name, voice, chat messages and any video you turn on. Do not show private information on your screen or camera. Parents
-        should supervise younger children in live sessions.
+        your name, voice, chat messages and any video you turn on. You can keep your camera off. Recordings are shown only to students
+        enrolled in that course and are deleted {LEGAL.recordingRetention}. Do not show private information on your screen or camera.
+        Parents should supervise younger children in live sessions.
       </p>
 
       <h2>7. AI-assisted features</h2>
       <p>
-        The Platform includes AI features that explain concepts and help with code. AI answers can be wrong or incomplete. They are a
-        study aid, not a replacement for your teacher. Do not type personal details or passwords into the AI chat.
+        The Platform includes AI features (Codo) that explain concepts and help with code. Your questions are processed by Google&apos;s
+        Gemini AI service; we do not send your name with them. AI answers can be wrong or incomplete. They are a study aid, not a
+        replacement for your teacher. Do not type personal details or passwords into the AI chat.
       </p>
 
       <h2>8. Tests, scores and certificates</h2>
@@ -154,7 +161,9 @@ export default async function TermsPage({
         You can delete your account in the app (Profile, then Delete Account) or on the <Link href="/delete-account">delete account page</Link>.
         We send a confirmation code to your email. The account is then scheduled for deletion and kept for 30 days. If you sign in during
         those 30 days, the deletion is cancelled. After 30 days your personal information is erased or anonymised. We keep payment and
-        enrolment records, and anonymous learning statistics, where the law requires or for accounting.
+        enrolment records, and anonymous learning statistics, where the law requires or for accounting. A parent or guardian can also
+        ask us to delete their child&apos;s account, or withdraw their consent, by writing to {LEGAL.privacyEmail} from the parent email
+        we have on file.
       </p>
 
       <h2>13. Availability and changes</h2>
@@ -179,8 +188,9 @@ export default async function TermsPage({
 
       <h2>16. Third-party services</h2>
       <p>
-        The Platform uses third-party services such as payment gateways, cloud hosting and video delivery, email and messaging
-        providers, and Google sign-in. Their own terms and privacy policies apply to those services.
+        The Platform uses third-party services such as Razorpay (payments), Amazon Web Services (hosting, storage, video and live
+        classes), Google (Gemini AI, sign-in), ElevenLabs (Codo&apos;s voice) and WhatsApp (parent messages). The full list is in our{" "}
+        <Link href="/privacy">Privacy Policy</Link>. Their own terms and privacy policies also apply to those services.
       </p>
 
       <h2>17. Changes to these Terms</h2>
@@ -198,7 +208,9 @@ export default async function TermsPage({
 
       <h2>19. Grievance officer and contact</h2>
       <p>
-        Grievance Officer: {LEGAL.grievanceOfficer}
+        Grievance Officer: {LEGAL.grievanceOfficer}, {LEGAL.grievanceOfficerTitle}
+        <br />
+        {LEGAL.companyName}
         <br />
         Email: {LEGAL.supportEmail}
         <br />
@@ -206,7 +218,9 @@ export default async function TermsPage({
         <br />
         Address: {LEGAL.address}
         <br />
-        We acknowledge complaints within 48 hours and aim to resolve them within 15 days.
+        We acknowledge every complaint within 24 hours and resolve it within 15 days. Complaints about content that harms a child, or
+        that shows a person without their consent, are acted on within 24 hours. For privacy requests, see section 8 of the{" "}
+        <Link href="/privacy">Privacy Policy</Link>.
       </p>
     </LegalPage>
   );

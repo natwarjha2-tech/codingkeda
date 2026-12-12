@@ -20,7 +20,8 @@ export default async function PrivacyPage({
         This policy explains how <b>{LEGAL.companyName}</b> (CodingKida, we, us) collects, uses, shares and protects personal data when
         you use the CodingKida website, mobile app and desktop app. CodingKida is a learning platform used by children, so we collect
         only what we need and we treat a child&apos;s data with extra care. We act in line with the Digital Personal Data Protection Act,
-        2023 and the Information Technology Act, 2000.
+        2023, the Digital Personal Data Protection Rules, 2025, and the Information Technology Act, 2000 and its rules. For the
+        purposes of these laws, {LEGAL.companyName} is the Data Fiduciary for your personal data.
       </p>
 
       <h2>1. Children and parental consent</h2>
@@ -28,12 +29,23 @@ export default async function PrivacyPage({
         <li>A child under 18 may use CodingKida only with the consent of a parent or legal guardian.</li>
         <li>By registering a child, the parent or guardian consents to the collection and use of the child&apos;s data as described here.</li>
         <li>
-          We check this consent. For a student under 18 we collect the date of birth and the parent or guardian&apos;s name, email and
-          phone number, and we send a one-time code to the parent&apos;s email (and to their WhatsApp) that the parent must confirm. Until
-          it is confirmed, the student can use the Platform for a limited time only.
+          We check this consent before the child starts learning. For a student under 18 (or whose age we don&apos;t know) we collect the
+          date of birth and the parent or guardian&apos;s name, email and phone number, and we send a one-time code to the parent&apos;s
+          email (and to their WhatsApp). By sharing the code, the parent confirms they are the child&apos;s parent or legal guardian, that
+          they are 18 or older, and that they agree to this policy. Until then, the child can&apos;t use lessons, Codo AI help, chat, live
+          classes, quizzes or the code editor.
         </li>
         <li>We do not show targeted advertising to children, we do not track children for advertising, and we do not sell personal data.</li>
+        <li>
+          We record a child&apos;s learning activity only to run the course for them: progress, scores, learning time, badges and reports
+          to their parent. Other students see a child only by first name and last initial (for example on leaderboards).
+        </li>
         <li>A parent or guardian can ask to see, correct or delete their child&apos;s data, or withdraw consent, at any time (see section 8).</li>
+        <li>
+          A parent or guardian can switch off chat (lesson chat and live-class chat) for their child at any time on the{" "}
+          <Link href="/parent/controls">parent controls page</Link>. Any student can report a chat message, and our team looks at
+          every report.
+        </li>
       </ul>
 
       <h2>2. What we collect</h2>
@@ -59,8 +71,8 @@ export default async function PrivacyPage({
             <td>To show progress, run the final test, issue certificates and send reports</td>
           </tr>
           <tr>
-            <td>Code you write in the editor and messages you send in the AI chat and live-class chat</td>
-            <td>To run your code, give learning help, and show your work back to you</td>
+            <td>Code you write in the editor, questions you ask Codo (our AI helper), and messages you send in lesson chat and live-class chat</td>
+            <td>To run your code, give learning help, let teachers answer doubts, and show your work back to you</td>
           </tr>
           <tr>
             <td>Device information: a device ID (on Android, the Android ID, which is not linked to advertising), device type (phone or computer), device name, platform, app version and last-used time. Push notification token</td>
@@ -84,7 +96,22 @@ export default async function PrivacyPage({
           </tr>
         </tbody>
       </table>
-      <p>The apps ask for permissions only for features you use, such as notifications, and storage for offline downloads.</p>
+      <p>
+        The mobile app asks for permission only when you use a feature that needs it:
+      </p>
+      <ul>
+        <li>
+          <b>Camera and microphone</b>, only in a live class, so you can turn on your video and speak. They work only while you are in the
+          class. If the class is being recorded, the recording includes your voice and any video you turn on (see the recordings row
+          above). We do not use the camera or microphone anywhere else.
+        </li>
+        <li><b>Photos</b>, only when you choose a profile picture.</li>
+        <li><b>Notifications</b>, to send class reminders and account alerts.</li>
+      </ul>
+      <p>
+        You can turn any of these off in your phone settings. The feature that needs it will then stop working, and the rest of the app
+        keeps working.
+      </p>
 
       <h2>3. How we use data</h2>
       <ul>
@@ -96,35 +123,57 @@ export default async function PrivacyPage({
       </ul>
 
       <h2>4. Who we share data with</h2>
-      <p>We do not sell personal data. We share it only with service providers that help us run CodingKida, under their own security obligations:</p>
-      <ul>
-        <li>Cloud hosting, database, file storage and video delivery providers</li>
-        <li>Live-class video provider</li>
-        <li>Payment gateway providers</li>
-        <li>Email, push-notification and WhatsApp messaging providers</li>
-        <li>Google, if you choose Google sign-in</li>
-      </ul>
       <p>
-        We may also disclose data when the law or a court requires it, or to protect the safety of a child or the Platform. Some providers
-        process data on servers outside India.
+        We do not sell personal data. We share it only with these service providers (Data Processors), who process it on our behalf and
+        only for the purpose shown:
+      </p>
+      <table>
+        <thead>
+          <tr><th>Provider</th><th>What they do for us</th><th>Data they receive</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Amazon Web Services</td><td>Servers and file storage (Mumbai, India), video delivery, live-class video (Amazon Chime: live audio and video run in Mumbai; meeting set-up and the recording of classes are processed in the United States, and recordings are then stored in Mumbai)</td><td>All account and learning data we store; live-class audio, video and chat</td></tr>
+          <tr><td>Neon</td><td>Database hosting (servers in Singapore)</td><td>All account and learning data we store</td></tr>
+          <tr><td>Google (Gemini AI)</td><td>Codo AI help, explanations and code feedback</td><td>The question, recent chat messages and code you send to Codo. We do not send your name, email or other contact details</td></tr>
+          <tr><td>ElevenLabs and Google Cloud Text-to-Speech</td><td>Codo&apos;s voice</td><td>The text of Codo&apos;s answer</td></tr>
+          <tr><td>Razorpay</td><td>Payments</td><td>Order amount, what was bought and the account email; you give your card or UPI details to Razorpay directly</td></tr>
+          <tr><td>Meta (WhatsApp Business)</td><td>Parent verification codes and weekly reports</td><td>Parent phone number, the child&apos;s name and a weekly progress summary (only if the parent agreed to weekly reports)</td></tr>
+          <tr><td>Zoho (Zoho Mail)</td><td>Login codes, parent codes, account emails</td><td>Email address and the message</td></tr>
+          <tr><td>Expo (push notifications)</td><td>Notifications on the mobile app</td><td>Device push token and the notification text</td></tr>
+          <tr><td>Grafana Cloud</td><td>Service monitoring</td><td>Counts and statistics linked to an account number, never names, emails or phone numbers</td></tr>
+          <tr><td>Google sign-in</td><td>Only if you choose &quot;Sign in with Google&quot;</td><td>Your Google name and email</td></tr>
+        </tbody>
+      </table>
+      <p>
+        We may also disclose data when the law or a court requires it, or to protect the safety of a child or the Platform. Our main
+        database is stored in Singapore, live-class recordings are processed in the United States before being stored in Mumbai, and
+        some other providers (such as Google, ElevenLabs and Meta) process data outside India. We only transfer data to countries the Government of India has not
+        restricted.
       </p>
 
       <h2>5. How long we keep data</h2>
-      <ul>
-        <li>We keep account and learning data while your account is active.</li>
-        <li>
-          When you delete your account, it is scheduled for deletion and kept for 30 days in case you change your mind. After that we
-          erase or anonymise your personal information (see section 8).
-        </li>
-        <li>We keep payment and enrolment records for as long as tax and accounting law requires.</li>
-        <li>Anonymous learning statistics that no longer identify anyone may be kept.</li>
-      </ul>
+      <table>
+        <thead>
+          <tr><th>Data</th><th>How long we keep it</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Account, profile and learning data</td><td>While the account is active</td></tr>
+          <tr><td>A deleted account</td><td>30 days (in case you change your mind), then erased or anonymised (see section 8)</td></tr>
+          <tr><td>Live-class recordings</td><td>Deleted {LEGAL.recordingRetention}</td></tr>
+          <tr><td>One-time login and parent codes</td><td>10 minutes (they stop working after that)</td></tr>
+          <tr><td>Free demo-class bookings</td><td>Up to 12 months, and erased if you delete your account</td></tr>
+          <tr><td>Security and access logs</td><td>At least 1 year, as the law requires, then deleted</td></tr>
+          <tr><td>Payment and invoice records</td><td>As long as tax and company law requires (usually 8 years), without your name once the account is deleted</td></tr>
+          <tr><td>Anonymous statistics</td><td>May be kept, because they no longer identify anyone</td></tr>
+        </tbody>
+      </table>
 
       <h2>6. Security</h2>
       <p>
         Passwords are stored as hashes. Data is sent over encrypted connections. Access to student data is limited to staff who need it,
-        and each account can be signed in on one device at a time. No system is perfectly secure. If a data breach affects you, we will
-        tell you and the authorities as the law requires.
+        and the number of devices on an account is limited. No system is perfectly secure. If a personal data breach happens, we will
+        tell the affected users (and, for a child, the parent) without delay: what happened, what data was involved, what we are doing
+        and what you can do. We will also report it to the Data Protection Board of India and to CERT-In as the law requires.
       </p>
 
       <h2>7. Cookies and similar storage</h2>
@@ -136,7 +185,10 @@ export default async function PrivacyPage({
       <h2>8. Your rights, and deleting your data</h2>
       <p>You or, for a child, the parent or guardian can:</p>
       <ul>
-        <li>Ask to see the personal data we hold.</li>
+        <li>
+          Ask to see the personal data we hold. A signed-in student can also download a copy at any time on the{" "}
+          <Link href="/delete-account">account page</Link> (Download my data).
+        </li>
         <li>Ask us to correct wrong data.</li>
         <li>Withdraw consent.</li>
         <li>
@@ -146,9 +198,19 @@ export default async function PrivacyPage({
           notifications, chat messages and saved code. Certificates stay on record under the name Deleted user. We keep payments,
           enrolments and anonymous learning statistics.
         </li>
+        <li>
+          Withdraw consent. This is as easy as giving it: a parent or guardian can use the{" "}
+          <Link href="/parent/withdraw-consent">withdraw consent page</Link> (we email a link to the parent email on file; no login
+          needed), or delete the account in the app (Profile, then Delete Account). Once consent is withdrawn the child can no longer
+          use the learning features and we stop using the data, except what the law requires us to keep.
+        </li>
+        <li>Nominate another person to use these rights for you if you die or can&apos;t act yourself.</li>
         <li>Make a complaint to our grievance officer, and to the Data Protection Board of India if we do not resolve it.</li>
       </ul>
-      <p>To use any of these rights, write to {LEGAL.privacyEmail}. We reply within 30 days.</p>
+      <p>
+        To use any of these rights, write to {LEGAL.privacyEmail}. We acknowledge requests within 24 hours and reply within 30 days at
+        the latest. To protect the child, we may ask a parent to confirm with a code sent to the parent email or phone we have on file.
+      </p>
 
       <h2>9. Changes to this policy</h2>
       <p>
@@ -162,7 +224,7 @@ export default async function PrivacyPage({
         <br />
         {LEGAL.address}
         <br />
-        Grievance Officer: {LEGAL.grievanceOfficer}
+        Grievance Officer: {LEGAL.grievanceOfficer}, {LEGAL.grievanceOfficerTitle}
         <br />
         Email: {LEGAL.privacyEmail}
         <br />

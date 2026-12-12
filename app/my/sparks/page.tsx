@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, cacheRemove } from "../api";
 import { PageHeader, Panel, fmtDateTime } from "@/components/my/ui";
@@ -32,6 +32,27 @@ export default function SparksPage() {
     api("/api/sparks?history=1").then(setS).catch(() => setMsg({ ok: false, text: "Could not load your Codo Sparks." }));
   }, []);
   useEffect(load, [load]);
+
+  // Opened from the desktop app's "Buy" button (/my/sparks?buy=<packId>): start that pack's
+  // payment straight away, so the student doesn't have to click Buy a second time.
+  const autoBuyDone = useRef(false);
+  useEffect(() => {
+    if (!s || s.guest || autoBuyDone.current) return;
+    const id = new URLSearchParams(window.location.search).get("buy");
+    const pack = id ? s.packs.find((p) => p.id === id) : undefined;
+    if (!pack) return;
+    autoBuyDone.current = true;
+    window.history.replaceState(null, "", window.location.pathname); // a refresh must not open it again
+    let tries = 0;
+    const start = () => {
+      if (window.Razorpay) { void buy(pack); return; }
+      if (++tries < 40) setTimeout(start, 250); // the payment script may still be loading (up to 10 s)
+      else setMsg({ ok: false, text: "The payment window could not load. Please press Buy again." });
+    };
+    start();
+    // buy() reads the latest state when it runs; it only needs to start once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s]);
 
   /** After payment: the webhook adds the sparks; check a few times until they arrive. */
   const waitForSparks = (before: number) => {

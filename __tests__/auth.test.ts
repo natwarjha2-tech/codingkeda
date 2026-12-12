@@ -26,6 +26,8 @@ jest.mock("bcryptjs", () => ({
 
 jest.mock("@/app/lib/auth", () => ({
   signToken: jest.fn(),
+  // Same rule as the real helper: admin roles 12 hours, everyone else 90 days.
+  tokenTtlFor: (role?: string) => (role === "admin" || role === "super-admin" ? "12h" : "90d"),
 }));
 
 // The signup route now uses a per-IP rate limiter, a structured logger, and a

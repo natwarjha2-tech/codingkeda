@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { isActiveEnrollment } from "@/app/lib/access";
-import { priceFor } from "@/app/lib/pricing";
+import { priceFor, singleBase, ownTerms, isLivePlanCourse, LIVE_TERMS } from "@/app/lib/pricing";
 import { extractUser } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { getSignedFileUrlFromUrl, getS3KeyFromUrl } from "@/app/lib/s3";
@@ -180,11 +180,15 @@ export async function GET(
         isEnrolled,
         accessEndsAt,
         accessExpired,
-        // What "Unlock" buys: the ZenAlpha plan (4 subjects) or this one subject. Same standard
-        // price for both, unless this course has its own sale terms (Course.salePrice).
+        // What "Unlock" buys. A ZenAlpha subject offers two choices: the ZenAlpha bundle (the
+        // main fields, kept as before for older apps) or this subject alone (`single`).
+        // Any other subject sells alone at the subject price, or at the course's own sale terms.
         purchase: {
           plan: course.inZenAlpha ? "zenalpha" : "course",
-          ...priceFor(0, course.inZenAlpha ? null : course),
+          ...(course.inZenAlpha ? priceFor(0, null) : priceFor(0, ownTerms(course), singleBase(false))),
+          ...(course.inZenAlpha ? { single: priceFor(0, ownTerms(course), singleBase(true)) } : {}),
+          // C and DSA: the live plan (live classes + recorded lessons) is a separate choice.
+          ...(isLivePlanCourse(course.title) ? { live: priceFor(0, null, LIVE_TERMS) } : {}),
         },
         progressPercent,
         completedLessons: userProgress,

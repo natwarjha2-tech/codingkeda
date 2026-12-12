@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
-import { signToken } from "@/app/lib/auth";
+import { signToken, tokenTtlFor } from "@/app/lib/auth";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { logger } from "@/app/lib/logger";
 import {
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
     const dbUser = await prisma.user.findUnique({ where: { id: user!.userId }, select: { email: true, role: true } });
     if (!dbUser) return apiError(401, "Unauthorized. Please login.");
-    const token = signToken({ userId: user!.userId, email: dbUser.email, role: dbUser.role, did: claim.did }, "365d");
+    const token = signToken({ userId: user!.userId, email: dbUser.email, role: dbUser.role, did: claim.did }, tokenTtlFor(dbUser.role));
     return apiSuccess({ ok: true, token });
   } catch (err) {
     logger.error("auth-device", "error", { error: err instanceof Error ? err.message : "unknown" });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/app/lib/prisma";
-import { signToken } from "@/app/lib/auth";
+import { signToken, ADMIN_TOKEN_TTL } from "@/app/lib/auth";
 import { logger } from "@/app/lib/logger";
 
 /**
@@ -63,13 +63,18 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate JWT token
-    const token = signToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    });
+    // Admin sessions are short (12 hours): an admin token can see and change
+    // every student's data, so a stolen one must stop working quickly.
+    const token = signToken(
+      {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+      },
+      ADMIN_TOKEN_TTL,
+    );
 
-    logger.success("admin-login", "login_successful", { userId: user.id, email: user.email, role: user.role });
+    logger.success("admin-login", "login_successful", { userId: user.id, role: user.role });
 
     return NextResponse.json({
       success: true,

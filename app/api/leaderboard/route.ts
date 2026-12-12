@@ -4,6 +4,7 @@ import { extractUser } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { courseLeaderboard } from "@/app/services/leaderboard.service";
 import { realUsersOr } from "@/app/lib/guest";
+import { publicName } from "@/app/lib/name";
 
 /**
  * GET /api/leaderboard?courseId=xxx&lessonId=yyy
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
     const nameMap = new Map(users.map(u => [u.id, u.name]));
 
     const leaderboard = top50.map((e, i) => ({
-      rank: i + 1, name: nameMap.get(e.userId) || "Student", score: e.score,
+      rank: i + 1, name: publicName(nameMap.get(e.userId)), score: e.score,
       totalAttempts: e.totalAttempts, correctCount: e.correctCount, isCurrentUser: e.userId === currentUserId,
     }));
 

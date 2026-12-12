@@ -3,6 +3,7 @@ import { activeEnrollment } from "@/app/lib/access";
 import { aggregateStudentProgress } from "@/app/services/student-progress.service";
 import { rankLessonQuiz } from "@/app/services/quiz-leaderboard.service";
 import { realUsersOr } from "@/app/lib/guest";
+import { publicName } from "@/app/lib/name";
 
 /**
  * Leaderboards.
@@ -32,7 +33,8 @@ const TOP = 50;
 async function namesFor(ids: string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const users = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } });
-  return new Map(users.map((u) => [u.id, u.name || "Student"]));
+  // Privacy: other students see only "First L." (see publicName).
+  return new Map(users.map((u) => [u.id, publicName(u.name)]));
 }
 
 function finish<T extends { userId: string; score: number }>(

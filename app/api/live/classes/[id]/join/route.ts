@@ -4,6 +4,7 @@ import { apiSuccess, apiError } from "@/app/lib/response";
 import { isLiveClassConfigured } from "@/app/lib/live/live-config";
 import { joinLiveClass } from "@/app/lib/live/live-service";
 import { checkRateLimit } from "@/app/lib/live/rate-limit";
+import { liveConsentError } from "@/app/lib/live/live-permissions";
 
 /**
  * POST /api/live/classes/[id]/join
@@ -28,6 +29,9 @@ export async function POST(
 
     const { id } = await params;
     if (!id?.trim()) return apiError(400, "Class id is required.");
+    // Students need a verified parent first (teachers are never blocked).
+    const consentError = await liveConsentError(user, id.trim());
+    if (consentError) return consentError;
 
     // Abuse protection (L10): cap join attempts per user so a client can't hammer
     // the Chime CreateAttendee path. Comfortably allows normal reconnect/rejoin.

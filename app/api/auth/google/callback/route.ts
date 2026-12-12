@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import { signToken } from "@/app/lib/auth";
+import { signToken, tokenTtlFor } from "@/app/lib/auth";
 import { cancelDeletionOnSignIn } from "@/app/services/account-deletion.service";
 
 /**
@@ -98,7 +98,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Step 4: Generate JWT (1 year expiry)
-    const token = signToken({ userId: user.id, email: user.email, role: user.role }, "365d");
+    const token = signToken({ userId: user.id, email: user.email, role: user.role }, tokenTtlFor(user.role));
 
     // Step 5: Redirect to frontend with token
     // For web browser: redirect to dashboard with token in URL (frontend reads and stores it)

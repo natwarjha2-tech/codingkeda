@@ -3,6 +3,7 @@ import { prisma } from "@/app/lib/prisma";
 import { extractUser, requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { realUsersOr } from "@/app/lib/guest";
+import { publicName } from "@/app/lib/name";
 import { awardSolveCoins } from "@/app/services/exercise-coins.service";
 import { logger } from "@/app/lib/logger";
 
@@ -54,7 +55,7 @@ export async function GET(req: NextRequest) {
       seen.add(tx.userId);
       leaderboard.push({
         rank: leaderboard.length + 1,
-        name: tx.user?.name || "Student",
+        name: publicName(tx.user?.name),
         coins: tx.coins,
         submittedAt: tx.createdAt.toISOString(),
       });

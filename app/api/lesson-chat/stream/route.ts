@@ -3,6 +3,8 @@ import { prisma } from "@/app/lib/prisma";
 import { isActiveEnrollment } from "@/app/lib/access";
 import { extractUser } from "@/app/lib/middleware";
 import { getLessonMessages, resolveLessonContext } from "@/app/lib/lesson-chat";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
+import { chatOffByParent } from "@/app/services/parent-controls.service";
 
 /**
  * GET /api/lesson-chat/stream?lessonId=...&token=<jwt>
@@ -47,6 +49,10 @@ export async function GET(req: NextRequest) {
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }
+  const consentError = await checkParentConsent(user);
+  if (consentError) return consentError;
+  const chatOff = await chatOffByParent(user);
+  if (chatOff) return chatOff;
 
   // Access check: instructor of the course, or an enrolled student.
   const ctx = await resolveLessonContext(lessonId);

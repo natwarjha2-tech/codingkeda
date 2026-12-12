@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import { signToken } from "@/app/lib/auth";
+import { signToken, tokenTtlFor } from "@/app/lib/auth";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { logger } from "@/app/lib/logger";
 import { createRateLimiter } from "@/app/lib/rate-limit";
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     if (await isDeletionPending(user.id)) return apiError(401, "This account is scheduled for deletion. Sign in again to restore it.");
 
     // The website is not device-limited, so this token has no device id.
-    const token = signToken({ userId: user.id, email: user.email, role: user.role }, "365d");
+    const token = signToken({ userId: user.id, email: user.email, role: user.role }, tokenTtlFor(user.role));
     logger.info("web-handoff", "redeemed", { userId: user.id });
     return apiSuccess({ token, user, next: result.next });
   } catch (err) {

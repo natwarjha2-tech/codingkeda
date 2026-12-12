@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/app/lib/prisma";
-import { signToken } from "@/app/lib/auth";
+import { signToken, tokenTtlFor } from "@/app/lib/auth";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { getSignedFileUrlFromUrl, getS3KeyFromUrl } from "@/app/lib/s3";
 import { createRateLimiter } from "@/app/lib/rate-limit";
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     const claim = await claimDevice({ id: user.id, role: user.role }, parseDevice(device), { replace: replaceDevice === true });
     if (!claim.ok) return claimErrorResponse(claim);
 
-    const token = signToken({ userId: user.id, email: user.email, role: user.role, ...(claim.did ? { did: claim.did } : {}) }, "365d");
+    const token = signToken({ userId: user.id, email: user.email, role: user.role, ...(claim.did ? { did: claim.did } : {}) }, tokenTtlFor(user.role));
 
     // Generate fresh presigned URL if avatar exists (private S3 bucket)
     let avatarUrl: string | null = null;

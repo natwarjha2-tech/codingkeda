@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { accessLabel, priceFor, rupees, type CourseTerms } from "@/app/lib/pricing";
+import { accessLabel, priceFor, rupees, LIVE_TERMS, type CourseTerms } from "@/app/lib/pricing";
 
 /* ─── Schedule data ────────────────────────────────────────────────────
    Classes start on Monday 1 March 2027, 6 to 7 PM IST, teacher Priya Som.
@@ -256,10 +256,11 @@ function DemoModal({ onClose }: { onClose: () => void }) {
 function CourseCard({ course, info, onDemo }: { course: CourseDef; info?: LiveCourseInfo; onDemo: () => void }) {
   const s = course.schedule;
   // Same numbers the payment page and the server use for this course.
-  const p = priceFor(0, info?.terms);
+  // The live plan: live classes + recorded lessons (₹999 for 1 year), same as the server charges.
+  const p = priceFor(0, null, LIVE_TERMS);
   // A logged-in student goes straight to the payment page. Anyone else is sent to
   // log in or sign up by that page and brought back to it (same as every other course).
-  const enrolHref = info ? `/payment?courseId=${encodeURIComponent(info.id)}` : "/courses";
+  const enrolHref = info ? `/payment?courseId=${encodeURIComponent(info.id)}&plan=live` : "/courses";
 
   return (
     <div className={`overflow-hidden rounded-[28px] border-2 border-white bg-gradient-to-br ${course.bg} shadow-lg`}>
@@ -412,7 +413,7 @@ export default function LiveClassesClient({ courses }: { courses: LiveCourses })
   const [modalOpen, setModalOpen] = useState(false);
 
   // "₹999" when both courses cost the same, otherwise "from ₹X".
-  const prices = COURSES.map((c) => priceFor(0, courses[c.id]?.terms).price);
+  const prices = COURSES.map((c) => priceFor(0, null, LIVE_TERMS).price);
   const priceText = prices.every((x) => x === prices[0]) ? rupees(prices[0]) : `from ${rupees(Math.min(...prices))}`;
 
   return (

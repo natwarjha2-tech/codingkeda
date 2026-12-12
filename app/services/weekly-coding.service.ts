@@ -13,6 +13,7 @@ import { createHash } from "crypto";
 import { prisma } from "@/app/lib/prisma";
 import { weeklyMedal } from "@/app/lib/medals";
 import { NOT_GUEST_USER, realUsersOr } from "@/app/lib/guest";
+import { publicName } from "@/app/lib/name";
 
 /** Coins for the first solver (shown as "up to 15 coins"); see awardWeekly for the medals. */
 export const WEEKLY_CODE_COINS = 15;
@@ -138,7 +139,7 @@ export async function weeklyLeaderboard(weekKey: string, currentUserId: string |
   const weeks = new Map(totals.map((t) => [t.userId, t._count._all]));
   const leaderboard = top.map((r, i) => ({
     rank: i + 1,
-    name: name.get(r.userId) || "Student",
+    name: publicName(name.get(r.userId)),
     solvedAt: r.createdAt.toISOString(),
     weeksSolved: weeks.get(r.userId) ?? 1,
     isCurrentUser: r.userId === currentUserId,

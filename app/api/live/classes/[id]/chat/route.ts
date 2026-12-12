@@ -5,6 +5,8 @@ import { apiSuccess, apiError } from "@/app/lib/response";
 import { isLiveClassConfigured } from "@/app/lib/live/live-config";
 import { getChatMessages, postChatMessage } from "@/app/lib/live/live-chat";
 import { checkRateLimit } from "@/app/lib/live/rate-limit";
+import { liveConsentError } from "@/app/lib/live/live-permissions";
+import { chatOffByParent } from "@/app/services/parent-controls.service";
 
 /**
  * GET /api/live/classes/[id]/chat?after=<ISO?>&limit=<n?>
@@ -27,6 +29,10 @@ export async function GET(
 
     const { id } = await params;
     if (!id?.trim()) return apiError(400, "Class id is required.");
+    const consentError = await liveConsentError(user, id.trim());
+    if (consentError) return consentError;
+    const chatOff = await chatOffByParent(user);
+    if (chatOff) return chatOff;
 
     const after = req.nextUrl.searchParams.get("after")?.trim() || undefined;
     const limitRaw = req.nextUrl.searchParams.get("limit")?.trim();
@@ -69,6 +75,10 @@ export async function POST(
 
     const { id } = await params;
     if (!id?.trim()) return apiError(400, "Class id is required.");
+    const consentError = await liveConsentError(user, id.trim());
+    if (consentError) return consentError;
+    const chatOff = await chatOffByParent(user);
+    if (chatOff) return chatOff;
 
     // Abuse protection (L10): cap chat sends per user. Generous enough for
     // normal conversation; blocks spam/flood. Keyed per user + action.

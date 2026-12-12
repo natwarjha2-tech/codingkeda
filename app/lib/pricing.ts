@@ -3,20 +3,38 @@
  * browser sends can change them. Browser-safe (no server imports), so the
  * payment page shows exactly what the server will charge.
  *
- *   ZenAlpha (AI, Cyber Safety, Robotics, GreenTech) and every single subject:
- *   ₹1,999 list price, 70% off = ₹599, for 3 months.
+ *   Three standard prices, all for 3 months:
+ *   - ZenAlpha bundle (AI, Cyber Safety, Robotics, GreenTech together):
+ *     ₹2,000 list, 65% off = ₹699.
+ *   - One ZenAlpha subject on its own: ₹500 list, 50% off = ₹249.
+ *   - Any other subject (C, DSA, Java, Python ...), recorded lessons: ₹1,000 list, 50% off = ₹499.
+ *   - Live C or live DSA (live classes + recorded lessons): ₹2,000 list, 50% off = ₹999, for 1 year.
  *   A coupon then takes up to 30% off the price.
  *
  * One course can carry its own terms (Course.salePrice / listPrice / accessDays),
- * for example the live C and DSA courses at ₹999 for a year. A course with no
- * sale price uses the standard plan above.
+ * for example the live C and DSA courses at ₹999 for a year. Own terms always win
+ * over the standard prices above.
  */
 
-export type PlanId = "zenalpha" | "course";
+export type PlanId = "zenalpha" | "course" | "live";
 
-export const PLAN_LIST_PRICE = 1999; // ₹, shown struck out
-export const PLAN_OFF_PERCENT = 70; // shown as "70% OFF"
-export const PLAN_PRICE = 599; // ₹ after the 70% (1999 × 0.30 ≈ 600, shown as 599)
+/**
+ * Courses that are also sold as a LIVE plan (live classes with a teacher + the recorded lessons).
+ * Matched on the course title as it appears in the admin panel (case does not matter).
+ * Bought as a plain subject, these courses give the recorded lessons only (₹499, 3 months)
+ * and do not include the live classes.
+ */
+export const LIVE_COURSE_TITLES = [
+  "c", "c programming", "c language",
+  "dsa", "data structures and algorithms", "data structures & algorithms",
+];
+export function isLivePlanCourse(title?: string | null): boolean {
+  return LIVE_COURSE_TITLES.includes(String(title ?? "").trim().toLowerCase());
+}
+
+export const PLAN_LIST_PRICE = 2000; // ₹, shown struck out
+export const PLAN_OFF_PERCENT = 65; // shown as "65% OFF" ((2000 − 699) ÷ 2000 = 65.05%)
+export const PLAN_PRICE = 699; // ₹ sale price for the ZenAlpha bundle (the default plan)
 export const COUPON_MAX_PERCENT = 30; // coupons never take more than this
 export const ACCESS_DAYS = 90; // 3 months
 export const ZENALPHA_NAME = "ZenAlpha";
@@ -41,6 +59,37 @@ export interface PriceBreakdown extends PlanTerms {
   finalPrice: number;
 }
 
+/** ZenAlpha bundle: all 4 subjects in one payment. */
+export const BUNDLE_TERMS: PlanTerms = {
+  listPrice: PLAN_LIST_PRICE,
+  price: PLAN_PRICE,
+  offPercent: PLAN_OFF_PERCENT,
+  accessDays: ACCESS_DAYS,
+};
+/** One ZenAlpha subject bought on its own. */
+export const ZEN_SINGLE_TERMS: PlanTerms = { listPrice: 500, price: 249, offPercent: 50, accessDays: ACCESS_DAYS };
+/** Any other single subject (C, DSA, Java, Python ...), recorded lessons only. */
+export const SUBJECT_TERMS: PlanTerms = { listPrice: 1000, price: 499, offPercent: 50, accessDays: ACCESS_DAYS };
+/** Live C or live DSA: live classes with a teacher plus the recorded lessons, for 1 year. */
+export const LIVE_TERMS: PlanTerms = { listPrice: 2000, price: 999, offPercent: 50, accessDays: 365 };
+
+/**
+ * Sale terms stored on the course row, or null when they must be ignored. C and DSA always use
+ * the fixed recorded (₹499) and live (₹999) prices above, whatever is stored on the course.
+ */
+export function ownTerms<T extends CourseTerms & { title?: string | null }>(course: T | null | undefined): CourseTerms | null {
+  if (!course || isLivePlanCourse(course.title)) return null;
+  return course;
+}
+
+/**
+ * The standard prices that apply to a course sold on its own: a ZenAlpha subject
+ * uses the ZenAlpha single price, every other subject uses the subject price.
+ */
+export function singleBase(inZenAlpha: boolean): PlanTerms {
+  return inZenAlpha ? ZEN_SINGLE_TERMS : SUBJECT_TERMS;
+}
+
 const isWhole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n);
 
 /**
@@ -48,10 +97,10 @@ const isWhole = (n: unknown): n is number => typeof n === "number" && Number.isI
  * valid sale price (whole rupees, 1 to 100000) uses its own terms; anything else
  * falls back to the standard plan, so a bad value can never produce a strange price.
  */
-export function planTerms(terms?: CourseTerms | null): PlanTerms {
+export function planTerms(terms?: CourseTerms | null, base: PlanTerms = BUNDLE_TERMS): PlanTerms {
   const sale = terms?.salePrice;
   if (!isWhole(sale) || sale < 1 || sale > 100000) {
-    return { listPrice: PLAN_LIST_PRICE, price: PLAN_PRICE, offPercent: PLAN_OFF_PERCENT, accessDays: ACCESS_DAYS };
+    return { ...base };
   }
   const listRaw = terms?.listPrice;
   const list = isWhole(listRaw) && listRaw >= sale ? listRaw : sale;
@@ -62,8 +111,12 @@ export function planTerms(terms?: CourseTerms | null): PlanTerms {
 }
 
 /** The price of a plan with an optional coupon (the coupon is capped at 30%). */
-export function priceFor(couponPercent = 0, terms?: CourseTerms | null): PriceBreakdown {
-  const plan = planTerms(terms);
+export function priceFor(
+  couponPercent = 0,
+  terms?: CourseTerms | null,
+  base: PlanTerms = BUNDLE_TERMS,
+): PriceBreakdown {
+  const plan = planTerms(terms, base);
   const pct = Math.max(0, Math.min(COUPON_MAX_PERCENT, Math.floor(Number(couponPercent) || 0)));
   const couponOff = Math.round((plan.price * pct) / 100);
   return {

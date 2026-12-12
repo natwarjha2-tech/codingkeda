@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
       const notifyTitle = payment.course?.title ?? "ZenAlpha";
 
       if (!alreadyDone) {
-        await grantPlanAccess(payment.userId, grantIds, isBundle ? "zenalpha" : "course");
+        await grantPlanAccess(payment.userId, grantIds, isBundle ? "zenalpha" : payment.plan === "live" ? "live" : "course");
       }
 
       // Consume the discount that was applied to this payment (if any), so it

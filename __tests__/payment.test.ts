@@ -130,13 +130,13 @@ describe("POST /api/payment/create-order", () => {
     expect(res.status).toBe(200);
     expect(data.success).toBe(true);
     expect(data.orderId).toBe("order_123");
-    expect(data.amount).toBe(599); // server price, not the client amount
+    expect(data.amount).toBe(499); // server price for a normal subject, not the client amount
     expect(data.discountPercent).toBe(0);
     // amount passed to Razorpay is in paisa
-    expect(mockOrdersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 59900, currency: "INR" }));
+    expect(mockOrdersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 49900, currency: "INR" }));
     // stored payment amount is also in paisa
     expect(mPayCreate).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ amount: 59900, status: "pending", discountId: null }),
+      data: expect.objectContaining({ amount: 49900, status: "pending", discountId: null }),
     }));
   });
 
@@ -150,9 +150,9 @@ describe("POST /api/payment/create-order", () => {
     const res = await createOrder(authedReq({ courseId: "c1", amount: 1000, discountId: "disc-1" }));
     const data = await res.json();
 
-    expect(data.amount).toBe(479); // 599 - 20%
+    expect(data.amount).toBe(399); // 499 - 20%
     expect(data.discountPercent).toBe(20);
-    expect(mockOrdersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 47900 }));
+    expect(mockOrdersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 39900 }));
   });
 
   it("400 when the discount is invalid / not the user's / already used", async () => {
@@ -171,7 +171,7 @@ describe("POST /api/payment/create-order", () => {
     const data = await res.json();
     expect(res.status).toBe(200);
     expect(data.plan).toBe("zenalpha");
-    expect(data.amount).toBe(599);
+    expect(data.amount).toBe(699);
     expect(mPayCreate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ plan: "zenalpha", courseId: null }),
     }));
@@ -185,7 +185,87 @@ describe("POST /api/payment/create-order", () => {
     mPayCreate.mockResolvedValue({ id: "pay-cap" } as never);
     const data = await (await createOrder(authedReq({ courseId: "c1", discountId: "d" }))).json();
     expect(data.discountPercent).toBe(30);
-    expect(data.amount).toBe(419); // 599 - 30%
+    expect(data.amount).toBe(349); // 499 - 30%
+  });
+
+  it("a ZenAlpha subject asked for alone (single: true) costs ₹249 and grants only that course", async () => {
+    mCourseFind.mockResolvedValue({ id: "z1", title: "AI", inZenAlpha: true } as never);
+    mEnrollFind.mockResolvedValue(null as never);
+    mockOrdersCreate.mockResolvedValue({ id: "order_s" });
+    mPayCreate.mockResolvedValue({ id: "pay-s" } as never);
+    const res = await createOrder(authedReq({ plan: "course", courseId: "z1", single: true }));
+    const data = await res.json();
+    expect(res.status).toBe(200);
+    expect(data.plan).toBe("course");
+    expect(data.amount).toBe(249);
+    expect(mockOrdersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 24900 }));
+    expect(mPayCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ plan: "course", courseId: "z1", amount: 24900 }),
+    }));
+  });
+
+  it("a ZenAlpha subject without single: true is still sold as the ₹699 bundle (older apps)", async () => {
+    mCourseFind.mockResolvedValue({ id: "z1", title: "AI", inZenAlpha: true } as never);
+    mCourseMany.mockResolvedValue([{ id: "z1", title: "AI" }, { id: "z2", title: "Robotics" }] as never);
+    mEnrollFind.mockResolvedValue(null as never);
+    mockOrdersCreate.mockResolvedValue({ id: "order_b" });
+    mPayCreate.mockResolvedValue({ id: "pay-b" } as never);
+    const res = await createOrder(authedReq({ plan: "course", courseId: "z1" }));
+    const data = await res.json();
+    expect(data.plan).toBe("zenalpha");
+    expect(data.amount).toBe(699);
+  });
+
+  it("a course with its own sale terms charges those terms", async () => {
+    mCourseFind.mockResolvedValue({
+      id: "j1", title: "Java", inZenAlpha: false, salePrice: 799, listPrice: 1600, accessDays: 180,
+    } as never);
+    mEnrollFind.mockResolvedValue(null as never);
+    mockOrdersCreate.mockResolvedValue({ id: "order_j" });
+    mPayCreate.mockResolvedValue({ id: "pay-j" } as never);
+    const data = await (await createOrder(authedReq({ courseId: "j1" }))).json();
+    expect(data.amount).toBe(799);
+    expect(data.accessDays).toBe(180);
+  });
+
+  it("C recorded lessons cost ₹499 for 3 months, whatever is stored on the course", async () => {
+    mCourseFind.mockResolvedValue({
+      id: "c-course", title: "C", inZenAlpha: false, salePrice: 999, listPrice: 1999, accessDays: 365,
+    } as never);
+    mEnrollFind.mockResolvedValue(null as never);
+    mockOrdersCreate.mockResolvedValue({ id: "order_cr" });
+    mPayCreate.mockResolvedValue({ id: "pay-cr" } as never);
+    const data = await (await createOrder(authedReq({ courseId: "c-course" }))).json();
+    expect(data.plan).toBe("course");
+    expect(data.amount).toBe(499);
+    expect(data.accessDays).toBe(90);
+  });
+
+  it("the live plan for DSA costs ₹999 for 1 year", async () => {
+    mCourseFind.mockResolvedValue({ id: "dsa", title: "DSA", inZenAlpha: false } as never);
+    mEnrollFind.mockResolvedValue(null as never);
+    mockOrdersCreate.mockResolvedValue({ id: "order_live" });
+    mPayCreate.mockResolvedValue({ id: "pay-live" } as never);
+    const data = await (await createOrder(authedReq({ plan: "live", courseId: "dsa" }))).json();
+    expect(data.plan).toBe("live");
+    expect(data.amount).toBe(999);
+    expect(data.accessDays).toBe(365);
+    expect(mPayCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ plan: "live", courseId: "dsa", amount: 99900 }),
+    }));
+  });
+
+  it("the live plan is refused for a course without live classes", async () => {
+    mCourseFind.mockResolvedValue({ id: "py", title: "Python", inZenAlpha: false } as never);
+    expect((await createOrder(authedReq({ plan: "live", courseId: "py" }))).status).toBe(400);
+  });
+
+  it("recorded lessons are not sold again while the live plan is on", async () => {
+    mCourseFind.mockResolvedValue({ id: "c-course", title: "C", inZenAlpha: false } as never);
+    mEnrollFind.mockResolvedValue({
+      userId: "user-1", courseId: "c-course", source: "live", expiresAt: new Date(Date.now() + 86_400_000),
+    } as never);
+    expect((await createOrder(authedReq({ courseId: "c-course" }))).status).toBe(409);
   });
 
   it("500 when Razorpay order creation throws", async () => {

@@ -42,6 +42,10 @@ function PaymentContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const courseIdParam = searchParams.get("courseId") || null;
+  // ?plan=live on C / DSA: the live plan (live classes + recorded lessons), ₹999 for 1 year.
+  const wantsLive = searchParams.get("plan") === "live" && !!courseIdParam;
+  const [liveOffered, setLiveOffered] = useState(false);
+  const isLive = wantsLive && liveOffered;
   // Opened from the phone/desktop app: after paying, send the student back to the app.
   const fromApp = searchParams.get("from") === "app";
   // Opened from the PHONE app: after paying, jump back to it (this also closes the browser tab).
@@ -51,9 +55,15 @@ function PaymentContent() {
   // unless the course is part of ZenAlpha (the server then sells ZenAlpha).
   const [courseTitle, setCourseTitle] = useState<string | null>(null);
   const [courseInBundle, setCourseInBundle] = useState(false);
-  const isZenAlpha = !courseIdParam || courseInBundle;
-  const planName = isZenAlpha ? "ZenAlpha" : courseTitle || "this course";
-  const planTag = isZenAlpha ? "4 subjects in one plan" : "Single subject";
+  // For a ZenAlpha subject the student picks: this subject alone, or all 4 together.
+  const [choice, setChoice] = useState<"bundle" | "single">("bundle");
+  const [singleTerms, setSingleTerms] = useState<CourseTerms | null>(null);
+  const [liveTerms, setLiveTerms] = useState<CourseTerms | null>(null);
+  const isZenAlpha = !courseIdParam || (courseInBundle && choice === "bundle");
+  const sellsSingleOfZen = courseInBundle && choice === "single";
+  const planName = isLive ? `${courseTitle || "Course"} live classes` : isZenAlpha ? "ZenAlpha" : courseTitle || "this course";
+  const planTag = isLive ? "Live classes + recorded lessons" : isZenAlpha ? "4 subjects in one plan" : "Recorded lessons";
+  const zenBundlePrice = priceFor(0, null);
   const planEmoji = isZenAlpha ? "⚡" : "📘";
 
   // This course's own price and access length (e.g. the live C and DSA courses). The
@@ -72,10 +82,16 @@ function PaymentContent() {
   const [discountApplied, setDiscountApplied] = useState(false);
 
   const couponPct = discountApplied && availableDiscount ? availableDiscount.percent : 0;
-  const price = priceFor(couponPct, isZenAlpha ? null : terms); // same numbers the server charges
+  // Same numbers the server charges. The course API sends the final terms for the
+  // subject, so no standard price needs to be guessed here.
+  const price = isLive
+    ? priceFor(couponPct, liveTerms)
+    : priceFor(couponPct, isZenAlpha ? null : sellsSingleOfZen ? singleTerms : terms);
   const finalPrice = price.finalPrice;
   const access = accessLabel(price.accessDays);
-  const planFeatures = isZenAlpha ? ZENALPHA_FEATURES : courseFeatures(access);
+  const planFeatures = isLive
+    ? ["Live classes with a teacher, 3 a week", "All recorded lessons, notes and quizzes", "Chat and doubt solving in class", `${access} of full access`, "Works on the website, mobile app and desktop app"]
+    : isZenAlpha ? ZENALPHA_FEATURES : courseFeatures(access);
 
   useEffect(() => {
     const currentToken = getToken();
@@ -122,6 +138,21 @@ function PaymentContent() {
               if (purchase && purchase.plan !== "zenalpha") {
                 setTerms({ salePrice: purchase.price, listPrice: purchase.listPrice, accessDays: purchase.accessDays });
               }
+              if (purchase?.live) {
+                setLiveOffered(true);
+                setLiveTerms({
+                  salePrice: purchase.live.price,
+                  listPrice: purchase.live.listPrice,
+                  accessDays: purchase.live.accessDays,
+                });
+              }
+              if (purchase?.plan === "zenalpha" && purchase.single) {
+                setSingleTerms({
+                  salePrice: purchase.single.price,
+                  listPrice: purchase.single.listPrice,
+                  accessDays: purchase.single.accessDays,
+                });
+              }
               setTermsReady(true);
             })
             .catch(() => setEnrollError("Could not load the price for this course. Please refresh the page."));
@@ -155,8 +186,10 @@ function PaymentContent() {
         },
         // No amount: the server decides the price.
         body: JSON.stringify({
-          plan: isZenAlpha ? "zenalpha" : "course",
+          plan: isLive ? "live" : isZenAlpha ? "zenalpha" : "course",
           courseId: courseIdParam || undefined,
+          // Tells the server to sell this ZenAlpha subject alone instead of the bundle.
+          single: sellsSingleOfZen ? true : undefined,
           discountId: couponPct > 0 && availableDiscount ? availableDiscount.id : undefined,
         }),
       });
@@ -343,6 +376,49 @@ function PaymentContent() {
                   )}
                 </div>
               </div>
+
+              {/* A ZenAlpha subject: buy this subject alone, or all 4 together. */}
+              {courseInBundle && singleTerms && termsReady && (
+                <div className="grid grid-cols-1 gap-2 mb-5" role="radiogroup" aria-label="Choose what to buy">
+                  {([
+                    {
+                      id: "single" as const,
+                      title: `Only ${courseTitle || "this subject"}`,
+                      terms: priceFor(0, singleTerms),
+                    },
+                    {
+                      id: "bundle" as const,
+                      title: "All 4 ZenAlpha subjects",
+                      terms: zenBundlePrice,
+                    },
+                  ]).map((o) => {
+                    const on = choice === o.id;
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setChoice(o.id)}
+                        className="flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-all"
+                        style={
+                          on
+                            ? { background: "rgba(124,58,237,0.25)", border: "2px solid #a78bfa" }
+                            : { background: "rgba(255,255,255,0.04)", border: "2px solid rgba(255,255,255,0.12)" }
+                        }
+                      >
+                        <span className="text-sm font-bold text-white">{o.title}</span>
+                        <span className="text-right">
+                          {o.terms.listPrice > o.terms.price && (
+                            <span className="block text-[11px] text-slate-500 line-through">{rupees(o.terms.listPrice)}</span>
+                          )}
+                          <span className="block text-base font-extrabold text-white">{rupees(o.terms.price)}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <p className="text-slate-300 text-sm mb-5">{access} of full access. One payment, no auto-renewal.</p>
 

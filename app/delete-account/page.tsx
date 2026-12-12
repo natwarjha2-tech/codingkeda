@@ -83,6 +83,33 @@ export default function DeleteAccountPage() {
             <li>Payment records are kept only where Indian tax law requires it, without your name or email.</li>
           </ul>
 
+          {ready && token && (
+            <div className="rounded-2xl border border-slate-200 p-5 mb-6">
+              <p className="text-sm text-slate-700 mb-3">Want a copy of your data first? Download everything we hold about your account.</p>
+              <button
+                onClick={async () => {
+                  setError("");
+                  try {
+                    const res = await fetch("/api/account/export", { headers: { Authorization: `Bearer ${token}` } });
+                    if (!res.ok) {
+                      const d = await res.json().catch(() => ({}));
+                      throw new Error(d.message || "Could not download your data.");
+                    }
+                    const url = URL.createObjectURL(await res.blob());
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "codingkida-my-data.json";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  } catch (e) { setError((e as Error).message); }
+                }}
+                className="px-5 py-3 rounded-xl bg-slate-800 text-white text-sm font-semibold"
+              >
+                ⬇ Download my data
+              </button>
+            </div>
+          )}
+
           {!ready ? null : !token ? (
             <div className="rounded-2xl border border-slate-200 p-5">
               <p className="text-sm text-slate-700 mb-4">Please sign in first so we know the account is yours.</p>

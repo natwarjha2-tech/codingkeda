@@ -4,6 +4,7 @@ import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { callGeminiDetailed, callGeminiStream, isGeminiConfigured, type GeminiFailure } from "@/app/lib/gemini";
 import { codoErrorFor, codoErrorResponse, isOurProblem } from "@/app/lib/codo-errors";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { searchChunks, resolveSources } from "@/app/lib/rag";
 import { synthesizeSpeech } from "@/app/api/tts/route";
 import { hasOptionA, isCurrentVoice } from "@/app/lib/speech-text";
@@ -144,6 +145,8 @@ export async function POST(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
 
     if (!isGeminiConfigured()) {
       logger.error("lesson-help", "ai_provider_unavailable", { reason: "not_configured" });

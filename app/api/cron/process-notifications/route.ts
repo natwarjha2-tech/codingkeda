@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { sendExpoPush, isDesktopDevice, isValidExpoPushToken } from "@/app/lib/push-adapters";
+import { timingSafeEqual } from "crypto";
 
 /**
  * POST /api/cron/process-notifications
@@ -31,9 +32,13 @@ const RETRY_DELAYS_MS = [60000, 300000, 900000, 3600000, 14400000];
  * Supports both custom header (external cron/EC2) and Vercel Cron (Authorization: Bearer).
  */
 function isAuthorized(req: NextRequest): boolean {
-  if (!CRON_SECRET) return true; // No secret configured = allow (dev)
-  const authHeader = req.headers.get("x-cron-secret") || req.headers.get("authorization");
-  return authHeader === CRON_SECRET || authHeader === `Bearer ${CRON_SECRET}`;
+  // No secret = open only on a local dev machine; on the live site the job is refused.
+  if (!CRON_SECRET) return process.env.NODE_ENV !== "production";
+  const raw = req.headers.get("x-cron-secret") || req.headers.get("authorization") || "";
+  const got = raw.startsWith("Bearer ") ? raw.slice(7) : raw;
+  const a = Buffer.from(got);
+  const b = Buffer.from(CRON_SECRET);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /**

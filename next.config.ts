@@ -34,6 +34,35 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+
+  /**
+   * Security response headers (IT Act 43A "reasonable security practices").
+   * Applied to every route. CSP is intentionally omitted here: this app loads
+   * inline styles and third-party players, so a CSP needs its own audit before
+   * it can be turned on without breaking pages. Add it later in report-only mode
+   * first.
+   */
+  async headers() {
+    const securityHeaders = [
+      // Force HTTPS for two years, including subdomains.
+      {
+        key: "Strict-Transport-Security",
+        value: "max-age=63072000; includeSubDomains; preload",
+      },
+      // Block the site from being framed (clickjacking).
+      { key: "X-Frame-Options", value: "DENY" },
+      // Stop MIME-type sniffing.
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      // Do not leak full URLs to other origins.
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      // Turn off device APIs the site does not use from other origins.
+      {
+        key: "Permissions-Policy",
+        value: "geolocation=(), usb=()",
+      },
+    ];
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
 };
 
 export default nextConfig;

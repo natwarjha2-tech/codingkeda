@@ -3,6 +3,8 @@ import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { escalateToExpert } from "@/app/lib/lesson-chat";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
+import { chatOffByParent } from "@/app/services/parent-controls.service";
 
 /**
  * POST /api/lesson-chat/escalate
@@ -16,6 +18,10 @@ export async function POST(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
+    const chatOff = await chatOffByParent(user);
+    if (chatOff) return chatOff;
 
     const { lessonId } = await req.json();
     if (!lessonId?.trim()) return apiError(400, "lessonId is required.");

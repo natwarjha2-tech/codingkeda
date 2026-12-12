@@ -3,6 +3,7 @@ import { prisma } from "@/app/lib/prisma";
 import { isActiveEnrollment } from "@/app/lib/access";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
+import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { createRateLimiter } from "@/app/lib/rate-limit";
 import { logger } from "@/app/lib/logger";
 import {
@@ -27,9 +28,11 @@ const submitLimiter = createRateLimiter({ windowMs: 60_000, max: 5 });
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Auth
+    // 1. Auth (+ students need a verified parent first)
     const { error, user } = requireAuth(req);
     if (error) return error;
+    const consentError = await checkParentConsent(user);
+    if (consentError) return consentError;
 
     // 2. Rate limiting
     if (!submitLimiter.check(user!.userId)) {

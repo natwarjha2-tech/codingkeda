@@ -83,6 +83,9 @@ model Course {
   salePrice   Int?
   listPrice   Int?
   accessDays  Int?
+  /// The day this course batch ends. Live-class recordings are deleted 30 days after it
+  /// (Privacy Policy). Empty = recordings are kept until a date is set.
+  batchEndsAt DateTime?
   createdBy   String?
   createdAt   DateTime     @default(now())
   enrollments Enrollment[]
@@ -961,6 +964,8 @@ model ParentConsent {
   sendsDay      String? // "YYYY-MM-DD" (IST) the counter below belongs to
   sendsToday    Int       @default(0) // codes requested today (abuse limit)
   lastSentAt    DateTime?
+  /// The parent switched chat off (lesson chat and live-class chat) for this child.
+  chatDisabled  Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -1056,4 +1061,47 @@ model LiveClassDemoRegistration {
 
   @@index([email])
   @@index([createdAt])
+}
+
+/// Proof of consent (DPDP Act s.6 and Rules: the company must be able to show WHO agreed to
+/// WHAT and WHEN). Append-only: a row is added each time someone accepts the Terms and Privacy
+/// Policy, a parent confirms consent, or consent is withdrawn. Rows are never edited.
+/// New, standalone table (no relations): the migration only CREATEs a table and two indexes.
+model ConsentEvent {
+  id         String   @id @default(uuid())
+  userId     String
+  /// "terms_accepted" | "parent_consent_given" | "parent_consent_withdrawn"
+  type       String
+  /// The document version the person agreed to (the effective date, e.g. "1 January 2027").
+  docVersion String   @default("")
+  /// "web" | "mobile" | "desktop" | "parent_email"
+  channel    String   @default("")
+  /// Parent or guardian email that gave or withdrew consent (cleared when the account is erased).
+  parentEmail String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+}
+
+/// A student's report of a chat message that worried them (Google Play Families policy and good
+/// child-safety practice: every chat needs a way to report a message). The message text is NOT
+/// copied here; staff look it up by id. One report per person per message.
+/// New, standalone table (no relations): the migration only CREATEs a table, a unique index and two indexes.
+model ChatReport {
+  id             String   @id @default(uuid())
+  reporterId     String
+  /// "live" (live-class chat) | "lesson" (lesson chat)
+  kind           String
+  messageId      String
+  /// Sender of the reported message, looked up on the server (never taken from the app).
+  reportedUserId String?
+  reason         String   @default("")
+  /// "open" | "reviewed" | "dismissed"
+  status         String   @default("open")
+  createdAt      DateTime @default(now())
+
+  @@unique([reporterId, kind, messageId])
+  @@index([status, createdAt])
+  @@index([reportedUserId])
 }

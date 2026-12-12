@@ -12,13 +12,14 @@
  * Both only count while they equal the number / email saved on the student's
  * profile, so changing either one asks for a new check.
  *
- * When: students who sign up with a date of birth under 18 have to finish it
- * straight away. Everyone else (existing students, and email-code / Google
- * sign-ups) gets PARENT_CONSENT_GRACE_DAYS (default 14) from the first time we
- * look at their account. After that the learning screens return 403
- * PARENT_CONSENT_REQUIRED until the parent is verified.
+ * When: BEFORE any learning (DPDP Act s.9: verifiable parental consent before a
+ * child's data is processed). There is no grace period on the live site: until
+ * the parent is verified (or the student shows they are 18+), the learning
+ * routes — lessons, Codo, lesson chat, live classes, code runs, quizzes —
+ * return 403 PARENT_CONSENT_REQUIRED and the apps open the verification screen.
  *
- * Fail-open: if the database can't be read, nobody is locked out.
+ * Fail-closed: if the database can't be read, the learning route answers 503
+ * ("try again") instead of letting an unverified child through.
  */
 import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
@@ -35,6 +36,8 @@ import {
   codesMatch, generateCode, hashCode, isSixDigits, istDay,
 } from "@/app/lib/parent-verify";
 import { getParentVerification } from "@/app/services/parent-verify.service";
+import { LEGAL } from "@/app/lib/legal";
+import { recordConsent } from "@/app/services/consent-record.service";
 
 export class ConsentError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -56,8 +59,14 @@ export function consentSettings(): ConsentSettings {
   const live = !isDryRun() && otpConfigured() && !isTestMode();
   const flag = process.env.PARENT_CONSENT_REQUIRE_PHONE;
   return {
-    enabled: process.env.PARENT_CONSENT_ENABLED !== "false",
-    graceDays: Number.isFinite(days) ? Math.min(90, Math.max(1, Math.floor(days))) : 14,
+    // DPDP: a child's data may only be processed after verifiable parental consent,
+    // so the check can't be switched off on the live site (only in local/test runs).
+    enabled: process.env.NODE_ENV !== "production" ? process.env.PARENT_CONSENT_ENABLED !== "false" : true,
+    // 0 = no grace period: the parent must be verified BEFORE the student can learn.
+    // PARENT_CONSENT_GRACE_DAYS (0-90) is honoured only in local/test runs.
+    graceDays: process.env.NODE_ENV !== "production" && Number.isFinite(days) && process.env.PARENT_CONSENT_GRACE_DAYS
+      ? Math.min(90, Math.max(0, Math.floor(days)))
+      : 0,
     requirePhone: flag === "true" ? true : flag === "false" ? false : live,
   };
 }
@@ -247,9 +256,18 @@ export async function sendParentEmailCode(userId: string, now: Date = new Date()
          Because the student is under 18, we need a parent or guardian to confirm.</p>
       <p>Your confirmation code is:</p>
       <p style="font-size:32px;font-weight:700;letter-spacing:6px;margin:12px 0">${code}</p>
-      <p>The code works for 10 minutes. Please give it to ${child} only if you agree to them using CodingKida
-         and to us handling their data as described in our
-         <a href="https://www.codingkida.com/privacy">Privacy Policy</a>.</p>
+      <p>The code works for 10 minutes. Please give it to ${child} only if <b>all</b> of these are true:</p>
+      <ul style="padding-left:18px;margin:8px 0">
+        <li>You are ${child}'s parent or legal guardian, and you are 18 or older.</li>
+        <li>You have read our <a href="https://www.codingkida.com/privacy">Privacy Policy</a> and agree to ${child}
+            using CodingKida and to us handling their data as it describes (lessons, Codo AI help, lesson chat,
+            live classes and their recordings, progress reports).</li>
+      </ul>
+      <p>You can switch chat off for ${child} at any time at
+         <a href="${LEGAL.site}/parent/controls">${LEGAL.site}/parent/controls</a>.</p>
+      <p>You can withdraw this consent at any time, without logging in, at
+         <a href="${LEGAL.site}/parent/withdraw-consent">${LEGAL.site}/parent/withdraw-consent</a>.
+         To delete ${child}'s account and data, write to ${esc(LEGAL.privacyEmail)} or use Profile → Delete account in the app.</p>
       <p style="color:#64748b;font-size:13px">If you don't know about this sign-up, ignore this email. Nothing will be activated.</p>
     </div>`;
   const sent = await sendEmailChecked(to, "CodingKida: confirm you are the parent or guardian", html);
@@ -296,6 +314,7 @@ export async function confirmParentEmailCode(userId: string, rawCode: string, no
   });
   forgetConsent(userId);
   logger.success("parent-consent", "email_verified", { userId });
+  await recordConsent({ userId, type: "parent_consent_given", channel: "parent_email", parentEmail: to });
   return { verified: true };
 }
 
@@ -334,6 +353,10 @@ export async function checkParentConsent(user: JwtPayload | null | undefined): P
     );
   } catch (err) {
     logger.error("parent-consent", "check_failed", { userId: user.userId, error: err instanceof Error ? err.message : "unknown" });
-    return null; // never lock students out because of a database problem
+    // Fail-closed: we can't confirm consent, so don't process the child's data now.
+    return NextResponse.json(
+      { success: false, code: "CONSENT_CHECK_UNAVAILABLE", message: "Something went wrong on our side. Please try again in a moment." },
+      { status: 503 },
+    );
   }
 }
