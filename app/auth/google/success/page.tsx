@@ -1,14 +1,19 @@
 "use client";
-import { useEffect, Suspense } from "react";
+import { useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getWebDevice } from "@/app/lib/web-device";
+import { bindWebDevice } from "@/app/lib/web-device";
+import { useDeviceChoice } from "@/hooks/useDeviceChoice";
 import { consentBlocked } from "@/app/lib/consent-client";
 
 function GoogleSuccessContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { ask: askDevice, dialog: deviceDialog } = useDeviceChoice();
+  const started = useRef(false); // run once (React dev mode runs effects twice; the device dialog must not open twice)
 
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const token = searchParams.get("token");
     const userRaw = searchParams.get("user");
 
@@ -21,20 +26,13 @@ function GoogleSuccessContent() {
       try {
         const user = JSON.parse(decodeURIComponent(userRaw));
 
-        // Device limit: tie this Google sign-in to this browser (one device at a time).
-        let finalToken = token;
-        const res = await fetch("/api/auth/device", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ device: getWebDevice() }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          window.alert(data.message || "This account is already used on another device. Please sign in with your email to switch.");
-          router.replace("/login");
+        // Device limit: tie this Google sign-in to this browser. If the website limit is
+        // reached, the student chooses which browser to sign out.
+        const finalToken = await bindWebDevice(token, askDevice);
+        if (!finalToken) {
+          router.replace("/login"); // cancelled
           return;
         }
-        if (data.token) finalToken = data.token;
 
         localStorage.setItem("token", finalToken);
         localStorage.setItem("ck_token", finalToken);
@@ -43,11 +41,13 @@ function GoogleSuccessContent() {
 
         // Under 18 and the parent isn't verified yet (deadline passed): finish that first.
         window.location.href = (await consentBlocked(finalToken)) ? "/parent-consent" : "/dashboard";
-      } catch {
+      } catch (err) {
+        // Server messages (e.g. "device changed 5 times, contact support") are shown as before.
+        if (err instanceof Error && !(err instanceof SyntaxError) && err.message) window.alert(err.message);
         router.replace("/login?error=google_failed");
       }
     })();
-  }, [searchParams, router]);
+  }, [searchParams, router, askDevice]);
 
   return (
     <div style={{
@@ -70,6 +70,7 @@ function GoogleSuccessContent() {
         Signing you in with Google...
       </p>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      {deviceDialog}
     </div>
   );
 }

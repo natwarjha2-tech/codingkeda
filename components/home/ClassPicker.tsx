@@ -4,6 +4,7 @@ import { AnimatePresence } from "framer-motion";
 import SurveyModal from "@/components/SurveyModal";
 
 const CLASSES = [
+  { label: "Class 1–3", emoji: "🐣", bg: "bg-[#FEF9C3]", edge: "border-[#FDE047]", ink: "text-[#A16207]", text: "Meet computers, patterns and fun logic games." },
   { label: "Class 4–6", emoji: "🧸", bg: "bg-[#FFE4E6]", edge: "border-[#FDA4AF]", ink: "text-[#BE123C]", text: "Start with logic puzzles, patterns and your very first programs." },
   { label: "Class 7–8", emoji: "🎮", bg: "bg-[#E0F2FE]", edge: "border-[#7DD3FC]", ink: "text-[#0369A1]", text: "Build small games and animations while learning Python basics." },
   { label: "Class 9–10", emoji: "🧪", bg: "bg-[#DCFCE7]", edge: "border-[#86EFAC]", ink: "text-[#15803D]", text: "Java, C and Python with real problems, quizzes and coding tests." },
@@ -21,7 +22,7 @@ export default function ClassPicker() {
           <h2 className="text-3xl md:text-5xl font-black text-[#1E1B4B]">Which class are you in? 🎒</h2>
           <p className="mt-3 text-lg text-[#6B7280]">Tap your class and we will suggest the right course for you.</p>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6">
           {CLASSES.map((c) => (
             <button
               key={c.label}

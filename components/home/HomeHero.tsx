@@ -12,6 +12,7 @@ export interface HeroStats {
 export interface HeroLive { id: string; title: string; scheduledAt: string | null; status: "live" | "scheduled" }
 
 const CLASSES = [
+  { label: "Class 1–3", e: "🐣", cls: "bg-[#FEF9C3] text-[#A16207] border-[#FDE047]" },
   { label: "Class 4–6", e: "🧸", cls: "bg-[#FFE4E6] text-[#BE123C] border-[#FDA4AF]" },
   { label: "Class 7–8", e: "🎮", cls: "bg-[#E0F2FE] text-[#0369A1] border-[#7DD3FC]" },
   { label: "Class 9–10", e: "🧪", cls: "bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]" },
@@ -54,7 +55,7 @@ export default function HomeHero({ stats, nextLive, weeklyTitle }: {
       <div className="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-white border-2 border-[#FFD84D] px-4 py-1.5 text-sm font-extrabold text-[#B45309] shadow-sm">
-            <Sparkles size={15} /> Coding for Class 4 to 12 · Free to start
+            <Sparkles size={15} /> Coding for Class 1 to 12 · Free to start
           </span>
 
           <h1 className="mt-4 text-4xl md:text-[3.4rem] font-black leading-[1.08] text-[#1E1B4B]">

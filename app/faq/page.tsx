@@ -15,7 +15,7 @@ const GROUPS: { title: string; items: { q: string; a: string }[] }[] = [
   {
     title: "🎒 About learning",
     items: [
-      { q: "Which class is CodingKida for?", a: "School students from Class 4 to Class 12. No coding experience is needed." },
+      { q: "Which class is CodingKida for?", a: "School students from Class 1 to Class 12. No coding experience is needed." },
       { q: "What is in a course?", a: "Short video lessons, a quiz after each lesson, coding exercises checked by the computer, an AI helper, and a certificate when you finish." },
       { q: "Can I try before paying?", a: "Yes. Free lessons, free tutorials, the code playground and the weekly challenge are all free. See Free Learning." },
       { q: "Can my child learn offline?", a: "Yes. Videos can be downloaded in the mobile and desktop apps and watched without internet." },

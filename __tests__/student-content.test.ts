@@ -53,6 +53,11 @@ jest.mock("@/app/lib/gemini", () => ({
   isGeminiConfigured: jest.fn(() => false),
 }));
 
+// Parent-consent gate (DPDP) passes in these route tests; it has its own tests.
+jest.mock("@/app/services/parent-consent.service", () => ({
+  checkParentConsent: jest.fn(),
+}));
+
 jest.mock("@/app/services/quiz-leaderboard.service", () => ({
   recalculateAndAwardCoins: jest.fn(),
 }));
@@ -464,17 +469,50 @@ describe("POST /api/weekly-streak", () => {
     expect(body.attemptId).toBe("att-old");
   });
 
-  it("falls back to length heuristic when Gemini is not configured", async () => {
+  it("503 AI_UNAVAILABLE and saves nothing when Gemini is not configured (no length guess)", async () => {
     mGeminiCfg.mockReturnValue(false);
     mStreakFind.mockResolvedValue({ id: "s1", title: "W1", courseId: "c1", weekNumber: 1 } as never);
     mStreakAttemptFirst.mockResolvedValue(null as never);
-    mStreakAttemptCreate.mockResolvedValue({ id: "att-1" } as never);
-    mCourseFindFirst.mockResolvedValue({ title: "Py" } as never);
 
     const res = await submitStreak(makeReq({ token: USER, body: { streakId: "s1", answer: "a sufficiently long answer" } }));
     const body = await readJson(res);
-    expect(body.passed).toBe(true); // length >= 10
-    expect(body.attemptId).toBe("att-1");
+    expect(res.status).toBe(503);
+    expect(body.success).toBe(false);
+    expect(body.code).toBe("AI_UNAVAILABLE");
+    expect(mStreakAttemptCreate).not.toHaveBeenCalled();
+    expect(notif.notifyWeeklyStreak).not.toHaveBeenCalled();
+  });
+
+  it("503 AI_UNAVAILABLE and saves nothing when the AI is busy / timed out (null)", async () => {
+    mGeminiCfg.mockReturnValue(true);
+    mGeminiJSON.mockResolvedValue(null as never);
+    mStreakFind.mockResolvedValue({ id: "s1", title: "W1", courseId: "c1", weekNumber: 1, problem: "p", solution: "s" } as never);
+    mStreakAttemptFirst.mockResolvedValue(null as never);
+
+    const res = await submitStreak(makeReq({ token: USER, body: { streakId: "s1", answer: "wrong attempt" } }));
+    const body = await readJson(res);
+    expect(res.status).toBe(503);
+    expect(body.code).toBe("AI_UNAVAILABLE");
+    expect(body.message).toMatch(/busy/i);
+    expect(res.headers.get("Retry-After")).toBe("30");
+    expect(mStreakAttemptCreate).not.toHaveBeenCalled();
+    expect(notif.notifyWeeklyStreak).not.toHaveBeenCalled();
+  });
+
+  it("passes and notifies when the AI says correct", async () => {
+    mGeminiCfg.mockReturnValue(true);
+    mGeminiJSON.mockResolvedValue({ passed: true, feedback: "Nice" } as never);
+    mStreakFind.mockResolvedValue({ id: "s1", title: "W1", courseId: "c1", weekNumber: 1, problem: "p", solution: "s" } as never);
+    mStreakAttemptFirst.mockResolvedValue(null as never);
+    mStreakAttemptCreate.mockResolvedValue({ id: "att-3" } as never);
+    mCourseFindFirst.mockResolvedValue({ title: "Py" } as never);
+
+    const res = await submitStreak(makeReq({ token: USER, body: { streakId: "s1", answer: "right answer" } }));
+    const body = await readJson(res);
+    expect(body.passed).toBe(true);
+    expect(body.feedback).toBe("Nice");
+    expect(body.attemptId).toBe("att-3");
+    expect(notif.notifyWeeklyStreak).toHaveBeenCalled();
   });
 
   it("uses Gemini verdict when configured", async () => {

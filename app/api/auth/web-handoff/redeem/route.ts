@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     if (!user) return apiError(401, "Account not found.");
     if (await isDeletionPending(user.id)) return apiError(401, "This account is scheduled for deletion. Sign in again to restore it.");
 
-    // The website is not device-limited, so this token has no device id.
+    // No device id yet: the handoff page ties this browser to a website slot right after (POST /api/auth/device).
     const token = signToken({ userId: user.id, email: user.email, role: user.role }, tokenTtlFor(user.role));
     logger.info("web-handoff", "redeemed", { userId: user.id });
     return apiSuccess({ token, user, next: result.next });

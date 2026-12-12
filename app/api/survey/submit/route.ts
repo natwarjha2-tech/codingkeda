@@ -1,138 +1,100 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { sendEmail } from "@/app/lib/mail";
+import { SITE_URL } from "@/app/lib/site";
+import { parseSurveyInput } from "@/app/lib/survey/validate";
+import { recommend } from "@/app/lib/survey/recommend";
+import { buildRecommendationEmail } from "@/app/lib/survey/email";
+import { COURSE_KEY_LABELS, ZENALPHA_CARD } from "@/app/lib/survey/questions";
+import { SURVEY_VERSION, type Recommendation, type ResolvedCourse, type SurveyResult } from "@/app/lib/survey/types";
+import { resolveCourses } from "@/app/services/survey-catalog.service";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_BODY_BYTES = 4096;
 
-// ── Packages matching SurveySection.tsx ──────────────────────────────────────
-const PACKAGES = {
-  zenz: {
-    id: "zenz",
-    name: "ZenZ Package",
-    tag: "For Class 4–8",
-    description: "A fun, beginner-friendly coding journey designed for young learners.",
-    features: ["Scratch & Python basics", "Build games & animations", "Live mentor support", "Certificate on completion"],
-    level: "beginner",
-  },
-  zenalpha: {
-    id: "zenalpha",
-    name: "ZenAlpha Package",
-    tag: "For Class 9–12",
-    description: "Advanced coding curriculum for high schoolers ready to go deep.",
-    features: ["DSA & real-world projects", "Web & App development", "Career-ready skills", "Industry certificate"],
-    level: "advanced",
-  },
-};
-
-// ── Rule-based recommendation ─────────────────────────────────────────────────
-function recommendPackage(answers: Record<string, string>) {
-  const classGroup = answers.classGroup || answers.class || "";
-  // Class 4-8 → ZenZ, Class 9-12 → ZenAlpha
-  if (classGroup === "4-8") return PACKAGES.zenz;
-  if (classGroup === "9-12") return PACKAGES.zenalpha;
-  // Fallback: check experience/interest
-  const ctx = JSON.stringify(answers).toLowerCase();
-  if (ctx.includes("advanced") || ctx.includes("9") || ctx.includes("10") || ctx.includes("11") || ctx.includes("12")) {
-    return PACKAGES.zenalpha;
+/** The old response shape, so an old browser tab or the desktop SurveyAPI keeps working. */
+function legacyShape(rec: Recommendation, courses: ResolvedCourse[]) {
+  if (rec.kind === "package") {
+    return {
+      id: ZENALPHA_CARD.id,
+      name: ZENALPHA_CARD.name,
+      tag: ZENALPHA_CARD.tag,
+      description: ZENALPHA_CARD.desc,
+      features: [...ZENALPHA_CARD.subjects],
+      level: "beginner",
+    };
   }
-  return PACKAGES.zenz;
+  const first = rec.primary[0];
+  const course = courses.find((c) => c.key === first);
+  return {
+    id: "courses",
+    name: course?.title ?? COURSE_KEY_LABELS[first].title,
+    tag: "Recommended course",
+    description: course?.subtitle || COURSE_KEY_LABELS[first].desc,
+    features: rec.primary.map((k) => courses.find((c) => c.key === k)?.title ?? COURSE_KEY_LABELS[k].title),
+    level: rec.reason === "confident_coder" || rec.reason === "knows_basics" ? "advanced" : "beginner",
+  };
 }
 
-// ── Email template ────────────────────────────────────────────────────────────
-function buildRecommendationEmail(name: string, pkg: typeof PACKAGES.zenz): string {
-  const loginUrl = process.env.NEXT_PUBLIC_BASE_URL
-    ? `${process.env.NEXT_PUBLIC_BASE_URL}/login`
-    : "https://www.codingkida.com/login";
-
-  const featureList = pkg.features
-    .map((f) => `<li style="margin-bottom:6px;">✅ ${f}</li>`)
-    .join("");
-
-  return `
-    <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#0f0f1a;color:#e2e8f0;padding:32px;border-radius:16px;">
-      <h2 style="color:#a78bfa;margin-bottom:4px;">Hey ${name}! 🎉</h2>
-      <p style="color:#94a3b8;margin-bottom:24px;">Based on your survey answers, here's your personalized course recommendation:</p>
-
-      <div style="background:linear-gradient(135deg,rgba(124,58,237,0.18),rgba(236,72,153,0.08));border:1px solid rgba(124,58,237,0.3);border-radius:12px;padding:24px;margin-bottom:24px;">
-        <h3 style="color:#ffffff;font-size:22px;margin:0 0 4px;">${pkg.name}</h3>
-        <span style="background:rgba(124,58,237,0.25);color:#c4b5fd;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;">${pkg.tag}</span>
-        <p style="color:#cbd5e1;margin:16px 0;">${pkg.description}</p>
-        <ul style="color:#cbd5e1;padding-left:0;list-style:none;margin:0;">
-          ${featureList}
-        </ul>
-      </div>
-
-      <a href="${loginUrl}"
-        style="display:inline-block;background:linear-gradient(135deg,#7c3aed,#ec4899);color:#ffffff;font-weight:700;padding:14px 32px;border-radius:10px;text-decoration:none;font-size:15px;">
-        🚀 Login & Start Learning
-      </a>
-
-      <p style="color:#475569;font-size:12px;margin-top:24px;">— The CodingKida Team</p>
-    </div>
-  `;
-}
-
-// ── Route handler ─────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { email, name, ...rest } = body;
-    const answers = rest; // classGroup, experience, interest, etc.
-
-    if (!email?.trim()) {
-      return NextResponse.json(
-        { success: false, message: "Email is required." },
-        { status: 400 }
-      );
+    const text = await req.text();
+    if (text.length > MAX_BODY_BYTES) {
+      return NextResponse.json({ success: false, message: "Request too large." }, { status: 400 });
+    }
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return NextResponse.json({ success: false, message: "Invalid request." }, { status: 400 });
     }
 
-    if (!EMAIL_RE.test(email)) {
-      return NextResponse.json(
-        { success: false, message: "Invalid email format." },
-        { status: 400 }
-      );
+    const parsed = parseSurveyInput(body);
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, message: parsed.message }, { status: 400 });
     }
+    const a = parsed.value;
+    const rec = recommend(a);
+    const courses = rec.kind === "courses" ? await resolveCourses([...rec.primary, ...rec.later]) : [];
 
-    if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
-      return NextResponse.json(
-        { success: false, message: "Answers must be a valid JSON object." },
-        { status: 400 }
-      );
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-    const recommended = recommendPackage(answers as Record<string, string>);
-
-    // Save survey response to DB
+    // Whitelisted answers only, and a fixed type so this row can never look like a rating.
     const response = await prisma.surveyResponse.create({
       data: {
-        email: normalizedEmail,
-        answers: { ...answers, name: name || "" },
-        result: recommended.id,
+        email: a.email,
+        answers: {
+          type: "course_finder",
+          v: SURVEY_VERSION,
+          name: a.name,
+          classNumber: a.classNumber,
+          classBand: a.classBand,
+          experience: a.experience,
+          language: a.language,
+          recommended: rec,
+          courseIds: courses.map((c) => c.id),
+          ...(a.legacy ? { legacy: a.legacy } : {}),
+        },
+        result: rec.kind === "package" ? "zenalpha" : "courses",
       },
     });
 
-    // Send recommendation email with login link (fire-and-forget)
-    const displayName = (name as string)?.split(" ")[0] || "there";
-    Promise.resolve(
-      sendEmail(
-        normalizedEmail,
-        `Your Personalized Course: ${recommended.name} \uD83C\uDFAF`,
-        buildRecommendationEmail(displayName, recommended)
-      )
-    ).catch(() => {}); // silently ignore — CWE-117: no user data in logs
+    // Recommendation email (fire-and-forget; no user data in logs)
+    const mail = buildRecommendationEmail({
+      firstName: a.name.split(" ")[0] || "there",
+      rec,
+      courses,
+      baseUrl: SITE_URL,
+    });
+    Promise.resolve(sendEmail(a.email, mail.subject, mail.html)).catch(() => {});
 
+    const result: SurveyResult = { v: SURVEY_VERSION, classBand: a.classBand, recommendation: rec, courses };
     return NextResponse.json({
       success: true,
       message: "Survey submitted successfully.",
       responseId: response.id,
-      recommendation: recommended,
+      recommendation: legacyShape(rec, courses),
+      result,
     });
   } catch (error) {
     console.error("Survey submit error:", error);
-    return NextResponse.json(
-      { success: false, message: "Internal server error." },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, message: "Internal server error." }, { status: 500 });
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { sendEmail } from "@/app/lib/mail";
+import { SITE_URL } from "@/app/lib/site";
 import { randomBytes } from "crypto";
 
 /**
@@ -24,8 +25,7 @@ export async function POST(req: NextRequest) {
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
     await prisma.passwordReset.create({ data: { email: normalizedEmail, token, expiresAt } });
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://www.codingkida.com";
-    const resetUrl = `${baseUrl}/reset-password?token=${token}`;
+    const resetUrl = `${SITE_URL}/reset-password?token=${token}`;
 
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;background:#0f0f1a;color:#e2e8f0;padding:32px;border-radius:16px;">

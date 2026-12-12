@@ -41,6 +41,13 @@ export interface GeminiConfig {
   thinkingLevel?: ThinkingLevel;
   /** Give up on one request after this many ms (student chat). Unset = no limit. */
   timeoutMs?: number;
+  /**
+   * Opt-in TOTAL time budget (ms) across every model + retry (answer grading).
+   * When it runs out, the in-flight request is aborted and the call ends with
+   * failure "timeout". Unset = no total limit (behaviour of every other caller
+   * is unchanged; `timeoutMs` above still limits each single request).
+   */
+  totalTimeoutMs?: number;
 }
 
 const DEFAULT_CONFIG: GeminiConfig = {
@@ -95,12 +102,23 @@ export async function callGeminiDetailed(
   const opts = { ...DEFAULT_CONFIG, ...config };
   const maxRetries = opts.maxRetries || 3;
   let failure: GeminiFailure | null = null;
+  // Total budget (opt-in, totalTimeoutMs). 0 = no deadline → unchanged behaviour.
+  const deadline = opts.totalTimeoutMs && opts.totalTimeoutMs > 0 ? Date.now() + opts.totalTimeoutMs : 0;
+  const timeLeft = () => (deadline ? deadline - Date.now() : Infinity);
+  // Per-request limit = the smaller of timeoutMs and what is left of the total budget.
+  const requestLimit = (): number | undefined => {
+    const left = deadline ? Math.max(1, timeLeft()) : undefined;
+    if (opts.timeoutMs && left !== undefined) return Math.min(opts.timeoutMs, left);
+    return opts.timeoutMs || left;
+  };
 
   for (const model of MODEL_CHAIN) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
     let withThinking = true;
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      if (timeLeft() <= 0) return { text: "", failure: worse(failure, "timeout") }; // total budget used up
+      const limit = requestLimit();
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -109,7 +127,7 @@ export async function callGeminiDetailed(
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: buildGenerationConfig(opts, withThinking),
           }),
-          ...(opts.timeoutMs ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {}),
+          ...(limit ? { signal: AbortSignal.timeout(limit) } : {}),
         });
 
         if (res.ok) {
@@ -139,6 +157,7 @@ export async function callGeminiDetailed(
       } catch (err) {
         const name = (err as Error)?.name;
         failure = worse(failure, name === "TimeoutError" || name === "AbortError" ? "timeout" : "network");
+        if (timeLeft() <= 0) return { text: "", failure }; // aborted by the total budget
         if (name === "TimeoutError" || name === "AbortError") break; // don't wait 30 s twice on one model
         if (attempt < maxRetries) {
           await sleep(600);

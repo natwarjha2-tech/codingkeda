@@ -21,7 +21,7 @@ export default function AboutPage() {
       <PageHeader
         badge="👋 About us"
         title={<>We help kids <span className="text-[#7C3AED]">love</span> coding</>}
-        text="CodingKida is an Indian learning platform for students from Class 4 to Class 12. We turn coding into small, winnable steps."
+        text="CodingKida is an Indian learning platform for students from Class 1 to Class 12. We turn coding into small, winnable steps."
       />
       <section className="px-5 py-12">
         <div className="max-w-5xl mx-auto">

@@ -20,7 +20,8 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required."),
   // Sent by the apps for the device limit (older apps don't send it).
   device: z.unknown().optional(),
-  replaceDevice: z.boolean().optional(),
+  replaceDevice: z.boolean().optional(), // older apps: sign out the oldest device
+  replaceDeviceId: z.string().max(100).optional(), // newer clients: the device the student chose to sign out
 });
 
 export async function POST(req: NextRequest) {
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
 
     const result = await parseBody(req, loginSchema);
     if (result.error) return result.error;
-    const { email, password, device, replaceDevice } = result.data;
+    const { email, password, device, replaceDevice, replaceDeviceId } = result.data;
 
     // Rate limit by email (prevents brute-force on specific account)
     if (!emailLimiter.check(email.toLowerCase())) {
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     const deletionCancelled = await cancelDeletionOnSignIn(user.id);
 
     // Device limit (students only).
-    const claim = await claimDevice({ id: user.id, role: user.role }, parseDevice(device), { replace: replaceDevice === true });
+    const claim = await claimDevice({ id: user.id, role: user.role }, parseDevice(device), { replace: replaceDevice === true, replaceDeviceId });
     if (!claim.ok) return claimErrorResponse(claim);
 
     const token = signToken({ userId: user.id, email: user.email, role: user.role, ...(claim.did ? { did: claim.did } : {}) }, tokenTtlFor(user.role));

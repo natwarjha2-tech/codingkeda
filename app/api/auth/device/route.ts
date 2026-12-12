@@ -11,12 +11,13 @@ import {
 /**
  * POST /api/auth/device   body: { device: { id, kind, name, platform, appVersion } }
  *
- * Called by the apps when they start with a saved sign-in.
+ * Called by the apps when they start with a saved sign-in, and by the website
+ * right after a Google sign-in or an app-to-website handoff.
  *  - Token already tied to this device → checks it was not replaced/unlinked.
- *  - Older token (signed in before the device limit) → registers this device and
- *    returns a NEW token tied to it. If the account already uses another device
- *    of the same kind, returns 409 and the app sends the student to the sign-in
- *    screen (switching needs the password or email code again).
+ *  - Token without a device → registers this device and returns a NEW token tied
+ *    to it. If that kind of device is full: apps get 401 DEVICE_REVOKED (they send
+ *    the student to the sign-in screen); the website (body `choose: true`) gets 409
+ *    DEVICE_LIMIT with the device list, and retries with `replaceDeviceId`.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -40,10 +41,14 @@ export async function POST(req: NextRequest) {
       return apiSuccess({ ok: true });
     }
 
-    // Older sign-in without a device: bind it now (no switching from here).
-    const claim = await claimDevice({ id: user!.userId, role: user!.role }, device, { replace: false });
+    // Sign-in without a device (older token, Google or app-to-website handoff): bind it now.
+    // The website sends `choose` so it can show the device list; the apps never switch from here.
+    const b = body as { choose?: unknown; replaceDeviceId?: unknown };
+    const replaceDeviceId = typeof b.replaceDeviceId === "string" ? b.replaceDeviceId.slice(0, 100) : undefined;
+    const interactive = b.choose === true || !!replaceDeviceId;
+    const claim = await claimDevice({ id: user!.userId, role: user!.role }, device, { replace: false, replaceDeviceId });
     if (!claim.ok) {
-      if (claim.code === "DEVICE_LIMIT") {
+      if (claim.code === "DEVICE_LIMIT" && !interactive) {
         return NextResponse.json(
           { success: false, code: "DEVICE_REVOKED", message: `${claim.message} Please sign in again to choose.` },
           { status: 401 },

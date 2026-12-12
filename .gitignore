@@ -59,3 +59,9 @@ _replicate.cjs
 # Generated test reports
 *TestReport.xlsx
 *TestReport.csv
+
+# Manual test sheet (local only)
+/Manual_Testing.csv
+
+# Kiro editor spec drafts (local only)
+/.kiro/specs/

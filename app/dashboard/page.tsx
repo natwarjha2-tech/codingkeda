@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Check, Zap, Lock, ArrowRight } from "lucide-react";
+import { Zap, Lock } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ProfileVerification from "@/components/ProfileVerification";
 import { getToken } from "@/services/auth";
@@ -10,33 +10,9 @@ import SearchBar from "@/components/SearchBar";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import MobileBackButton from "@/components/MobileBackButton";
 import StudentHub from "@/components/site/StudentHub";
-import { PLAN_PRICE, PLAN_LIST_PRICE, PLAN_OFF_PERCENT, ACCESS_DAYS, rupees } from "@/app/lib/pricing";
-
-// Plan cards below show the same prices the server charges.
-const PRICE = rupees(PLAN_PRICE);
-const ORIGINAL = rupees(PLAN_LIST_PRICE);
-const ACCESS_TEXT = `${Math.round(ACCESS_DAYS / 30)} months access`;
-
-const COURSES = [
-  {
-    key: "ZenZ Package",
-    name: "ZenZ", tag: "For Class 4–8", emoji: "🌟",
-    desc: "A fun, beginner-friendly coding journey designed for young learners.",
-    features: ["Scratch & Python basics", "Build games & animations", "Live mentor support", "Certificate on completion", ACCESS_TEXT, "Mobile-friendly content"],
-    price: PRICE, original: ORIGINAL,
-    glow: "rgba(168,85,247,0.35)",
-    border: "rgba(168,85,247,0.3)",
-  },
-  {
-    key: "ZenAlpha Package",
-    name: "ZenAlpha", tag: "For Class 9–12", emoji: "⚡",
-    desc: "Advanced coding curriculum for high schoolers ready to go deep.",
-    features: ["DSA & real-world projects", "Web & App development", "Career-ready skills", "Industry certificate", ACCESS_TEXT, "1-on-1 doubt sessions"],
-    price: PRICE, original: ORIGINAL,
-    glow: "rgba(99,102,241,0.35)",
-    border: "rgba(99,102,241,0.3)",
-  },
-];
+import { ZenAlphaCard, CourseRecCards } from "@/components/survey/RecommendationCards";
+import { readSurveyResult } from "@/app/lib/survey/storage";
+import type { SurveyResult } from "@/app/lib/survey/types";
 
 const PREMIUM_FEATURES = [
   { title: "Advanced Projects", desc: "Real-world builds" },
@@ -47,7 +23,7 @@ const PREMIUM_FEATURES = [
 export default function Dashboard() {
   const router = useRouter();
   const triggerLogin = useAuthRedirect();
-  const [recommendedCourse, setRecommendedCourse] = useState<string | null>(null);
+  const [result, setResult] = useState<SurveyResult | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -55,7 +31,7 @@ export default function Dashboard() {
       triggerLogin();
       return;
     }
-    setRecommendedCourse(localStorage.getItem("recommendedCourse") || null);
+    setResult(readSurveyResult());
     setReady(true);
   }, [router]);
 
@@ -78,86 +54,26 @@ export default function Dashboard() {
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }} className="mb-10">
             <h1 className="text-3xl font-extrabold text-white mb-1">
-              {recommendedCourse ? "Welcome back 👋" : "Start Your Coding Journey 🚀"}
+              {result ? "Welcome back 👋" : "Start Your Coding Journey 🚀"}
             </h1>
             <p className="text-slate-400 text-sm mb-5">
-              {recommendedCourse
-                ? "Your recommended course is highlighted below."
+              {result
+                ? "Your recommendation is highlighted below."
                 : "Choose a course that fits you best."}
             </p>
           </motion.div>
 
-          {/* Course Cards */}
+          {/* ZenAlpha (Class 1-5) and the courses recommended by the survey */}
           <div className="grid md:grid-cols-2 gap-6 mb-10">
-            {COURSES.map((course, i) => {
-              const isRecommended = recommendedCourse === course.key;
-              return (
-                <motion.div key={course.key}
-                  initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 + i * 0.1 }}
-                  className="rounded-3xl p-6 flex flex-col relative"
-                  style={{
-                    background: "linear-gradient(135deg,rgba(124,58,237,0.18),rgba(236,72,153,0.08))",
-                    border: `1px solid ${isRecommended ? "rgba(124,58,237,0.6)" : course.border}`,
-                    boxShadow: isRecommended ? `0 0 30px ${course.glow}` : "none",
-                  }}
-                >
-                  {/* Recommended badge */}
-                  {isRecommended && (
-                    <span className="absolute -top-3 left-5 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full"
-                      style={{ background: "linear-gradient(135deg,#7c3aed,#ec4899)", color: "white" }}>
-                      ✦ Recommended for You
-                    </span>
-                  )}
-
-                  {/* Course header */}
-                  <div className="flex items-center gap-3 mb-4 pb-4 border-b border-white/8">
-                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0"
-                      style={{ background: "rgba(124,58,237,0.15)", border: "1px solid rgba(124,58,237,0.25)" }}>
-                      {course.emoji}
-                    </div>
-                    <div className="flex-1">
-                      <h2 className="text-lg font-extrabold text-white">{course.name}</h2>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{ background: "rgba(124,58,237,0.2)", color: "#c4b5fd" }}>
-                        {course.tag}
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-lg font-extrabold text-white">{course.price}</p>
-                      <p className="text-xs text-slate-500 line-through">{course.original}</p>
-                      <span className="text-[10px] font-bold text-green-400">{PLAN_OFF_PERCENT}% OFF</span>
-                    </div>
-                  </div>
-
-                  <p className="text-slate-300 text-sm mb-4">{course.desc}</p>
-
-                  {/* Features */}
-                  <ul className="space-y-2 mb-6 flex-1">
-                    {course.features.map((f, j) => (
-                      <li key={j} className="flex items-center gap-2 text-sm text-slate-300">
-                        <span className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
-                          style={{ background: "rgba(124,58,237,0.25)" }}>
-                          <Check size={8} strokeWidth={3} className="text-purple-300" />
-                        </span>
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* CTA */}
-                  <motion.button
-                    whileHover={{ scale: 1.03, boxShadow: "0 12px 36px rgba(124,58,237,0.5)" }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => router.push(`/payment?package=${encodeURIComponent(course.name)}`)}
-                    className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-white text-sm"
-                    style={{ background: "linear-gradient(135deg,#7c3aed,#ec4899)", boxShadow: "0 6px 24px rgba(124,58,237,0.35)" }}
-                  >
-                    Subscribe Now {course.price} <ArrowRight size={14} />
-                  </motion.button>
-                </motion.div>
-              );
-            })}
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              <ZenAlphaCard highlight={result?.recommendation.kind === "package"} />
+            </motion.div>
+            {result?.recommendation.kind === "courses" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                <p className="text-[10px] font-bold uppercase tracking-widest mb-3" style={{ color: "rgba(167,139,250,0.8)" }}>✦ Recommended for You</p>
+                <CourseRecCards result={result} />
+              </motion.div>
+            )}
           </div>
 
           {/* Premium locked features */}

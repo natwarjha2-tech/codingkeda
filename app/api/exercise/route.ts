@@ -3,7 +3,7 @@ import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { checkParentConsent } from "@/app/services/parent-consent.service";
-import { callGeminiJSON, isGeminiConfigured } from "@/app/lib/gemini";
+import { gradeWithAI, aiUnavailableResponse } from "@/app/lib/ai-grading";
 
 /**
  * GET /api/exercise?lessonId=xxx
@@ -53,11 +53,7 @@ export async function POST(req: NextRequest) {
     if (!exercise) return apiError(404, "Exercise not found.");
 
     // Evaluate using Gemini AI
-    let passed = false;
-    let feedback = "";
-
-    if (isGeminiConfigured()) {
-      const prompt = `You are an expert code reviewer for an EdTech platform. Evaluate this student's exercise submission.
+    const prompt = `You are an expert code reviewer for an EdTech platform. Evaluate this student's exercise submission.
 
 EXERCISE: ${exercise.title || exercise.description}
 DESCRIPTION: ${exercise.description}
@@ -69,22 +65,11 @@ ${code}
 Respond ONLY with valid JSON (no markdown):
 {"passed": true/false, "feedback": "Brief 1-2 sentence feedback explaining why correct or what to improve"}`;
 
-      const aiResult = await callGeminiJSON<{ passed: boolean; feedback: string }>(prompt, {
-        temperature: 0.3,
-        maxOutputTokens: 256,
-      });
-
-      if (aiResult) {
-        passed = !!aiResult.passed;
-        feedback = aiResult.feedback || "";
-      } else {
-        passed = true;
-        feedback = "Solution submitted successfully.";
-      }
-    } else {
-      passed = code.trim().length >= 10;
-      feedback = passed ? "Solution submitted." : "Please write a more detailed solution.";
-    }
+    // No clear AI verdict (busy / timed out / not configured) → don't grade and
+    // save nothing, so the student can submit the same answer again.
+    const grade = await gradeWithAI(prompt);
+    if (!grade) return aiUnavailableResponse();
+    const { passed, feedback } = grade;
 
     // Save submission
     const submission = await prisma.exerciseSubmission.create({

@@ -4,7 +4,7 @@ import { requireAuth } from "@/app/lib/middleware";
 import { extractUser } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { checkParentConsent } from "@/app/services/parent-consent.service";
-import { callGeminiJSON, isGeminiConfigured } from "@/app/lib/gemini";
+import { gradeWithAI, aiUnavailableResponse } from "@/app/lib/ai-grading";
 import { notifyWeeklyStreak } from "@/app/lib/notification";
 
 /**
@@ -92,11 +92,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Evaluate using Gemini AI
-    let passed = false;
-    let feedback = "Solution submitted.";
-
-    if (isGeminiConfigured()) {
-      const prompt = `You are an expert evaluator. Evaluate this student's answer to a weekly coding challenge.
+    const prompt = `You are an expert evaluator. Evaluate this student's answer to a weekly coding challenge.
 
 CHALLENGE: ${streak.title}
 PROBLEM: ${streak.problem}
@@ -108,23 +104,12 @@ ${answer}
 Respond ONLY with valid JSON (no markdown):
 {"passed": true/false, "feedback": "Brief 1-2 sentence feedback"}`;
 
-      const aiResult = await callGeminiJSON<{ passed: boolean; feedback: string }>(prompt, {
-        temperature: 0.3,
-        maxOutputTokens: 256,
-      });
-
-      if (aiResult) {
-        passed = !!aiResult.passed;
-        feedback = aiResult.feedback || feedback;
-      } else {
-        // Gemini unavailable — accept submission
-        passed = true;
-        feedback = "Solution submitted successfully.";
-      }
-    } else {
-      passed = answer.trim().length >= 10;
-      feedback = passed ? "Solution accepted." : "Please provide a more detailed answer.";
-    }
+    // No clear AI verdict (busy / timed out / not configured) → don't grade and
+    // save nothing (no attempt, no notification), so the student can retry.
+    const grade = await gradeWithAI(prompt);
+    if (!grade) return aiUnavailableResponse();
+    const passed = grade.passed;
+    const feedback = grade.feedback || "Solution submitted.";
 
     // Save attempt
     const attempt = await prisma.weeklyStreakAttempt.create({

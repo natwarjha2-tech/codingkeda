@@ -22,12 +22,12 @@ export class LoginError extends Error {
 // Swap fetch URL to real backend when ready
 export async function loginUser(
   credentials: { email: string; password: string },
-  replaceDevice = false,
+  replaceDeviceId?: string,
 ): Promise<AuthResponse> {
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...credentials, device: getWebDevice(), replaceDevice }),
+    body: JSON.stringify({ ...credentials, device: getWebDevice(), replaceDeviceId }),
   });
   const data = await res.json();
   if (!res.ok) throw new LoginError(data.message || "Login failed.", data);

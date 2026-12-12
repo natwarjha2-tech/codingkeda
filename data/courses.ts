@@ -10,19 +10,11 @@ export type Course = {
 // Add new courses here — automatically works in search
 const COURSES: Course[] = [
   {
-    id: "zenz",
-    name: "ZenZ",
-    tag: "For Class 4–8",
-    emoji: "🌟",
-    desc: "Scratch & Python basics, games, animations, and more.",
-    slug: "ZenZ Package",
-  },
-  {
     id: "zenalpha",
     name: "ZenAlpha",
-    tag: "For Class 9–12",
+    tag: "For Class 1–5",
     emoji: "⚡",
-    desc: "DSA, web & app development, career-ready skills.",
+    desc: "AI, Green Technology, Cyber Safety and Robotics fundamentals.",
     slug: "ZenAlpha Package",
   },
 ];

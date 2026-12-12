@@ -9,7 +9,7 @@ import { SITE_URL } from "@/app/lib/site";
 const inter = Inter({ subsets: ["latin"] });
 
 const DESCRIPTION =
-  "Coding for school kids, Class 4 to 12. Short video lessons, quizzes, real Python, Java and C practice, medals, coins and certificates.";
+  "Coding for school kids, Class 1 to 12. Short video lessons, quizzes, real Python, Java and C practice, medals, coins and certificates.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

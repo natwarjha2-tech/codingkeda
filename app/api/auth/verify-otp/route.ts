@@ -13,7 +13,7 @@ import { cleanName, validateName } from "@/app/lib/name";
  */
 export async function POST(req: NextRequest) {
   try {
-    const { email, otp, name, device, replaceDevice } = await req.json();
+    const { email, otp, name, device, replaceDevice, replaceDeviceId } = await req.json();
 
     if (!email || !otp) {
       return NextResponse.json(
@@ -53,7 +53,10 @@ export async function POST(req: NextRequest) {
     if (user) {
       // Signing in during the 30-day deletion grace period restores the account.
       await cancelDeletionOnSignIn(user.id);
-      const claim = await claimDevice({ id: user.id, role: user.role }, deviceInfo, { replace: replaceDevice === true });
+      const claim = await claimDevice({ id: user.id, role: user.role }, deviceInfo, {
+        replace: replaceDevice === true,
+        replaceDeviceId: typeof replaceDeviceId === "string" ? replaceDeviceId.slice(0, 100) : undefined,
+      });
       if (!claim.ok) return claimErrorResponse(claim);
       did = claim.did;
     }

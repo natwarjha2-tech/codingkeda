@@ -5,6 +5,8 @@
  */
 
 export const ADULT_AGE = 18;
+/** Youngest age CodingKida accepts (Class 1 and above). */
+export const MIN_STUDENT_AGE = 6;
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 
@@ -43,7 +45,8 @@ export function dobError(raw?: string | null, now: Date = new Date()): string | 
   if (!dob) return "Enter the date of birth as DD-MM-YYYY.";
   const age = ageOn(dob, now);
   if (age < 0) return "The date of birth can't be in the future.";
-  if (age < 3 || age > 100) return "Please check the date of birth.";
+  if (age < MIN_STUDENT_AGE) return `CodingKida is for students aged ${MIN_STUDENT_AGE} and above. Please check the date of birth.`;
+  if (age > 100) return "Please check the date of birth.";
   return null;
 }
 

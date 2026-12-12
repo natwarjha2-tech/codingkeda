@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { bindWebDevice } from "@/app/lib/web-device";
+import { useDeviceChoice } from "@/hooks/useDeviceChoice";
 
 /**
  * /auth/handoff?code=…  — opened by the CodingKida apps.
@@ -10,6 +12,7 @@ import { useSearchParams } from "next/navigation";
  */
 function HandoffContent() {
   const searchParams = useSearchParams();
+  const { ask: askDevice, dialog: deviceDialog } = useDeviceChoice();
   const [failed, setFailed] = useState("");
   // Run once. Removing the code from the address bar (below) makes Next.js report
   // new, empty search params; without this guard that second run showed
@@ -36,17 +39,23 @@ function HandoffContent() {
           setFailed(data.message || "This link has expired. Please try again from the app.");
           return;
         }
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("ck_token", data.token);
+        // Device limit: tie this browser to a website slot (the student chooses one to sign out if full).
+        const token = await bindWebDevice(data.token, askDevice);
+        if (!token) {
+          setFailed("Sign-in cancelled. This account is already signed in on the maximum number of websites (browsers).");
+          return;
+        }
+        localStorage.setItem("token", token);
+        localStorage.setItem("ck_token", token);
         localStorage.setItem("userEmail", data.user?.email || "");
         localStorage.setItem("user", JSON.stringify({ ...data.user, loginMethod: "app" }));
         const next = typeof data.next === "string" && data.next.startsWith("/") && !data.next.startsWith("//") ? data.next : "/dashboard";
         window.location.replace(next);
-      } catch {
-        setFailed("Could not reach CodingKida. Check your internet connection and try again.");
+      } catch (err) {
+        setFailed(err instanceof Error && err.message ? err.message : "Could not reach CodingKida. Check your internet connection and try again.");
       }
     })();
-  }, [searchParams]);
+  }, [searchParams, askDevice]);
 
   return (
     <div style={{ minHeight: "100vh", background: "#0f0f1a", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 16, padding: 24, textAlign: "center" }}>
@@ -62,6 +71,7 @@ function HandoffContent() {
           <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         </>
       )}
+      {deviceDialog}
     </div>
   );
 }

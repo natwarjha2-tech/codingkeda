@@ -7,7 +7,7 @@ import { getHomeCourses } from "@/app/services/home.service";
 
 export const metadata: Metadata = {
   title: "All coding courses for school kids | CodingKida",
-  description: "Python, Java, C, AI, Robotics and more. Video lessons, quizzes, coding exercises and certificates for Class 4 to 12.",
+  description: "Python, Java, C, AI, Robotics and more. Video lessons, quizzes, coding exercises and certificates for Class 1 to 12.",
   alternates: { canonical: "/courses" },
 };
 

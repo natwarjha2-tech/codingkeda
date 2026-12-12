@@ -12,7 +12,7 @@ export default function CoursesSection() {
     <section className="max-w-7xl mx-auto px-6 py-20" id="courses">
       <div className="text-center mb-12">
         <h2 className="text-3xl md:text-4xl font-extrabold mb-3">Our <span className="gradient-text">Learning Programs</span></h2>
-        <p className="text-slate-400">Specially designed for Class 6-12 students by industry experts</p>
+        <p className="text-slate-400">Specially designed for Class 1-12 students by industry experts</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

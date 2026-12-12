@@ -1,26 +1,25 @@
 /**
  * Device limit for students.
- *  - DEVICE_LIMIT_MODE=per-kind (default): up to DEVICE_MAX_MOBILE phones/tablets
- *    (default 2) and DEVICE_MAX_DESKTOP computers (default 1). All stay registered
- *    at the same time and none signs the others out.
- *  - DEVICE_LIMIT_MODE=single: ONE device in total — a phone OR a computer.
+ *  - DEVICE_LIMIT_MODE=per-kind (default): three separate groups, each with its
+ *    own limit: phones/tablets (DEVICE_MAX_MOBILE, default 2), the desktop app
+ *    (DEVICE_MAX_DESKTOP, default 2) and the website / browsers (DEVICE_MAX_WEB,
+ *    default 2). All stay registered at the same time.
+ *  - DEVICE_LIMIT_MODE=single: ONE device in total, whatever its group.
  *
  * How it works:
  *  - Each device takes a free slot on its first sign-in. Logging out does NOT
  *    free a slot: that device can always sign in again.
- *  - Once the slots of that kind are full, another computer / phone is refused
- *    ("contact support"), so a password shared with a friend doesn't work on the
- *    friend's devices.
- *  - DEVICE_SWITCH_LIMIT (default 0) is how many times the student may replace a
- *    device themselves per DEVICE_SWITCH_WINDOW_DAYS (default 30). With 0 only
- *    support can change a device. If you set it above 0, the apps ask
- *    "use this device instead?" and confirming signs the old device out.
+ *  - Once the slots of a group are full, the student is asked "use this device
+ *    instead?" and picks which registered device of that group to sign out
+ *    (like Hotstar). The sign-in then continues with the SAME password / OTP.
+ *  - DEVICE_SWITCH_LIMIT (default 5) is how many times the student may do that
+ *    per group per DEVICE_SWITCH_WINDOW_DAYS (default 30). After that only
+ *    support can change a device (0 = students can never switch themselves).
  *  - A super-admin can unlink one device or reset all (which also resets the
  *    replacement count).
  *  - Each sign-in token carries the device id ("did"); key routes reject a token
  *    whose device was replaced or unlinked.
  *  - Admin / super-admin accounts are never limited.
- *  - The website (platform "web") is not limited and never takes a slot.
  *  - Requests from app versions that don't send a device yet are allowed, unless
  *    DEVICE_LIMIT_BLOCK_OLD_APPS=true (then they are asked to update).
  *  - DEVICE_LIMIT_ENABLED=false switches the whole feature off.
@@ -50,9 +49,10 @@ export interface DeviceSettings {
   windowDays: number;
   /** "single" = ONE device in total (phone OR computer). "per-kind" = separate limits for phones/tablets and computers. */
   mode: "single" | "per-kind";
-  /** per-kind: how many phones/tablets and how many computers one student may register. */
+  /** per-kind: how many phones/tablets, desktop-app computers and browsers one student may register. */
   maxMobile: number;
   maxDesktop: number;
+  maxWeb: number;
 }
 
 export function deviceSettings(): DeviceSettings {
@@ -64,11 +64,12 @@ export function deviceSettings(): DeviceSettings {
     enabled: process.env.DEVICE_LIMIT_ENABLED !== "false",
     blockOldApps: process.env.DEVICE_LIMIT_BLOCK_OLD_APPS === "true",
     // 0 = a registered device is permanent; only support (admin unlink) can change it.
-    switchLimit: n(process.env.DEVICE_SWITCH_LIMIT, 0, 0, 50),
+    switchLimit: n(process.env.DEVICE_SWITCH_LIMIT, 5, 0, 50),
     windowDays: n(process.env.DEVICE_SWITCH_WINDOW_DAYS, 30, 1, 365),
     mode: process.env.DEVICE_LIMIT_MODE === "single" ? "single" : "per-kind",
     maxMobile: n(process.env.DEVICE_MAX_MOBILE, 2, 1, 10),
-    maxDesktop: n(process.env.DEVICE_MAX_DESKTOP, 1, 1, 10),
+    maxDesktop: n(process.env.DEVICE_MAX_DESKTOP, 2, 1, 10),
+    maxWeb: n(process.env.DEVICE_MAX_WEB, 2, 1, 10),
   };
 }
 
@@ -93,6 +94,24 @@ export function parseDevice(raw: unknown): DeviceInfo | null {
 
 export const isStudentRole = (role: string | undefined) => role !== "admin" && role !== "super-admin";
 
+/** Limits are counted per group: phones/tablets, the desktop app, and browsers (the website). */
+export type DeviceGroup = "mobile" | "desktop" | "web";
+
+/** Which limit group a device belongs to. Browsers (platform "web") are always their own group. */
+export function groupOf(d: { kind: string; platform: string }): DeviceGroup {
+  if (d.platform === "web") return "web";
+  return d.kind === "mobile" ? "mobile" : "desktop";
+}
+
+/** A registered device the student can choose to sign out. Never contains tokens. */
+export interface DeviceChoice {
+  deviceId: string;
+  name: string;
+  platform: string;
+  kind: string;
+  lastSeenAt: string;
+}
+
 export type ClaimResult =
   | { ok: true; did?: string }
   | {
@@ -102,30 +121,45 @@ export type ClaimResult =
       message: string;
       current?: { name: string; platform: string; lastSeenAt: string };
       switchesLeft?: number;
+      /** DEVICE_LIMIT: the group that is full, its limit, and the devices the student may sign out. */
+      group?: DeviceGroup | "any";
+      max?: number;
+      devices?: DeviceChoice[];
     };
 
-/** JSON error for a failed claim (the apps read `code`). */
+/** JSON error for a failed claim (the apps and the website read `code`). */
 export function claimErrorResponse(r: Extract<ClaimResult, { ok: false }>): NextResponse {
   return NextResponse.json(
-    { success: false, code: r.code, message: r.message, current: r.current, switchesLeft: r.switchesLeft },
+    {
+      success: false, code: r.code, message: r.message, current: r.current, switchesLeft: r.switchesLeft,
+      group: r.group, max: r.max, devices: r.devices,
+    },
     { status: r.status },
   );
 }
 
-const kindLabel = (k: DeviceKind) => (k === "mobile" ? "phone or tablet" : "computer");
-const kindShort = (k: string) => (k === "mobile" ? "phone" : "computer");
+/** Words used in messages: "phone or tablet", "desktop", "website" (plural / "Use this …" forms). */
+const GROUP_WORDS: Record<DeviceGroup | "any", { plural: string; use: string }> = {
+  mobile: { plural: "phones or tablets", use: "phone" },
+  desktop: { plural: "desktops", use: "desktop" },
+  web: { plural: "websites (browsers)", use: "website" },
+  any: { plural: "devices", use: "device" },
+};
 
-/** e.g. "Each account works on up to 2 phones or tablets and 1 computer". */
-function limitsText(s: DeviceSettings): string {
-  const phones = `${s.maxMobile} ${s.maxMobile === 1 ? "phone or tablet" : "phones or tablets"}`;
-  const computers = `${s.maxDesktop} ${s.maxDesktop === 1 ? "computer" : "computers"}`;
-  return `Each account works on up to ${phones} and ${computers}`;
+const groupMax = (s: DeviceSettings, g: DeviceGroup) =>
+  g === "mobile" ? s.maxMobile : g === "desktop" ? s.maxDesktop : s.maxWeb;
+
+/** Prisma filter for the devices that share a limit with a device of group `g`. */
+function groupWhere(g: DeviceGroup | "any"): Prisma.StudentDeviceWhereInput {
+  if (g === "any") return {};
+  if (g === "web") return { platform: "web" };
+  return { kind: g, NOT: { platform: "web" } };
 }
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
 /** Replacements used in the current window (counting restarts after an admin reset). */
-async function switchesUsed(db: Db, userId: string, kind: DeviceKind | null, s: DeviceSettings): Promise<number> {
+async function switchesUsed(db: Db, userId: string, kind: string | null, s: DeviceSettings): Promise<number> {
   const windowStart = new Date(Date.now() - s.windowDays * 24 * 60 * 60 * 1000);
   const lastReset = await db.studentDeviceEvent.findFirst({
     where: { userId, action: "admin_reset" },
@@ -157,15 +191,17 @@ async function sendSwitchAlert(userId: string, from: string, to: string): Promis
 }
 
 /**
- * Called on sign-in. Registers the device, or reports a conflict, or (with
- * `replace`) moves the slot to this device and signs the old one out.
+ * Called on sign-in. Registers the device, or reports a conflict with the list
+ * of devices the student can sign out, or (with `replaceDeviceId`) signs out
+ * that chosen device and registers this one. Old apps send `replace: true`
+ * instead, which signs out the least recently used device.
  * Runs in a transaction holding a per-student lock, so two sign-ins at the same
  * moment on two devices can't both take the slot.
  */
 export async function claimDevice(
   user: { id: string; role: string },
   device: DeviceInfo | null,
-  opts: { replace?: boolean } = {},
+  opts: { replace?: boolean; replaceDeviceId?: string } = {},
 ): Promise<ClaimResult> {
   const s = deviceSettings();
   if (!isStudentRole(user.role)) return { ok: true };
@@ -176,9 +212,8 @@ export async function claimDevice(
     return { ok: true };
   }
   if (!s.enabled) return { ok: true, did: device.id };
-  // The website (browser) is not limited: it is never registered and never takes a slot.
-  if (device.platform === "web") return { ok: true };
 
+  const group = groupOf(device);
   let switched: { from: string; to: string } | null = null;
   let result: ClaimResult;
   try {
@@ -197,67 +232,78 @@ export async function claimDevice(
       return { ok: true, did: device.id };
     }
 
-    // "single" mode: one device in total. "per-kind": up to maxMobile phones/tablets and maxDesktop computers.
+    // "single" mode: one device in total. "per-kind": each group (phones, desktop app, website) has its own limit.
     const single = s.mode === "single";
-    const max = single ? 1 : device.kind === "mobile" ? s.maxMobile : s.maxDesktop;
+    const scope: DeviceGroup | "any" = single ? "any" : group;
+    const max = single ? 1 : groupMax(s, group);
     // Devices already registered in this group, least recently used first.
     const others = await tx.studentDevice.findMany({
-      where: {
-        userId: user.id,
-        ...(single ? {} : { kind: device.kind }),
-        revokedAt: null,
-        NOT: [{ deviceId: device.id }, { platform: "web" }], // browsers registered earlier don't count
-      },
+      where: { AND: [groupWhere(scope), { userId: user.id, revokedAt: null, NOT: { deviceId: device.id } }] },
       orderBy: { lastSeenAt: "asc" },
     });
-    const active = others[others.length - 1]; // most recently used, shown in messages
 
     const activate = () =>
       tx.studentDevice.upsert({
         where: { userId_deviceId: { userId: user.id, deviceId: device.id } },
-        create: { userId: user.id, kind: device.kind, deviceId: device.id, ...meta },
-        update: { kind: device.kind, ...meta, revokedAt: null, revokedBy: null },
+        create: { userId: user.id, kind: group, deviceId: device.id, ...meta },
+        update: { kind: group, ...meta, revokedAt: null, revokedBy: null },
       });
 
     if (others.length < max) {
       await activate();
       await tx.studentDeviceEvent.create({
-        data: { userId: user.id, kind: device.kind, deviceId: device.id, action: "register", actor: "student", detail: device.name },
+        data: { userId: user.id, kind: group, deviceId: device.id, action: "register", actor: "student", detail: device.name },
       });
       return { ok: true, did: device.id };
     }
 
-    const used = await switchesUsed(tx, user.id, single ? null : device.kind, s);
+    const words = GROUP_WORDS[scope];
+    const used = await switchesUsed(tx, user.id, single ? null : group, s);
     const switchesLeft = Math.max(0, s.switchLimit - used);
-    const otherLabel = single ? `device (${kindShort(active.kind)}: ${active.name || "unknown"})` : `${kindLabel(device.kind)} (${active.name || "unknown"})`;
-    const current = { name: active.name || `Another ${kindShort(active.kind)}`, platform: active.platform, lastSeenAt: active.lastSeenAt.toISOString() };
-    const here = single ? "device" : kindLabel(device.kind);
+    const choices: DeviceChoice[] = [...others].reverse().map((o) => ({
+      deviceId: o.deviceId, name: o.name || "Unknown device", platform: o.platform, kind: o.kind, lastSeenAt: o.lastSeenAt.toISOString(),
+    }));
+    const active = others[others.length - 1]; // most recently used (for old apps that show one device)
+    const current = { name: active.name || `Another ${words.use}`, platform: active.platform, lastSeenAt: active.lastSeenAt.toISOString() };
 
     if (switchesLeft <= 0) {
-      const message = s.switchLimit === 0 && !single
-        ? `This account already has ${others.length} registered ${kindLabel(device.kind)}${others.length === 1 ? "" : "s"} ` +
-          `(${others.map((o) => o.name || "unknown").join(", ")}). ` +
-          `${limitsText(s)}, and a registered device stays linked. ` +
-          `To use a different ${kindLabel(device.kind)}, please contact CodingKida support.`
-        : `This account is already used on another ${otherLabel}, and the device can't be changed again right now. Please contact CodingKida support.`;
-      return { ok: false, status: 403, code: "DEVICE_SWITCH_LIMIT", current, switchesLeft: 0, message };
+      const message = s.switchLimit === 0
+        ? `This account is already signed in on the maximum of ${max} ${words.plural} (${others.map((o) => o.name || "unknown").join(", ")}), ` +
+          `and a registered device stays linked. To use a different ${words.use}, please contact CodingKida support.`
+        : `You have already changed your ${words.use} ${s.switchLimit} times in the last ${s.windowDays} days. ` +
+          `Please try again later or contact CodingKida support.`;
+      return { ok: false, status: 403, code: "DEVICE_SWITCH_LIMIT", current, switchesLeft: 0, group: scope, max, message };
     }
-    if (!opts.replace) {
+
+    // The student picked a device from the list (new apps), or asked for the oldest to be replaced (old apps).
+    const need = others.length - max + 1; // normally 1; more only if extras were left over
+    let toRevoke: typeof others;
+    if (opts.replaceDeviceId) {
+      const chosen = others.find((o) => o.deviceId === opts.replaceDeviceId);
+      if (!chosen) {
+        // Stale or foreign id (the device was already signed out): ask again with the fresh list.
+        return {
+          ok: false, status: 409, code: "DEVICE_LIMIT", current, switchesLeft, group: scope, max, devices: choices,
+          message: "That device is no longer signed in. Please choose again.",
+        };
+      }
+      toRevoke = [chosen, ...others.filter((o) => o !== chosen).slice(0, need - 1)];
+    } else if (opts.replace) {
+      toRevoke = others.slice(0, need);
+    } else {
       return {
-        ok: false, status: 409, code: "DEVICE_LIMIT", current, switchesLeft,
-        message: `This account is already used on another ${otherLabel}. Use this ${here} instead? The other one will be signed out.`,
+        ok: false, status: 409, code: "DEVICE_LIMIT", current, switchesLeft, group: scope, max, devices: choices,
+        message: `This account is already signed in on the maximum of ${max} ${words.plural}. Use this ${words.use} instead? One of the others will be signed out.`,
       };
     }
 
-    // Sign out the least recently used device(s) so this one fits (also repairs any leftover extras).
-    const toRevoke = others.slice(0, others.length - max + 1);
     await tx.studentDevice.updateMany({
       where: { id: { in: toRevoke.map((o) => o.id) } },
       data: { revokedAt: now, revokedBy: "switch" },
     });
     await activate();
     await tx.studentDeviceEvent.create({
-      data: { userId: user.id, kind: single ? "any" : device.kind, deviceId: device.id, action: "switch", actor: "student", detail: `${toRevoke.map((o) => o.name).join(", ")} -> ${device.name}` },
+      data: { userId: user.id, kind: single ? "any" : group, deviceId: device.id, action: "switch", actor: "student", detail: `${toRevoke.map((o) => o.name).join(", ")} -> ${device.name}` },
     });
     switched = { from: toRevoke.map((o) => o.name).join(", "), to: device.name };
     return { ok: true, did: device.id };
@@ -272,7 +318,7 @@ export async function claimDevice(
   if (switched) {
     const sw = switched as { from: string; to: string };
     forgetUser(user.id);
-    logger.info("student-device", "switched", { userId: user.id, kind: device.kind });
+    logger.info("student-device", "switched", { userId: user.id, kind: group });
     sendSwitchAlert(user.id, sw.from, sw.to).catch(() => {});
   }
   return result;
@@ -349,11 +395,12 @@ export async function checkStudentDevice(user: JwtPayload | null | undefined): P
 // ── Admin ────────────────────────────────────────────────────────────────────
 export async function listStudentDevices(userId: string) {
   const s = deviceSettings();
-  const [devices, events, usedMobile, usedDesktop, usedAll] = await Promise.all([
+  const [devices, events, usedMobile, usedDesktop, usedWeb, usedAll] = await Promise.all([
     prisma.studentDevice.findMany({ where: { userId }, orderBy: [{ revokedAt: "asc" }, { lastSeenAt: "desc" }] }),
     prisma.studentDeviceEvent.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 20 }),
     switchesUsed(prisma, userId, "mobile", s),
     switchesUsed(prisma, userId, "desktop", s),
+    switchesUsed(prisma, userId, "web", s),
     switchesUsed(prisma, userId, null, s),
   ]);
   return {
@@ -366,6 +413,7 @@ export async function listStudentDevices(userId: string) {
     switchesLeft: {
       mobile: Math.max(0, s.switchLimit - usedMobile),
       desktop: Math.max(0, s.switchLimit - usedDesktop),
+      web: Math.max(0, s.switchLimit - usedWeb),
       any: Math.max(0, s.switchLimit - usedAll),
     },
     settings: s,

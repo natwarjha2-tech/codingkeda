@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 
-const GRADE_OPTIONS = ["Class 4–5", "Class 6–8", "Class 9–10", "Class 11–12"];
+const GRADE_OPTIONS = ["Class 1–3", "Class 4–5", "Class 6–8", "Class 9–10", "Class 11–12"];
 
 /** School demo request form. Posts to /api/school-inquiries. */
 export default function RequestDemoForm() {

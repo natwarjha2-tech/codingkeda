@@ -6,7 +6,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2, CheckCircle, Mail, Eye, EyeOff, Code, Users, BookOpen, TrendingUp } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { loginUser, saveToken, LoginError } from "@/services/auth";
-import { getWebDevice, confirmReplaceDevice } from "@/app/lib/web-device";
+import { getWebDevice, signInWithDeviceChoice, type DeviceLimitData } from "@/app/lib/web-device";
+import { useDeviceChoice } from "@/hooks/useDeviceChoice";
 import { consentBlocked } from "@/app/lib/consent-client";
 import SignupExtraFields from "@/components/SignupExtraFields";
 import { checkSignup } from "@/app/lib/signup-check";
@@ -120,6 +121,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { ask: askDevice, dialog: deviceDialog } = useDeviceChoice();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -175,15 +177,16 @@ function LoginForm() {
     if (password.length < 8) return setError("Password must be at least 8 characters!");
     setLoading(true);
     try {
-      let data;
-      try {
-        data = await loginUser({ email, password });
-      } catch (err) {
-        // Device limit: this account is used on another device. Ask to move it here.
-        if (err instanceof LoginError && err.code === "DEVICE_LIMIT" && confirmReplaceDevice(err.data)) {
-          data = await loginUser({ email, password }, true);
-        } else throw err;
-      }
+      // Device limit: the student picks which device to sign out, then the same password signs in here.
+      const data = await signInWithDeviceChoice(async (replaceDeviceId) => {
+        try {
+          return { done: await loginUser({ email, password }, replaceDeviceId) };
+        } catch (err) {
+          if (err instanceof LoginError && err.code === "DEVICE_LIMIT") return { limit: err.data as DeviceLimitData };
+          throw err;
+        }
+      }, askDevice);
+      if (!data) { setError("Sign-in cancelled. This account is already signed in on the maximum number of devices."); return; }
       saveToken(data.token);
       localStorage.setItem("userEmail", email);
       localStorage.setItem("user", JSON.stringify({ email, role: "user" }));
@@ -412,13 +415,15 @@ function LoginForm() {
                               if (!otpCode.trim() || otpCode.length !== 6) { setOtpMsg('Enter the 6-digit code.'); setOtpMsgType('error'); return; }
                               setOtpLoading(true); setOtpMsg('');
                               try {
-                                const verify = (replaceDevice: boolean) => fetch('/api/auth/verify-otp', {
-                                  method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({ email: otpEmail.trim(), otp: otpCode.trim(), device: getWebDevice(), replaceDevice }),
-                                }).then((r) => r.json());
-                                let data = await verify(false);
-                                // Device limit: the code is still valid, so ask and retry with it.
-                                if (!data.success && data.code === 'DEVICE_LIMIT' && confirmReplaceDevice(data)) data = await verify(true);
+                                // Device limit: the code is still valid, so the student picks a device and the same code signs in here.
+                                const data = await signInWithDeviceChoice(async (replaceDeviceId) => {
+                                  const d = await fetch('/api/auth/verify-otp', {
+                                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ email: otpEmail.trim(), otp: otpCode.trim(), device: getWebDevice(), replaceDeviceId }),
+                                  }).then((r) => r.json());
+                                  return !d.success && d.code === 'DEVICE_LIMIT' ? { limit: d as DeviceLimitData } : { done: d };
+                                }, askDevice);
+                                if (!data) { setOtpMsg('Sign-in cancelled. This account is already signed in on the maximum number of devices.'); setOtpMsgType('error'); setOtpLoading(false); return; }
                                 if (data.success && data.token) {
                                   localStorage.setItem('token', data.token);
                                   localStorage.setItem('userEmail', data.user.email || '');
@@ -543,6 +548,7 @@ function LoginForm() {
       <AnimatePresence>
         {showForgot && <ForgotPasswordModal onClose={() => setShowForgot(false)} />}
       </AnimatePresence>
+      {deviceDialog}
     </>
   );
 }

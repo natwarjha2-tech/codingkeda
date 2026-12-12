@@ -3,7 +3,7 @@ import KidsPage, { PageHeader } from "@/components/site/KidsPage";
 import RequestDemoForm from "@/components/site/RequestDemoForm";
 
 export const metadata: Metadata = {
-  title: "CodingKida for schools: coding curriculum for Class 4–12",
+  title: "CodingKida for schools: coding curriculum for Class 1–12",
   description: "Ready-made coding lessons, quizzes, exercises and progress reports for schools. Request a free demo.",
   alternates: { canonical: "/for-schools" },
 };
@@ -25,7 +25,7 @@ const STEPS = [
 ];
 
 const FAQS = [
-  { q: "Which classes does it cover?", a: "Class 4 to Class 12, from first programs to data structures and projects." },
+  { q: "Which classes does it cover?", a: "Class 1 to Class 12, from first programs to data structures and projects." },
   { q: "Do we need a computer lab?", a: "A lab is best for coding, but lessons and quizzes also work on phones and tablets." },
   { q: "Can the school see student progress?", a: "Progress, quiz scores and exercises are tracked for every student, and our team can share progress reports with the school." },
   { q: "How is pricing decided for schools?", a: "It depends on the number of students and courses. We share a quote after the demo." },
@@ -37,7 +37,7 @@ export default function ForSchoolsPage() {
       <PageHeader
         badge="🏫 For schools"
         title={<>Coding for every class in <span className="text-[#0EA5E9]">your school</span></>}
-        text="A complete, fun coding programme for Class 4 to 12, with lessons, practice, live classes and progress reports."
+        text="A complete, fun coding programme for Class 1 to 12, with lessons, practice, live classes and progress reports."
         tint="from-[#E0F2FE] via-[#FFFBF5] to-[#EDE9FE]"
       />
 

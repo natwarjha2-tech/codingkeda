@@ -70,7 +70,7 @@ export default function RoleStrip() {
               <span className="w-14 h-14 rounded-full bg-white flex items-center justify-center text-3xl shadow-sm">🏫</span>
               <h3 className="text-2xl font-black text-[#1E1B4B]">I&apos;m a school</h3>
             </div>
-            <p className="mt-3 text-[#374151]">A ready-made coding programme for Class 4 to 12.</p>
+            <p className="mt-3 text-[#374151]">A ready-made coding programme for Class 1 to 12.</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {SCHOOL.map((p) => <li key={p} className="rounded-full bg-white px-3 py-1 text-xs font-black text-[#374151]">{p}</li>)}
             </ul>

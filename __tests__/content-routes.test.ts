@@ -26,9 +26,14 @@ jest.mock("@/app/lib/prisma", () => ({
 
 jest.mock("@/app/lib/gemini", () => ({
   callGemini: jest.fn(),
+  callGeminiDetailed: jest.fn(),
   callGeminiStream: jest.fn(),
   callGeminiJSON: jest.fn(),
   isGeminiConfigured: jest.fn(() => true),
+}));
+// Parent-consent gate (DPDP) passes in these route tests; it has its own tests.
+jest.mock("@/app/services/parent-consent.service", () => ({
+  checkParentConsent: jest.fn(),
 }));
 jest.mock("@/app/lib/rag", () => ({
   searchChunks: jest.fn().mockResolvedValue([]),
@@ -204,14 +209,55 @@ describe("POST /api/exercise (submit)", () => {
     expect(body.submissionId).toBe("sub1");
   });
 
-  it("falls back to a length heuristic when Gemini is off", async () => {
+  it("503 AI_UNAVAILABLE and saves nothing when Gemini is off (no length guess)", async () => {
     mGeminiCfg.mockReturnValue(false);
     mExerciseFind.mockResolvedValue({ id: "e1", description: "add" } as never);
-    mSubCreate.mockResolvedValue({ id: "sub2" } as never);
     const res = await exerciseSubmit(makeReq({ token: USER, body: { exerciseId: "e1", code: "return a+b;", courseId: "c1" } }));
     const body = await readJson(res);
+    expect(res.status).toBe(503);
+    expect(body.success).toBe(false);
+    expect(body.code).toBe("AI_UNAVAILABLE");
+    expect(mGeminiJSON).not.toHaveBeenCalled();
+    expect(mSubCreate).not.toHaveBeenCalled();
+  });
+
+  it("503 AI_UNAVAILABLE and saves nothing when the AI is busy / timed out (null)", async () => {
+    mExerciseFind.mockResolvedValue({ id: "e1", title: "Sum", description: "add", solution: "a+b" } as never);
+    mGeminiJSON.mockResolvedValue(null as never);
+    const res = await exerciseSubmit(makeReq({ token: USER, body: { exerciseId: "e1", code: "totally wrong", courseId: "c1" } }));
+    const body = await readJson(res);
+    expect(res.status).toBe(503);
+    expect(body.code).toBe("AI_UNAVAILABLE");
+    expect(body.message).toMatch(/busy/i);
+    expect(res.headers.get("Retry-After")).toBe("30");
+    expect(mSubCreate).not.toHaveBeenCalled();
+  });
+
+  it("503 when the AI answer has no clear verdict", async () => {
+    mExerciseFind.mockResolvedValue({ id: "e1", description: "add" } as never);
+    mGeminiJSON.mockResolvedValue({ feedback: "hmm" } as never);
+    const res = await exerciseSubmit(makeReq({ token: USER, body: { exerciseId: "e1", code: "x = 1", courseId: "c1" } }));
+    expect(res.status).toBe(503);
+    expect(mSubCreate).not.toHaveBeenCalled();
+  });
+
+  it("saves a failed submission when the AI says wrong", async () => {
+    mExerciseFind.mockResolvedValue({ id: "e1", description: "add" } as never);
+    mGeminiJSON.mockResolvedValue({ passed: false, feedback: "Use +" } as never);
+    mSubCreate.mockResolvedValue({ id: "sub3" } as never);
+    const res = await exerciseSubmit(makeReq({ token: USER, body: { exerciseId: "e1", code: "a-b", courseId: "c1" } }));
+    const body = await readJson(res);
     expect(res.status).toBe(200);
-    expect(body.passed).toBe(true); // length >= 10
+    expect(body.passed).toBe(false);
+    expect(body.message).toBe("Use +");
+  });
+
+  it("grades with a 50s total budget and JSON output", async () => {
+    mExerciseFind.mockResolvedValue({ id: "e1", description: "add" } as never);
+    mGeminiJSON.mockResolvedValue({ passed: true, feedback: "ok" } as never);
+    mSubCreate.mockResolvedValue({ id: "sub4" } as never);
+    await exerciseSubmit(makeReq({ token: USER, body: { exerciseId: "e1", code: "a+b", courseId: "c1" } }));
+    expect(mGeminiJSON.mock.calls[0][1]).toMatchObject({ totalTimeoutMs: 50000, responseMimeType: "application/json", maxOutputTokens: 1024 });
   });
 });
 

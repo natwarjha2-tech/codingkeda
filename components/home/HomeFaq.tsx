@@ -3,7 +3,7 @@ import { PLAN_PRICE, ACCESS_DAYS, rupees } from "@/app/lib/pricing";
 const months = Math.round(ACCESS_DAYS / 30);
 
 const FAQS = [
-  { q: "Which class is CodingKida for?", a: "For school students from Class 4 to Class 12. Beginners are welcome; no coding experience is needed." },
+  { q: "Which class is CodingKida for?", a: "For school students from Class 1 to Class 12. Beginners are welcome; no coding experience is needed." },
   { q: "Does my child need a laptop?", a: "No. Lessons, quizzes and coding work on the CodingKida phone app. The desktop app on a laptop or computer gives a bigger screen for coding." },
   { q: "How much does it cost?", a: `A plan costs ${rupees(PLAN_PRICE)} for ${months} months of full access. You pay once; there is no monthly bill.` },
   { q: "What are medals, coins and XP?", a: "Top quiz and coding scores win Gold, Silver or Bronze medals and coins. Coins can be used in CK Mall. XP is earned for every video, quiz and exercise, and every 100 XP is a new level." },

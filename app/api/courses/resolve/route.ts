@@ -11,9 +11,7 @@ import { prisma } from "@/app/lib/prisma";
 // Package-to-course mapping
 // Maps frontend package names to DB course search criteria
 const PACKAGE_COURSE_MAP: Record<string, { category?: string; fallbackSearch: string }> = {
-  "ZenZ Package": { category: "Programming", fallbackSearch: "Java" },
   "ZenAlpha Package": { category: "Web Dev", fallbackSearch: "MERN" },
-  "ZenZ": { category: "Programming", fallbackSearch: "Java" },
   "ZenAlpha": { category: "Web Dev", fallbackSearch: "MERN" },
 };
 

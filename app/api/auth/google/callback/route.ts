@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { signToken, tokenTtlFor } from "@/app/lib/auth";
 import { cancelDeletionOnSignIn } from "@/app/services/account-deletion.service";
+import { SITE_URL } from "@/app/lib/site";
 
 /**
  * GET /api/auth/google/callback
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get("code");
   const error = searchParams.get("error");
 
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://www.codingkida.com";
+  const baseUrl = SITE_URL;
 
   // User denied access
   if (error || !code) {
