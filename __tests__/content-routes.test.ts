@@ -39,7 +39,7 @@ jest.mock("@/app/lib/rag", () => ({
   searchChunks: jest.fn().mockResolvedValue([]),
   resolveSources: jest.fn().mockResolvedValue([]),
 }));
-jest.mock("@/app/api/tts/route", () => ({
+jest.mock("@/app/lib/tts", () => ({
   synthesizeSpeech: jest.fn().mockResolvedValue(null),
 }));
 jest.mock("@/app/lib/sync-student", () => ({

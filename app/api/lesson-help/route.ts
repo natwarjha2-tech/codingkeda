@@ -6,7 +6,7 @@ import { callGeminiDetailed, callGeminiStream, isGeminiConfigured, type GeminiFa
 import { codoErrorFor, codoErrorResponse, isOurProblem } from "@/app/lib/codo-errors";
 import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { searchChunks, resolveSources } from "@/app/lib/rag";
-import { synthesizeSpeech } from "@/app/api/tts/route";
+import { synthesizeSpeech } from "@/app/lib/tts";
 import { hasOptionA, isCurrentVoice } from "@/app/lib/speech-text";
 import { logger } from "@/app/lib/logger";
 

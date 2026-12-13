@@ -1,6 +1,6 @@
 import { prisma } from "@/app/lib/prisma";
 import { apiSuccess } from "@/app/lib/response";
-import { synthesizeSpeech } from "@/app/api/tts/route";
+import { synthesizeSpeech } from "@/app/lib/tts";
 
 /**
  * GET /api/codo-scripts
