@@ -138,7 +138,8 @@ export default async function PrivacyPage({
           <tr><td>ElevenLabs and Google Cloud Text-to-Speech</td><td>Codo&apos;s voice</td><td>The text of Codo&apos;s answer</td></tr>
           <tr><td>Razorpay</td><td>Payments</td><td>Order amount, what was bought and the account email; you give your card or UPI details to Razorpay directly</td></tr>
           <tr><td>Meta (WhatsApp Business)</td><td>Parent verification codes and weekly reports</td><td>Parent phone number, the child&apos;s name and a weekly progress summary (only if the parent agreed to weekly reports)</td></tr>
-          <tr><td>Zoho (Zoho Mail)</td><td>Login codes, parent codes, account emails</td><td>Email address and the message</td></tr>
+          <tr><td>Google (Gmail)</td><td>Sending login codes, parent codes and account emails</td><td>Email address and the message</td></tr>
+          <tr><td>Zoho (Zoho Mail)</td><td>Our support mailbox, when you write to us</td><td>Your email and what you write</td></tr>
           <tr><td>Expo (push notifications)</td><td>Notifications on the mobile app</td><td>Device push token and the notification text</td></tr>
           <tr><td>Grafana Cloud</td><td>Service monitoring</td><td>Counts and statistics linked to an account number, never names, emails or phone numbers</td></tr>
           <tr><td>Google sign-in</td><td>Only if you choose &quot;Sign in with Google&quot;</td><td>Your Google name and email</td></tr>

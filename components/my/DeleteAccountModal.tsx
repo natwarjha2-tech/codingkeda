@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { api } from "@/app/my/api";
-import { logoutUser } from "@/services/auth";
+import { getToken, logoutUser } from "@/services/auth";
 
 /** Same 2-step flow as the desktop app: type DELETE → email code → scheduled deletion (30 days). */
 export default function DeleteAccountModal({ onClose }: { onClose: () => void }) {
@@ -21,6 +21,26 @@ export default function DeleteAccountModal({ onClose }: { onClose: () => void })
     catch (e) { setMsg(e instanceof Error ? e.message : "Something went wrong."); }
     finally { setBusy(false); }
   };
+  // Copy of everything we hold about the account (DPDP right to access), as a JSON file.
+  const downloadData = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const token = getToken();
+      const res = await fetch("/api/account/export", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || "Could not download your data.");
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "codingkida-my-data.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Could not download your data."); }
+    finally { setBusy(false); }
+  };
+
   const del = async () => {
     if (!window.confirm("Delete your CodingKida account? You will be signed out of all devices. It is deleted permanently after 30 days unless you sign in again.")) return;
     setBusy(true); setMsg("");
@@ -45,6 +65,14 @@ export default function DeleteAccountModal({ onClose }: { onClose: () => void })
           <li>Progress, coins, badges, certificates and purchased courses can&apos;t be recovered. Purchases are not refunded.</li>
           <li>Payment records are kept only where the law requires, without your name or email.</li>
         </ul>
+        {step === 1 && (
+          <div className="mb-4 rounded-lg border border-white/10 bg-white/5 p-3">
+            <div className="text-slate-300">Want a copy of your data first?</div>
+            <button onClick={downloadData} disabled={busy} className="mt-2 w-full rounded-lg bg-slate-700 py-2.5 font-bold text-white disabled:opacity-50">
+              ⬇ Download my data
+            </button>
+          </div>
+        )}
         {step === 1 ? (
           <>
             <label className="block text-slate-400">Why are you leaving? (optional)</label>
