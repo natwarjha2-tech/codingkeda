@@ -19,6 +19,7 @@
 import { prisma } from "@/app/lib/prisma";
 import { resolveJoinAccess } from "@/app/lib/live/live-permissions";
 import { LIVE_CHAT_RETENTION_DAYS } from "@/app/lib/live/live-config";
+import { publicName } from "@/app/lib/name";
 
 const MESSAGE_MAX = 4000;
 const REACTION_MAX = 32;
@@ -178,7 +179,7 @@ export async function postChatMessage(opts: {
       liveClassId: created.liveClassId,
       senderId: created.senderId,
       senderRole: created.senderRole,
-      senderName: opts.requesterName || "User",
+      senderName: created.senderRole === "student" ? publicName(opts.requesterName) : opts.requesterName || "User",
       message: created.message,
       messageType: created.messageType,
       replyToMessageId: created.replyToMessageId,
@@ -257,7 +258,8 @@ export async function getChatMessages(opts: {
     liveClassId: m.liveClassId,
     senderId: m.senderId,
     senderRole: m.senderRole,
-    senderName: nameMap.get(m.senderId) || "User",
+    // Other students see a student only as first name + last initial (child privacy). Teachers keep their name.
+    senderName: m.senderRole === "student" ? publicName(nameMap.get(m.senderId)) : nameMap.get(m.senderId) || "User",
     message: m.message,
     messageType: m.messageType,
     replyToMessageId: m.replyToMessageId,

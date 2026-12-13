@@ -21,6 +21,7 @@ import {
 import { searchChunks } from "@/app/lib/rag";
 import { callGemini, isGeminiConfigured } from "@/app/lib/gemini";
 import { logger } from "@/app/lib/logger";
+import { publicName } from "@/app/lib/name";
 
 const PREVIEW_MAX = 120;
 
@@ -134,7 +135,8 @@ export async function getLessonMessages(
     courseId: m.courseId,
     senderId: m.senderId,
     senderRole: m.senderRole,
-    senderName: nameMap.get(m.senderId) || "User",
+    // Other students see a student only as first name + last initial (child privacy). Instructors and Codo keep their name.
+    senderName: m.senderRole === "student" ? publicName(nameMap.get(m.senderId)) : nameMap.get(m.senderId) || "User",
     text: m.text,
     parentId: m.parentId,
     createdAt: m.createdAt.toISOString(),
@@ -278,7 +280,7 @@ export async function postLessonMessage(opts: {
       courseId: created.courseId,
       senderId: created.senderId,
       senderRole: created.senderRole,
-      senderName: opts.senderName || "User",
+      senderName: created.senderRole === "student" ? publicName(opts.senderName) : opts.senderName || "User",
       text: created.text,
       parentId: created.parentId,
       createdAt: created.createdAt.toISOString(),

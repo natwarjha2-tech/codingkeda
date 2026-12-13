@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
 import { LEGAL } from "@/app/lib/legal";
+import { deviceSettings } from "@/app/services/student-device.service";
 
 export const metadata: Metadata = {
   title: "Terms and Conditions | CodingKida",
@@ -14,6 +15,8 @@ export default async function TermsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const embed = (await searchParams).embed === "1";
+  // Same settings the sign-in code enforces, so the Terms always describe the real limit.
+  const devices = deviceSettings();
   return (
     <LegalPage title="Terms and Conditions" effective={LEGAL.termsEffective} embed={embed}>
       <p>
@@ -66,12 +69,20 @@ export default async function TermsPage({
       <ul>
         <li>Give accurate information when you register and keep it up to date.</li>
         <li>Keep your password and login codes secret. You are responsible for activity on your account.</li>
-        <li>
-          <b>Registered devices.</b> An account can be used on up to 2 phones or tablets and 1 computer. A device is registered the
-          first time you sign in on it and stays registered after you log out. A different device is refused once these places are
-          full. Contact support if you need to change a registered device, for example after you replace or reset your phone or
-          computer. The website is not limited.
-        </li>
+        {devices.enabled && (
+          <li>
+            <b>Registered devices.</b>{" "}
+            {devices.mode === "single"
+              ? "An account can be signed in on one device at a time (a phone, tablet, computer or browser)."
+              : `An account can be signed in on up to ${devices.maxMobile} phones or tablets, ${devices.maxDesktop} computers with the CodingKida desktop app and ${devices.maxWeb} web browsers at the same time.`}{" "}
+            A device is registered the first time you sign in on it and stays registered after you log out. When all places are full,
+            you can choose one of your registered devices to sign out and use the new one instead
+            {devices.switchLimit > 0
+              ? `, up to ${devices.switchLimit} times in ${devices.windowDays} days. After that, contact support to change a device.`
+              : ". To change a registered device, contact support."}{" "}
+            This protects your account and stops course access being shared.
+          </li>
+        )}
         <li>Do not share, sell, rent or transfer your account or course access.</li>
         <li>Tell us straight away if you think someone else has used your account.</li>
       </ul>
@@ -86,6 +97,12 @@ export default async function TermsPage({
           {LEGAL.refundCondition}. Write to {LEGAL.supportEmail} with your order ID. Approved refunds go back to the original payment
           method within {LEGAL.refundProcessingDays} working days. Codo Sparks that have already been used, and courses accessed after
           the refund period, are not refundable. If a payment was taken twice or by mistake, we refund it in full.
+        </li>
+        <li>
+          <b>Purchases inside the Android app.</b> If you buy a course inside the CodingKida Android app, the payment is made through
+          Google Play and Google Play&apos;s terms also apply. You can ask for a refund under the rules above by writing to{" "}
+          {LEGAL.supportEmail}, or ask Google Play for a refund under its own refund policy. If Google refunds a purchase, access to that
+          course ends.
         </li>
         <li>Cancellation: you can stop using a course at any time. Access stays until the end of the period you paid for.</li>
         <li>We may change prices or course content. A change does not affect courses you have already paid for.</li>
@@ -148,6 +165,20 @@ export default async function TermsPage({
         revocable licence to use it for your own learning. Code you write in the editor stays yours. You allow us to store it so we can
         run it and show it back to you.
       </p>
+      <p>
+        <b>What you post.</b> Questions, answers and messages you post in lesson chat or live-class chat stay yours. You allow us to
+        store them and show them to the teachers and students of that course or class, so that doubts can be answered. You are
+        responsible for what you post, and we may remove anything that breaks these Terms.
+      </p>
+
+      <h2>10A. Messages we send you</h2>
+      <p>
+        By creating an account you agree that we may contact you, and for a child the parent or guardian, by email, WhatsApp, app
+        notifications or phone about your account, login codes, payments, classes and progress reports. We may also send app
+        notifications about new courses and features. You can turn off app notifications in your phone settings, and a parent can stop
+        weekly reports at any time. Messages needed for security or the law (such as login codes or changes to these Terms) can&apos;t
+        be turned off.
+      </p>
 
       <h2>11. Privacy and children&apos;s data</h2>
       <p>
@@ -161,9 +192,11 @@ export default async function TermsPage({
         You can delete your account in the app (Profile, then Delete Account) or on the <Link href="/delete-account">delete account page</Link>.
         We send a confirmation code to your email. The account is then scheduled for deletion and kept for 30 days. If you sign in during
         those 30 days, the deletion is cancelled. After 30 days your personal information is erased or anonymised. We keep payment and
-        enrolment records, and anonymous learning statistics, where the law requires or for accounting. A parent or guardian can also
-        ask us to delete their child&apos;s account, or withdraw their consent, by writing to {LEGAL.privacyEmail} from the parent email
-        we have on file.
+        enrolment records because tax and company law require them, certificates under the name &quot;Deleted user&quot; so they can
+        still be checked as genuine, and anonymous learning statistics. A parent or guardian can withdraw consent at any time on the{" "}
+        <Link href="/parent/withdraw-consent">withdraw consent page</Link>, switch chat off on the{" "}
+        <Link href="/parent/controls">parent controls page</Link>, or ask us to delete their child&apos;s account by writing to{" "}
+        {LEGAL.privacyEmail} from the parent email we have on file.
       </p>
 
       <h2>13. Availability and changes</h2>
@@ -188,10 +221,27 @@ export default async function TermsPage({
 
       <h2>16. Third-party services</h2>
       <p>
-        The Platform uses third-party services such as Razorpay (payments), Amazon Web Services (hosting, storage, video and live
-        classes), Google (Gemini AI, sign-in), ElevenLabs (Codo&apos;s voice) and WhatsApp (parent messages). The full list is in our{" "}
+        The Platform uses third-party services such as Razorpay (website payments), Google Play (purchases in the Android app), Amazon Web Services (hosting, storage, video and live
+        classes), Google (Gemini AI, sign-in, sending our emails), ElevenLabs (Codo&apos;s voice) and WhatsApp (parent messages). The full list is in our{" "}
         <Link href="/privacy">Privacy Policy</Link>. Their own terms and privacy policies also apply to those services.
       </p>
+
+      <h2>16A. Your responsibility (indemnity)</h2>
+      <p>
+        If you break these Terms or the law while using the Platform, for example by copying and selling our videos or posting someone
+        else&apos;s private information, and this causes a claim or loss for CodingKida, you agree to make good that loss, to the extent
+        the law allows. For a child, this applies to the parent or guardian who accepted these Terms. This does not apply to loss we
+        cause ourselves.
+      </p>
+
+      <h2>16B. General</h2>
+      <ul>
+        <li>If a court finds any part of these Terms invalid, the rest stays in force.</li>
+        <li>If we don&apos;t enforce a right straight away, we have not given it up.</li>
+        <li>You may not transfer your account or these Terms to someone else. We may transfer them to a company that takes over our business, and we will tell you if that happens.</li>
+        <li>These Terms, together with the Privacy Policy and any course-specific terms shown before you pay, are the full agreement between you and us about the Platform.</li>
+        <li>We are not responsible for delays or failures caused by events outside our reasonable control, such as power or internet outages, natural disasters or government action.</li>
+      </ul>
 
       <h2>17. Changes to these Terms</h2>
       <p>

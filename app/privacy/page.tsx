@@ -31,7 +31,7 @@ export default async function PrivacyPage({
         <li>
           We check this consent before the child starts learning. For a student under 18 (or whose age we don&apos;t know) we collect the
           date of birth and the parent or guardian&apos;s name, email and phone number, and we send a one-time code to the parent&apos;s
-          email (and to their WhatsApp). By sharing the code, the parent confirms they are the child&apos;s parent or legal guardian, that
+          email (and, where WhatsApp verification is available, to their WhatsApp). By sharing the code, the parent confirms they are the child&apos;s parent or legal guardian, that
           they are 18 or older, and that they agree to this policy. Until then, the child can&apos;t use lessons, Codo AI help, chat, live
           classes, quizzes or the code editor.
         </li>
@@ -119,8 +119,19 @@ export default async function PrivacyPage({
         <li>To show progress and send reports to the student and the parent or guardian.</li>
         <li>To process payments and prevent fraud and account sharing.</li>
         <li>To send service messages, such as login codes, new-device alerts, class reminders and account notices.</li>
+        <li>
+          To tell you about new courses and features in the app (for example a notification when a new course is added). You can turn
+          off app notifications in your phone settings, and a parent can stop weekly reports at any time. We do not send marketing
+          messages to children from other companies, and we never sell or rent contact details.
+        </li>
         <li>To keep the platform safe and to improve it.</li>
       </ul>
+      <p>
+        <b>What other students can see.</b> Questions and messages you post in a lesson chat are visible to the other students
+        enrolled in that course, and live-class chat is visible to everyone in that class. Other students see you only by first name
+        and last initial (for example &quot;Rahul S.&quot;); teachers are shown by their name. Please do not post phone numbers,
+        addresses, school names or passwords in chat.
+      </p>
 
       <h2>4. Who we share data with</h2>
       <p>
@@ -136,7 +147,8 @@ export default async function PrivacyPage({
           <tr><td>Neon</td><td>Database hosting (servers in Singapore)</td><td>All account and learning data we store</td></tr>
           <tr><td>Google (Gemini AI)</td><td>Codo AI help, explanations and code feedback</td><td>The question, recent chat messages and code you send to Codo. We do not send your name, email or other contact details</td></tr>
           <tr><td>ElevenLabs and Google Cloud Text-to-Speech</td><td>Codo&apos;s voice</td><td>The text of Codo&apos;s answer</td></tr>
-          <tr><td>Razorpay</td><td>Payments</td><td>Order amount, what was bought and the account email; you give your card or UPI details to Razorpay directly</td></tr>
+          <tr><td>Razorpay</td><td>Payments on our website and desktop app</td><td>Order amount, what was bought and the account email; you give your card or UPI details to Razorpay directly</td></tr>
+          <tr><td>Google Play</td><td>Payments when you buy inside the Android app</td><td>What was bought and a purchase reference. Your payment details stay with Google; we never receive them</td></tr>
           <tr><td>Meta (WhatsApp Business)</td><td>Parent verification codes and weekly reports</td><td>Parent phone number, the child&apos;s name and a weekly progress summary (only if the parent agreed to weekly reports)</td></tr>
           <tr><td>Google (Gmail)</td><td>Sending login codes, parent codes and account emails</td><td>Email address and the message</td></tr>
           <tr><td>Zoho (Zoho Mail)</td><td>Our support mailbox, when you write to us</td><td>Your email and what you write</td></tr>
@@ -150,6 +162,11 @@ export default async function PrivacyPage({
         database is stored in Singapore, live-class recordings are processed in the United States before being stored in Mumbai, and
         some other providers (such as Google, ElevenLabs and Meta) process data outside India. We only transfer data to countries the Government of India has not
         restricted.
+      </p>
+      <p>
+        <b>If the company changes hands.</b> If CodingKida is merged with or bought by another company, personal data may pass to the
+        new owner as part of the business. The new owner must keep using it only as this policy describes, and we will tell you before
+        that happens.
       </p>
 
       <h2>5. How long we keep data</h2>
@@ -196,8 +213,10 @@ export default async function PrivacyPage({
           Delete the account. In the app go to Profile, then Delete Account, or use the{" "}
           <Link href="/delete-account">delete account page</Link>. You confirm with a code sent to your email. After 30 days the account
           is permanently erased or anonymised: name, email, password, photo, phone, school, birthday, parent details, devices, push tokens,
-          notifications, chat messages and saved code. Certificates stay on record under the name Deleted user. We keep payments,
-          enrolments and anonymous learning statistics.
+          notifications, chat messages and saved code. Certificates stay on record under the name Deleted user, so that a certificate already given to a school
+          or employer can still be checked as genuine. We keep payment and enrolment records because tax and company law
+          require us to (usually for 8 years), linked only to the anonymised account and never to your name or email. We
+          also keep anonymous learning statistics, which no longer identify anyone.
         </li>
         <li>
           Withdraw consent. This is as easy as giving it: a parent or guardian can use the{" "}
