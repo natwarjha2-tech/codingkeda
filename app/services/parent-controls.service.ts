@@ -21,6 +21,7 @@ import { isValidEmail } from "@/app/lib/validation";
 import { publicName } from "@/app/lib/name";
 import { LEGAL } from "@/app/lib/legal";
 import type { JwtPayload } from "@/app/lib/auth";
+import { getParentReportConsent, setParentReportConsent } from "@/app/services/weekly-report.service";
 
 const PURPOSE = "parent-controls";
 const LINK_TTL = "30m";
@@ -94,10 +95,21 @@ async function verify(token: string): Promise<ControlsClaim & { child: string }>
   return { ...claim, child: publicName(user.name) };
 }
 
-export async function getControls(token: string): Promise<{ child: string; chatDisabled: boolean }> {
+export async function getControls(token: string): Promise<{ child: string; chatDisabled: boolean; reportsOn: boolean }> {
   const claim = await verify(token);
-  const row = await prisma.parentConsent.findUnique({ where: { userId: claim.userId }, select: { chatDisabled: true } });
-  return { child: claim.child, chatDisabled: !!row?.chatDisabled };
+  const [row, reportsOn] = await Promise.all([
+    prisma.parentConsent.findUnique({ where: { userId: claim.userId }, select: { chatDisabled: true } }),
+    getParentReportConsent(claim.userId),
+  ]);
+  return { child: claim.child, chatDisabled: !!row?.chatDisabled, reportsOn };
+}
+
+/** Parent switches the weekly WhatsApp progress report on or off. */
+export async function setReports(token: string, on: boolean): Promise<{ child: string; reportsOn: boolean }> {
+  const claim = await verify(token);
+  await setParentReportConsent(claim.userId, on, "parent_controls");
+  logger.success("parent-controls", on ? "reports_on" : "reports_off", { userId: claim.userId });
+  return { child: claim.child, reportsOn: on };
 }
 
 export async function setChatDisabled(token: string, chatDisabled: boolean): Promise<{ child: string; chatDisabled: boolean }> {

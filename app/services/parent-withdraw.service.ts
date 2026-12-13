@@ -21,6 +21,7 @@ import { publicName } from "@/app/lib/name";
 import { LEGAL } from "@/app/lib/legal";
 import { forgetConsent } from "@/app/services/parent-consent.service";
 import { recordConsent } from "@/app/services/consent-record.service";
+import { setParentReportConsent } from "@/app/services/weekly-report.service";
 
 const PURPOSE = "parent-withdraw";
 const LINK_TTL = "30m";
@@ -103,6 +104,8 @@ export async function confirmWithdrawal(token: string): Promise<{ child: string 
     update: { verifiedEmail: null, verifiedAt: null, codeHash: null, expiresAt: null, attempts: 0, deadlineAt: now },
   });
   forgetConsent(claim.userId);
+  // Withdrawn consent stops everything, including the weekly WhatsApp report.
+  await setParentReportConsent(claim.userId, false, "parent_withdraw").catch(() => {});
   await recordConsent({ userId: claim.userId, type: "parent_consent_withdrawn", channel: "parent_email", parentEmail: claim.parentEmail });
   logger.success("parent-withdraw", "consent_withdrawn", { userId: claim.userId });
 

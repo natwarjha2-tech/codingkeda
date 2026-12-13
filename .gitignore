@@ -65,3 +65,7 @@ _replicate.cjs
 
 # Kiro editor spec drafts (local only)
 /.kiro/specs/
+
+# Markdown docs are local only (never push). Files git already tracks
+# stay tracked until removed with `git rm --cached <file>`.
+*.md

@@ -154,8 +154,9 @@ export default async function TermsPage({
       <p>
         We record learning activity such as lessons completed, exercises and quizzes attempted, scores and active learning time, to show
         progress and to send reports. Learning time counts only while the learner is actively using a learning screen or watching a
-        video. If a parent or guardian gives us a WhatsApp number, we may send weekly progress reports to it. They can ask us to stop at
-        any time.
+        video. If a parent or guardian gives us a WhatsApp number, verifies it with a code and agrees to receive reports, we send a weekly
+        progress report to that number. They can stop it at any time by replying STOP or on the{" "}
+        <Link href="/parent/controls">parent controls page</Link>. Withdrawing consent also stops the reports.
       </p>
 
       <h2>10. Intellectual property</h2>
@@ -176,7 +177,8 @@ export default async function TermsPage({
         By creating an account you agree that we may contact you, and for a child the parent or guardian, by email, WhatsApp, app
         notifications or phone about your account, login codes, payments, classes and progress reports. We may also send app
         notifications about new courses and features. You can turn off app notifications in your phone settings, and a parent can stop
-        weekly reports at any time. Messages needed for security or the law (such as login codes or changes to these Terms) can&apos;t
+        weekly WhatsApp reports at any time by replying STOP or on the <Link href="/parent/controls">parent controls page</Link>.
+        Messages needed for security or the law (such as login codes or changes to these Terms) can&apos;t
         be turned off.
       </p>
 

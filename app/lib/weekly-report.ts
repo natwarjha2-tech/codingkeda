@@ -5,18 +5,23 @@
  * name: weekly_learning_report (category Utility). Body (line breaks are allowed
  * in the template text, NOT inside a variable value):
  *
- *   Hello {{1}}, here is the weekly learning report from CodingKida for {{2}} ({{3}}).
+ *   📊 *Weekly Learning Report*
  *
- *   Learning time: {{4}}.
- *   Active days: {{5}}.
- *   Lessons completed: {{6}}.
- *   Coding exercises completed: {{7}}.
- *   Quizzes: {{8}}.
- *   Rewards: {{9}}.
+ *   Hello {{1}}, here is the CodingKida report for *{{2}}* ({{3}}).
  *
- *   {{10}}
+ *   ⏱️ Learning time: *{{4}}*
+ *   📅 Active days: *{{5}}*
+ *   ✅ Lessons done: *{{6}}*
+ *   💻 Exercises solved: *{{7}}*
+ *   📝 Quizzes: *{{8}}*
+ *   🪙 Rewards: *{{9}}*
  *
- *   You can see the full report in the CodingKida app. Thank you for supporting your child's learning.
+ *   💬 {{10}}
+ *
+ *   See course progress and the full report in the CodingKida app.
+ *   Team CodingKida · www.codingkida.com
+ *
+ * renderPreviewText() below must stay word for word the same as this body.
  *
  * Every number and date here comes from the same records the student sees in the
  * app (daily activity calendar, completed lessons, quiz answers, coin rewards,
@@ -191,6 +196,11 @@ export function overallRemark(studentName: string, s: WeekStats): string {
   return remark;
 }
 
+/** "Rahul Sharma" -> "Rahul". */
+export function firstName(name: string): string {
+  return String(name ?? "").trim().split(/\s+/)[0] || "your child";
+}
+
 export function buildTemplateParams(input: {
   parentName?: string | null;
   studentName: string;
@@ -200,7 +210,8 @@ export function buildTemplateParams(input: {
   const { parentName, studentName, week, stats } = input;
   return [
     cleanParam(parentName?.trim() || "Parent", 60),
-    cleanParam(studentName, 60),
+    // First name only: the parent knows their child, and WhatsApp needs no more (data minimisation).
+    cleanParam(firstName(studentName), 60),
     cleanParam(week.label, 40),
     cleanParam(stats.minutes > 0 ? formatMinutes(stats.minutes) : "no time recorded", 40),
     cleanParam(activeDaysText(stats), 80),
@@ -208,22 +219,27 @@ export function buildTemplateParams(input: {
     cleanParam(exercisesText(stats)),
     cleanParam(quizzesText(stats)),
     cleanParam(rewardsText(stats)),
-    cleanParam(overallRemark(studentName, stats), 280),
+    cleanParam(overallRemark(firstName(studentName), stats), 280),
   ];
 }
 
 /** What the parent will read (used by the admin preview and test-as-text mode). */
 export function renderPreviewText(p: string[]): string {
+  // Must match the approved WhatsApp template "weekly_learning_report" word for word.
   return (
-    `Hello ${p[0]}, here is the weekly learning report from CodingKida for ${p[1]} (${p[2]}).\n\n` +
-    `Learning time: ${p[3]}.\n` +
-    `Active days: ${p[4]}.\n` +
-    `Lessons completed: ${p[5]}.\n` +
-    `Coding exercises completed: ${p[6]}.\n` +
-    `Quizzes: ${p[7]}.\n` +
-    `Rewards: ${p[8]}.\n\n` +
-    `${p[9]}\n\n` +
-    `You can see the full report in the CodingKida app. Thank you for supporting your child's learning.`
+    `📊 *Weekly Learning Report*\n\n` +
+    `Hello ${p[0]}, here is the CodingKida report for *${p[1]}* (${p[2]}).\n\n` +
+    `⏱️ Learning time: *${p[3]}*\n` +
+    `📅 Active days: *${p[4]}*\n` +
+    `✅ Lessons done: *${p[5]}*\n` +
+    `💻 Exercises solved: *${p[6]}*\n` +
+    `📝 Quizzes: *${p[7]}*\n` +
+    `🪙 Rewards: *${p[8]}*\n\n` +
+    `💬 ${p[9]}\n\n` +
+    `See course progress and the full report in the CodingKida app.\n` +
+    `Team CodingKida · www.codingkida.com\n\n` +
+    // Template footer (static text) and the "View full report" button (static URL) are added by Meta.
+    `To stop, reply STOP or visit codingkida.com/parent/controls`
   );
 }
 

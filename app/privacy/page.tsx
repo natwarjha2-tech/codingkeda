@@ -121,7 +121,8 @@ export default async function PrivacyPage({
         <li>To send service messages, such as login codes, new-device alerts, class reminders and account notices.</li>
         <li>
           To tell you about new courses and features in the app (for example a notification when a new course is added). You can turn
-          off app notifications in your phone settings, and a parent can stop weekly reports at any time. We do not send marketing
+          off app notifications in your phone settings, and a parent can stop the weekly WhatsApp report at any time by replying STOP
+          or on the <Link href="/parent/controls">parent controls page</Link>. We do not send marketing
           messages to children from other companies, and we never sell or rent contact details.
         </li>
         <li>To keep the platform safe and to improve it.</li>

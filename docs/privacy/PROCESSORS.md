@@ -15,7 +15,8 @@ Addendum (DPA), keep a copy, and tick the box. Keep this list in step with the
 | ElevenLabs | Codo voice | Answer text | United States (default for normal accounts; confirm in their DPA) | [ ] ElevenLabs DPA |
 | Razorpay | Payments | Amount, account email, order | India | [ ] Razorpay merchant agreement |
 | Meta (WhatsApp Cloud API) | Parent OTP, weekly reports | Parent phone, child name, progress | Meta | [ ] WhatsApp Business terms + DPA |
-| Zoho Mail (Zoho Corporation) | OTP and account emails | Email, message | India (zoho.in) — confirm SMTP_HOST on server | [ ] Zoho DPA |
+| Google (Gmail, codingkidaiscooking@gmail.com via smtp.gmail.com) | Sends OTP, parent and account emails | Email, message | Google, outside India | [ ] Google terms; plan: move sending to a codingkida.com address |
+| Zoho Mail (Zoho Corporation) | Support mailbox (support@ and admin@codingkida.com) | Email, message | India (zoho.in) | [ ] Zoho DPA |
 | Expo (push) | Mobile notifications | Push token, message | US | [ ] |
 | Grafana Cloud (stack humbleshelf385) | Monitoring | Pseudonymous stats (user ids, no contact data) | India — prod-ap-south-1 (AWS Mumbai) | [ ] Grafana DPA |
 | GitHub | Code + deploy logs | Should contain none; never commit `.env` | US | [ ] |
