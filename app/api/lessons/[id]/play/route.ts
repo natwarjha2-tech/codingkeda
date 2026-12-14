@@ -131,10 +131,11 @@ export async function GET(
       // CloudFront is configured (segments are gated by CloudFront signed
       // cookies the client fetches separately from /hls-auth). When CF isn't
       // configured (e.g. local dev), we leave hlsMasterUrl null so the client
-      // falls back to the S3-presigned MP4 qualityUrls below. Prefer the
-      // producer-stored URL; derive from the hls/<mediaId> prefix otherwise.
+      // falls back to the S3-presigned MP4 qualityUrls below. Always build the
+      // URL from the current CLOUDFRONT_DOMAIN (not the stored media.hlsMasterUrl),
+      // so a CloudFront change (e.g. moving AWS accounts) needs no DB rewrite.
       if (isCloudFrontConfigured() && media.hlsStatus === "ready") {
-        hlsMasterUrl = media.hlsMasterUrl || getHlsMasterUrl(`hls/${media.id}`);
+        hlsMasterUrl = getHlsMasterUrl(`hls/${media.id}`);
       }
       if (!hlsOnly && media.hlsStatus === "ready" && media.hlsS3Prefix && hlsQualities.length > 0) {
         for (const q of hlsQualities) {

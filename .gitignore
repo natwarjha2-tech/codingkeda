@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# Secrets copy kept for writing the runbooks (never commit)
+/docs/env
+/docs/*.env
+env.txt
 
 # vercel
 .vercel

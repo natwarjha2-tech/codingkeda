@@ -1,15 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import { getSignedHlsUrl } from "@/app/lib/s3";
+import { getHlsMasterUrl, getSignedFileUrlFromUrl, getSignedHlsUrl } from "@/app/lib/s3";
 import { requireAdmin } from "@/app/lib/middleware";
 
 /**
  * GET /api/media/:id/hls
  *
  * Returns HLS streaming info for a video.
- * - If HLS is ready: returns master playlist URL (signed or public)
+ * - If HLS is ready: returns master playlist URL (signed or unsigned)
  * - If still processing: returns status so client can poll
  * - Falls back gracefully to original MP4 URL if HLS not available
+ *
+ * URLs are always built from the current env (bucket / CloudFront domain), never
+ * from the stored media.hlsMasterUrl / s3Url, so moving the bucket or CloudFront
+ * needs no database rewrite. HLS output always lives under hls/<mediaId>/.
  */
 export async function GET(
   req: NextRequest,
@@ -31,8 +35,6 @@ export async function GET(
         hlsStatus: true,
         hlsMasterUrl: true,
         hlsQualities: true,
-        hlsS3Prefix: true,
-        s3Key: true,
         s3Url: true,
       },
     });
@@ -45,15 +47,13 @@ export async function GET(
       return NextResponse.json({ error: "Not a video" }, { status: 400 });
     }
 
-    // HLS is ready — return master URL
+    // HLS is ready (the processor sets hlsMasterUrl only when HLS was produced).
     if (media.hlsStatus === "ready" && media.hlsMasterUrl) {
       const useSigned = req.nextUrl.searchParams.get("signed") === "true";
-      let masterUrl = media.hlsMasterUrl;
-
-      if (useSigned && media.hlsS3Prefix) {
-        // Sign the master playlist key
-        masterUrl = await getSignedHlsUrl(`${media.hlsS3Prefix}/master.m3u8`, 3600);
-      }
+      const masterKey = `hls/${media.id}/master.m3u8`;
+      const masterUrl = useSigned
+        ? await getSignedHlsUrl(masterKey, 3600)
+        : getHlsMasterUrl(`hls/${media.id}`);
 
       return NextResponse.json({
         success: true,
@@ -64,14 +64,23 @@ export async function GET(
       });
     }
 
-    // HLS not ready yet — return status + fallback original URL
+    // HLS not ready yet — return status + a signed fallback to the original file.
+    let fallbackUrl: string | null = null;
+    if (media.s3Url) {
+      try {
+        fallbackUrl = await getSignedFileUrlFromUrl(media.s3Url, 3600);
+      } catch {
+        fallbackUrl = null;
+      }
+    }
+
     return NextResponse.json({
       success: true,
       hlsReady: false,
       masterUrl: null,
       qualities: [],
       status: media.hlsStatus || "none",
-      fallbackUrl: media.s3Url,  // client can play MP4 while HLS is being processed
+      fallbackUrl, // client can play MP4 while HLS is being processed
     });
   } catch (error) {
     console.error("HLS info error:", error);

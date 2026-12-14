@@ -82,11 +82,10 @@ async function rewritePlaylist(content: string, hlsPrefix: string, baseUrl: stri
       const variantKey = hlsPrefix + trimmed;
       const proxyUrl = `${baseUrl}/api/media/hls-proxy?key=${encodeURIComponent(variantKey)}`;
       rewritten.push(proxyUrl);
-    } else if (trimmed.endsWith(".ts") || trimmed.endsWith(".m4s")) {
-      // Segment — hls/ folder is public, use direct S3 URL (no signing needed)
+    } else if (trimmed.endsWith(".ts") || trimmed.endsWith(".m4s") || trimmed.endsWith(".mp4")) {
+      // Segment — the bucket is private, so sign each segment URL.
       const segKey = hlsPrefix + trimmed;
-      const directUrl = `https://${BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${segKey}`;
-      rewritten.push(directUrl);
+      rewritten.push(await getSignedFileUrl(segKey, EXPIRES_IN));
     } else if (trimmed.startsWith("http")) {
       // Already absolute URL — extract S3 key and sign if it's our bucket
       const s3Key = getS3KeyFromUrl(trimmed);
@@ -109,10 +108,19 @@ async function rewritePlaylist(content: string, hlsPrefix: string, baseUrl: stri
   return rewritten.join("\n");
 }
 
+// Rewrites URI="..." attributes. fMP4 playlists reference their init segment as
+// #EXT-X-MAP:URI="init_0.mp4"; relative files are signed (private bucket),
+// relative playlists go back through this proxy, absolute URLs are left alone.
 async function rewriteUriAttributes(line: string, hlsPrefix: string, baseUrl: string): Promise<string> {
-  return line.replace(/URI="([^"]+)"/g, (match, uri) => {
-    // We can't easily await here, but URI attributes in HLS are rare for segments
-    // Just return as-is for now (encryption keys etc)
-    return match;
-  });
+  const uris = [...line.matchAll(/URI="([^"]+)"/g)].map((m) => m[1]);
+  let out = line;
+  for (const uri of uris) {
+    if (/^https?:\/\//i.test(uri)) continue;
+    const key = hlsPrefix + uri;
+    const replacement = uri.endsWith(".m3u8")
+      ? `${baseUrl}/api/media/hls-proxy?key=${encodeURIComponent(key)}`
+      : await getSignedFileUrl(key, EXPIRES_IN);
+    out = out.replace(`URI="${uri}"`, `URI="${replacement}"`);
+  }
+  return out;
 }

@@ -83,16 +83,34 @@ describe("triggerLessonPipeline", () => {
     expect(arg.title).toContain("ready");
   });
 
-  it("includes the video step when a videoMediaId is provided", async () => {
+  it("includes the video step when SERVER_VIDEO_PROCESSING=true", async () => {
+    process.env.SERVER_VIDEO_PROCESSING = "true";
     mVideo.mockResolvedValue({ ok: true } as never);
     mQuiz.mockResolvedValue({ ok: true, count: 3 } as never);
     mExercise.mockResolvedValue({ ok: true, skipped: true } as never);
 
-    triggerLessonPipeline("l2", "media-1", { forceVideo: true });
-    await flush();
+    try {
+      triggerLessonPipeline("l2", "media-1", { forceVideo: true });
+      await flush();
+    } finally {
+      delete process.env.SERVER_VIDEO_PROCESSING;
+    }
 
     expect(mVideo).toHaveBeenCalledWith("media-1", { force: true });
     expect(mNotify).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the server video encode by default (SERVER_VIDEO_PROCESSING unset)", async () => {
+    delete process.env.SERVER_VIDEO_PROCESSING;
+    mVideo.mockClear();
+    mQuiz.mockResolvedValue({ ok: true, count: 3 } as never);
+    mExercise.mockResolvedValue({ ok: true, skipped: true } as never);
+
+    triggerLessonPipeline("l2b", "media-2", { forceVideo: true });
+    await flush();
+
+    expect(mVideo).not.toHaveBeenCalled();
+    expect(mQuiz).toHaveBeenCalledWith("l2b");
   });
 
   it("sends NO notification when everything was skipped (no real work)", async () => {

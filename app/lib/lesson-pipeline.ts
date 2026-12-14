@@ -27,6 +27,19 @@ import { logger } from "@/app/lib/logger";
 
 type PartResult = { ok: boolean; skipped?: boolean; count?: number; error?: string };
 
+/**
+ * SERVER_VIDEO_PROCESSING (env) controls whether saving a lesson video starts
+ * the HLS / quality encode ON THE SERVER. Default "false" (off): videos are
+ * encoded from a PC with scripts/batch-hls-encode.mjs, and the Media row stays
+ * hlsStatus="pending" until that script marks it ready. Set to "true" to have
+ * the server encode automatically after every Save / Replace video.
+ * Quiz and exercise generation are not affected. Read per call, so a PM2
+ * restart with --update-env is enough to switch it.
+ */
+export function serverVideoProcessingEnabled(): boolean {
+  return (process.env.SERVER_VIDEO_PROCESSING ?? "false").trim().toLowerCase() === "true";
+}
+
 interface Job {
   lessonId: string;
   videoMediaId?: string;
@@ -82,8 +95,15 @@ async function runJob(job: Job): Promise<void> {
   // them concurrently maximizes throughput without contending for the same
   // resource. Each generator already catches its own errors and resolves to a
   // PartResult, so Promise.all never rejects here.
-  const videoP: Promise<PartResult | null> = videoMediaId
-    ? processVideoById(videoMediaId, { force: forceVideo === true })
+  // Server encoding is off unless SERVER_VIDEO_PROCESSING=true. When off, the
+  // video part is treated as "not run" (null) so the notification only covers
+  // quiz + exercise; the video stays "pending" for the PC encode script.
+  const encodeOnServer = !!videoMediaId && serverVideoProcessingEnabled();
+  if (videoMediaId && !encodeOnServer) {
+    logger.info("lesson-pipeline", "video_encode_skipped_server_off", { lessonId, videoMediaId });
+  }
+  const videoP: Promise<PartResult | null> = encodeOnServer
+    ? processVideoById(videoMediaId!, { force: forceVideo === true })
     : Promise.resolve(null);
   const [video, quiz, exercise]: [PartResult | null, PartResult, PartResult] = await Promise.all([
     videoP,
