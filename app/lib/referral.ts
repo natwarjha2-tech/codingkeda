@@ -182,13 +182,14 @@ export async function rewardReferrerOnFirstPurchase(referredUserId: string): Pro
     await grantCoins(
       referral.referrerId,
       REFERRAL_REWARD_REFERRER,
-      "Referral reward — a friend you invited made their first purchase"
+      // Shown in the Android app too, which sells nothing (Google Play): no purchase wording.
+      "Referral reward — a friend you invited joined their first course"
     );
 
     notifyCoinsEarned({
       userId: referral.referrerId,
       coins: REFERRAL_REWARD_REFERRER,
-      reason: "your referral made their first purchase",
+      reason: "a friend you invited joined their first course",
       idempotencyKey: `referral_reward:${referral.id}`,
     }).catch(() => {});
   } catch {
