@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Mic, MicOff, MessageSquare, PhoneOff, Video, VideoOff } from "lucide-react";
 import { api, ApiError } from "../../api";
 import { useMy } from "../../MyContext";
+import { ChatMessageMenu, ChatRulesNotice, HiddenUsers, MessageMenuButton, useChatModeration, type MenuTarget } from "@/components/my/ChatModeration";
 
 /**
  * Student live room — the website version of the desktop live-room.js.
@@ -19,7 +20,7 @@ const MOD_TOPIC = "ck-live-mod";
 const REC_TOPIC = "ck-live-rec";
 const REACTIONS = ["👍", "👏", "😂", "😮", "❤️", "🎉"];
 
-type ChatMsg = { id: string; senderId: string; senderRole: string; senderName: string; message: string; createdAt: string };
+type ChatMsg = { id: string; senderId: string; senderRole: string; senderName: string; message: string; createdAt: string; messageType?: string; removed?: boolean };
 type Tile = { tileId: number; isLocal: boolean; isContent: boolean; userId: string };
 type Conn = "connecting" | "connected" | "reconnecting" | "poor" | "failed" | "ended";
 
@@ -60,6 +61,8 @@ export default function LiveRoomPage() {
   const [recording, setRecording] = useState(false);
   const [chatOpen, setChatOpen] = useState(true);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
+  const mod = useChatModeration();
+  const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [text, setText] = useState("");
   const [floats, setFloats] = useState<{ id: number; e: string; x: number }[]>([]);
   const [elapsed, setElapsed] = useState(0);
@@ -321,16 +324,26 @@ export default function LiveRoomPage() {
         {/* chat */}
         {chatOpen && (
           <aside className="flex w-80 shrink-0 flex-col border-l border-white/10 bg-[#0e0e18]">
-            <div className="border-b border-white/10 px-4 py-2.5 text-sm font-bold">💬 Class chat</div>
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-sm font-bold">
+              <span>💬 Class chat</span>
+              <HiddenUsers blocks={mod.blocks} onShow={mod.show} />
+            </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-3">
               {msgs.length === 0 && <div className="pt-6 text-center text-xs text-slate-500">No messages yet. Say hi! 👋</div>}
-              {msgs.map((m) => {
+              {msgs.filter((m) => !mod.isHidden(m)).map((m) => {
                 const mine = m.senderId === myId, teacher = m.senderRole === "teacher";
+                // Others' messages can be reported (not your own, not system lines, not one support already removed).
+                const canMenu = !mine && !m.removed && m.messageType !== "SYSTEM";
                 return (
                   <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
                     <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-violet-600/50" : teacher ? "border border-amber-400/30 bg-amber-400/10" : "bg-white/5"}`}>
-                      {!mine && <div className="text-[10px] font-bold text-slate-400">{teacher ? `👩‍🏫 ${m.senderName}` : m.senderName}</div>}
-                      <div className="whitespace-pre-wrap break-words">{m.message}</div>
+                      {!mine && (
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-400">
+                          <span>{teacher ? `👩‍🏫 ${m.senderName}` : m.senderName}</span>
+                          {canMenu && <MessageMenuButton onClick={() => setMenu({ kind: "live", messageId: m.id, senderId: m.senderId, senderName: m.senderName, canHide: !teacher })} />}
+                        </div>
+                      )}
+                      <div className={`whitespace-pre-wrap break-words ${m.removed ? "italic text-slate-500" : ""}`}>{m.message}</div>
                     </div>
                   </div>
                 );
@@ -338,11 +351,13 @@ export default function LiveRoomPage() {
               <div ref={chatEnd} />
             </div>
             <div className="flex gap-1 border-t border-white/10 px-3 py-2">{REACTIONS.map((e) => <button key={e} onClick={() => react(e)} className="rounded-lg px-1.5 py-1 text-lg hover:bg-white/10">{e}</button>)}</div>
+            <div className="px-3"><ChatRulesNotice userId={myId} /></div>
             <div className="flex gap-2 p-3 pt-0">
               <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} disabled={chatLocked}
                 placeholder={chatLocked ? "Chat is turned off by the host" : "Type a message…"} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus:border-violet-400 disabled:opacity-50" />
               <button onClick={send} disabled={chatLocked} className="rounded-xl bg-violet-600 px-3 text-sm font-bold disabled:opacity-50">Send</button>
             </div>
+            <ChatMessageMenu target={menu} onClose={() => setMenu(null)} onReported={mod.markReported} onHide={mod.hide} />
           </aside>
         )}
       </div>

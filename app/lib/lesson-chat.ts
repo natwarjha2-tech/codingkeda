@@ -22,6 +22,8 @@ import { searchChunks } from "@/app/lib/rag";
 import { callGemini, isGeminiConfigured } from "@/app/lib/gemini";
 import { logger } from "@/app/lib/logger";
 import { publicName } from "@/app/lib/name";
+import { chatMuteMessage } from "@/app/lib/chat-restriction";
+import { visibleChatText } from "@/app/lib/chat-removed";
 
 const PREVIEW_MAX = 120;
 
@@ -97,6 +99,8 @@ export interface ChatMessageDTO {
   parentId: string | null;
   createdAt: string;
   isMine?: boolean;
+  /** true when support removed this message after a report; `text` is then a notice. */
+  removed?: boolean;
 }
 
 /**
@@ -137,10 +141,11 @@ export async function getLessonMessages(
     senderRole: m.senderRole,
     // Other students see a student only as first name + last initial (child privacy). Instructors and Codo keep their name.
     senderName: m.senderRole === "student" ? publicName(nameMap.get(m.senderId)) : nameMap.get(m.senderId) || "User",
-    text: m.text,
+    text: visibleChatText(m.text, m.removedAt),
     parentId: m.parentId,
     createdAt: m.createdAt.toISOString(),
     isMine: opts.viewerId ? m.senderId === opts.viewerId : undefined,
+    ...(m.removedAt ? { removed: true } : {}),
   }));
 }
 
@@ -193,6 +198,12 @@ export async function postLessonMessage(opts: {
   }
 
   const senderRole = isInstructor ? "instructor" : "student";
+
+  // Support can turn a student's chat off for a while (never an instructor's). Reading still works.
+  if (senderRole === "student") {
+    const muted = await chatMuteMessage(opts.senderId, "lesson");
+    if (muted) return { ok: false, status: 403, message: muted };
+  }
 
   // Create the message.
   const created = await prisma.lessonChatMessage.create({

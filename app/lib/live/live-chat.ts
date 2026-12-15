@@ -20,6 +20,8 @@ import { prisma } from "@/app/lib/prisma";
 import { resolveJoinAccess } from "@/app/lib/live/live-permissions";
 import { LIVE_CHAT_RETENTION_DAYS } from "@/app/lib/live/live-config";
 import { publicName } from "@/app/lib/name";
+import { chatMuteMessage } from "@/app/lib/chat-restriction";
+import { visibleChatText } from "@/app/lib/chat-removed";
 
 const MESSAGE_MAX = 4000;
 const REACTION_MAX = 32;
@@ -68,6 +70,8 @@ export interface LiveChatMessageDTO {
   createdAt: string;
   isMine?: boolean;
   reactions?: LiveChatReactionAggregate;
+  /** true when support removed this message after a report; `message` is then a notice. */
+  removed?: boolean;
 }
 
 /**
@@ -142,6 +146,9 @@ export async function postChatMessage(opts: {
     if (me?.chatBlocked) {
       return fail(403, "The host has turned off your chat for this class.");
     }
+    // Support can also turn a student's chat off for a while (after a report). Fails open.
+    const muted = await chatMuteMessage(opts.requesterId, "live");
+    if (muted) return fail(403, muted);
   }
 
   const isTeacher = access.role === "teacher";
@@ -260,12 +267,13 @@ export async function getChatMessages(opts: {
     senderRole: m.senderRole,
     // Other students see a student only as first name + last initial (child privacy). Teachers keep their name.
     senderName: m.senderRole === "student" ? publicName(nameMap.get(m.senderId)) : nameMap.get(m.senderId) || "User",
-    message: m.message,
+    message: visibleChatText(m.message, m.removedAt),
     messageType: m.messageType,
     replyToMessageId: m.replyToMessageId,
     createdAt: m.createdAt.toISOString(),
     isMine: m.senderId === opts.requesterId,
     reactions: reactionMap.get(m.id) || { counts: {}, mine: [] },
+    ...(m.removedAt ? { removed: true } : {}),
   }));
 
   return ok({ messages });

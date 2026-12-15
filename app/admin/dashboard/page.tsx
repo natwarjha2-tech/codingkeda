@@ -179,6 +179,18 @@ export default function AdminDashboard() {
             </button>
           )}
 
+          {/* Super Admin: chat reports (review within 24 hours) */}
+          {isSuperAdmin && (
+            <button onClick={() => router.push("/admin/chat-reports")}
+              className="mb-8 w-full text-left p-5 bg-[#16213e] border border-red-500/20 hover:border-red-500/40 rounded-2xl transition-all flex items-center justify-between">
+              <span>
+                <span className="block text-white font-bold text-sm">🚩 Chat reports</span>
+                <span className="block text-slate-400 text-xs mt-1">Messages students reported in lesson chat and live classes. Review, warn or turn a student&apos;s chat off.</span>
+              </span>
+              <span className="text-red-400 text-xl">›</span>
+            </button>
+          )}
+
           {/* Super Admin Tabs */}
           {isSuperAdmin && (
             <div className="flex gap-2 mb-6">

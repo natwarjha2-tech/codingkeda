@@ -1733,7 +1733,7 @@ export async function getRecordingReplay(opts: {
     },
     orderBy: { createdAt: "asc" },
     take: 2000,
-    select: { id: true, senderId: true, senderRole: true, message: true, messageType: true, createdAt: true },
+    select: { id: true, senderId: true, senderRole: true, message: true, messageType: true, createdAt: true, removedAt: true },
   });
 
   const senderIds = [...new Set(rows.map((r) => r.senderId))];
@@ -1744,7 +1744,8 @@ export async function getRecordingReplay(opts: {
 
   return ok({
     chat: rows
-      .filter((r) => r.messageType !== "SYSTEM")
+      // A message support removed is left out of the replay completely.
+      .filter((r) => r.messageType !== "SYSTEM" && !r.removedAt)
       .map((r) => ({
         id: r.id,
         senderName: names.get(r.senderId) || "User",

@@ -43,8 +43,11 @@ export default async function PrivacyPage({
         <li>A parent or guardian can ask to see, correct or delete their child&apos;s data, or withdraw consent, at any time (see section 8).</li>
         <li>
           A parent or guardian can switch off chat (lesson chat and live-class chat) for their child at any time on the{" "}
-          <Link href="/parent/controls">parent controls page</Link>. Any student can report a chat message, and our team looks at
-          every report.
+          <Link href="/parent/controls">parent controls page</Link>. Any student can report a chat message and choose a reason. Our
+          team reviews every report within 24 hours, and serious reports (for example sexual content, threats, bullying or requests for
+          personal details) are sent to our team straight away. For the review we keep a copy of the reported message, the reason and
+          the names of the student who sent it and the students who reported it. The copy of the message is deleted after 90 days.
+          A student can also hide another student&apos;s messages for themselves.
         </li>
       </ul>
 
@@ -149,7 +152,6 @@ export default async function PrivacyPage({
           <tr><td>Google (Gemini AI)</td><td>Codo AI help, explanations and code feedback</td><td>The question, recent chat messages and code you send to Codo. We do not send your name, email or other contact details</td></tr>
           <tr><td>ElevenLabs and Google Cloud Text-to-Speech</td><td>Codo&apos;s voice</td><td>The text of Codo&apos;s answer</td></tr>
           <tr><td>Razorpay</td><td>Payments on our website and desktop app</td><td>Order amount, what was bought and the account email; you give your card or UPI details to Razorpay directly</td></tr>
-          <tr><td>Google Play</td><td>Payments when you buy inside the Android app</td><td>What was bought and a purchase reference. Your payment details stay with Google; we never receive them</td></tr>
           <tr><td>Meta (WhatsApp Business)</td><td>Parent verification codes and weekly reports</td><td>Parent phone number, the child&apos;s name and a weekly progress summary (only if the parent agreed to weekly reports)</td></tr>
           <tr><td>Google (Gmail)</td><td>Sending login codes, parent codes and account emails</td><td>Email address and the message</td></tr>
           <tr><td>Zoho (Zoho Mail)</td><td>Our support mailbox, when you write to us</td><td>Your email and what you write</td></tr>

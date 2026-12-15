@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { sendExpoPush, isDesktopDevice, isValidExpoPushToken } from "@/app/lib/push-adapters";
+import { MOBILE_HIDDEN_TYPES } from "@/app/lib/notification-types";
 import { timingSafeEqual } from "crypto";
 
 /**
@@ -124,9 +125,13 @@ async function processOutbox() {
       }
 
       // Separate mobile and desktop devices
-      const mobileDevices = devices.filter(
-        (d) => !isDesktopDevice(d.platform) && d.pushToken && isValidExpoPushToken(d.pushToken)
-      );
+      // The phone app sells nothing (Google Play), so payment / offer / coupon notices are not
+      // pushed to it. They stay saved and visible on the website and the desktop app.
+      const mobileDevices = (MOBILE_HIDDEN_TYPES as readonly string[]).includes(notification.type)
+        ? []
+        : devices.filter(
+            (d) => !isDesktopDevice(d.platform) && d.pushToken && isValidExpoPushToken(d.pushToken)
+          );
       const desktopDevices = devices.filter((d) => isDesktopDevice(d.platform));
 
       let allSuccess = true;

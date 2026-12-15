@@ -99,10 +99,9 @@ export default async function TermsPage({
           the refund period, are not refundable. If a payment was taken twice or by mistake, we refund it in full.
         </li>
         <li>
-          <b>Purchases inside the Android app.</b> If you buy a course inside the CodingKida Android app, the payment is made through
-          Google Play and Google Play&apos;s terms also apply. You can ask for a refund under the rules above by writing to{" "}
-          {LEGAL.supportEmail}, or ask Google Play for a refund under its own refund policy. If Google refunds a purchase, access to that
-          course ends.
+          <b>The Android app.</b> The CodingKida Android app is for learning. You cannot buy a course, Codo Sparks or anything else
+          inside it, and it does not take any payment. If your account already has access to a course, you can study that course in the
+          app with the same login. Questions about a payment or a refund: write to {LEGAL.supportEmail}.
         </li>
         <li>Cancellation: you can stop using a course at any time. Access stays until the end of the period you paid for.</li>
         <li>We may change prices or course content. A change does not affect courses you have already paid for.</li>
@@ -120,6 +119,14 @@ export default async function TermsPage({
         <li>Run code in the coding editor that attacks or abuses our servers or other people.</li>
       </ul>
       <p>We may remove content, limit features, or suspend or end your account if you break these rules.</p>
+      <p>
+        <b>Chat rules, reports and hiding.</b> Be kind in the lesson chat and in live classes. Never ask anyone for their phone number,
+        address, photos or to meet, and never share your own. If a message upsets you or looks unsafe, use the three dots next to it to
+        report it and choose a reason. Our team reviews every report within 24 hours; serious reports reach our team straight away. After
+        a review we may warn a student or turn off their chat for some time. You can also hide another student&apos;s messages for
+        yourself from the same menu; they are not told. If you think a decision about your chat was a mistake, write to us at{" "}
+        {LEGAL.supportEmail}.
+      </p>
       <p>
         <b>Our content is for your personal learning only.</b> All videos, notes and other course material belong to CodingKida and are
         protected by copyright. Paying for a course gives you a personal right to watch and use it inside the Platform during your access
@@ -223,7 +230,7 @@ export default async function TermsPage({
 
       <h2>16. Third-party services</h2>
       <p>
-        The Platform uses third-party services such as Razorpay (website payments), Google Play (purchases in the Android app), Amazon Web Services (hosting, storage, video and live
+        The Platform uses third-party services such as Razorpay (payments on our website and desktop app), Amazon Web Services (hosting, storage, video and live
         classes), Google (Gemini AI, sign-in, sending our emails), ElevenLabs (Codo&apos;s voice) and WhatsApp (parent messages). The full list is in our{" "}
         <Link href="/privacy">Privacy Policy</Link>. Their own terms and privacy policies also apply to those services.
       </p>

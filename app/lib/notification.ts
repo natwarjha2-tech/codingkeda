@@ -84,7 +84,7 @@ export async function createNotification(
  */
 export async function getNotifications(
   userId: string,
-  options: { after?: string; limit?: number } = {}
+  options: { after?: string; limit?: number; excludeTypes?: readonly string[] } = {}
 ): Promise<{
   items: Array<{
     id: string;
@@ -103,10 +103,13 @@ export async function getNotifications(
 }> {
   const limit = Math.min(options.limit || 30, 50);
 
-  const where: { userId: string; createdAt?: { gt: Date } } = { userId };
+  const where: { userId: string; createdAt?: { gt: Date }; type?: { notIn: string[] } } = { userId };
   if (options.after) {
     where.createdAt = { gt: new Date(options.after) };
   }
+  // Optional: a client (the phone app) can ask not to get some types. Others send nothing = unchanged.
+  const notIn = options.excludeTypes?.length ? [...options.excludeTypes] : null;
+  if (notIn) where.type = { notIn };
 
   const [items, unreadCount] = await Promise.all([
     prisma.notification.findMany({
@@ -127,7 +130,7 @@ export async function getNotifications(
       },
     }),
     prisma.notification.count({
-      where: { userId, read: false },
+      where: { userId, read: false, ...(notIn ? { type: { notIn } } : {}) },
     }),
   ]);
 
@@ -140,9 +143,9 @@ export async function getNotifications(
 /**
  * Get unread count only (lightweight).
  */
-export async function getUnreadCount(userId: string): Promise<number> {
+export async function getUnreadCount(userId: string, excludeTypes?: readonly string[]): Promise<number> {
   return prisma.notification.count({
-    where: { userId, read: false },
+    where: { userId, read: false, ...(excludeTypes?.length ? { type: { notIn: [...excludeTypes] } } : {}) },
   });
 }
 

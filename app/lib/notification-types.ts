@@ -45,6 +45,26 @@ export const NOTIF_TYPES = {
 
 export type NotifType = (typeof NOTIF_TYPES)[keyof typeof NOTIF_TYPES];
 
+/**
+ * Types the Android/iOS app neither pushes nor lists. The app sells nothing (Google Play launch
+ * without in-app payment), so notices about payments, offers and coin discounts, and the generic
+ * "custom" notices (referral and Codo Sparks purchase), must not appear there. They are still saved
+ * and stay visible on the website and the desktop app. Same rule for every user of the app.
+ */
+export const MOBILE_HIDDEN_TYPES: readonly NotifType[] = [
+  NOTIF_TYPES.PAYMENT_FAILED,
+  NOTIF_TYPES.COUPON_REDEEMED,
+  NOTIF_TYPES.COINS_SPENT,
+  NOTIF_TYPES.CUSTOM,
+];
+
+/** Keep only values that are real notification types (ignores anything else a client sends). */
+export function knownNotifTypes(values: unknown): NotifType[] {
+  if (!Array.isArray(values)) return [];
+  const all = Object.values(NOTIF_TYPES) as string[];
+  return values.filter((v): v is NotifType => typeof v === "string" && all.includes(v));
+}
+
 // ═══════════════════════════════════════════════════════
 // NOTIFICATION CATEGORIES
 // ═══════════════════════════════════════════════════════

@@ -20,6 +20,7 @@ import { deleteRecordingMedia } from "@/app/lib/live/recording-hls";
  *   - enrol tokens (EnrollToken)                 expired more than 7 days ago
  *   - free demo-class bookings                   created more than 12 months ago
  *   - device sign-in history (StudentDeviceEvent) older than 13 months
+ *   - the copy of a reported chat message (ChatReport.snapshotText) older than 90 days (emptied, not deleted)
  *
  *   - live-class recordings                      30 days after the course's batch end date
  *                                                (Course.batchEndsAt; no date = kept)
@@ -28,6 +29,7 @@ import { deleteRecordingMedia } from "@/app/lib/live/recording-hls";
 const CRON_SECRET = process.env.CRON_SECRET || "";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RECORDING_DAYS_AFTER_BATCH = 30;
+const CHAT_REPORT_SNAPSHOT_DAYS = 90;
 
 function isAuthorized(req: NextRequest): boolean {
   if (!CRON_SECRET) return process.env.NODE_ENV !== "production";
@@ -74,6 +76,13 @@ async function run() {
       where: { createdAt: { lt: ago(now, 395) } },
       count: (w: object) => prisma.studentDeviceEvent.count({ where: w }),
       remove: (w: object) => prisma.studentDeviceEvent.deleteMany({ where: w }),
+    },
+    {
+      // Only the COPY of the reported message is emptied; the report itself (who, why, what support did) stays.
+      name: "chatReportSnapshot",
+      where: { snapshotText: { not: null }, createdAt: { lt: ago(now, CHAT_REPORT_SNAPSHOT_DAYS) } },
+      count: (w: object) => prisma.chatReport.count({ where: w }),
+      remove: (w: object) => prisma.chatReport.updateMany({ where: w, data: { snapshotText: null } }),
     },
   ];
 

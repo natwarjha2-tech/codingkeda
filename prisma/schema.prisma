@@ -579,6 +579,7 @@ model LessonChatMessage {
   text       String
   parentId   String? // optional reply threading (id of the message being replied to)
   createdAt  DateTime @default(now())
+  removedAt  DateTime? // set by support after a report review; the text is then not shown to anyone
 
   @@index([lessonId, createdAt])
   @@index([courseId])
@@ -664,6 +665,7 @@ model LiveChatMessage {
   replyToMessageId String? // optional: id of the LiveChatMessage being answered/replied to
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  removedAt        DateTime? // set by support after a report review; the text is then not shown to anyone
 
   @@index([liveClassId, createdAt])
   @@index([senderId])
@@ -1101,7 +1103,69 @@ model ChatReport {
   status         String   @default("open")
   createdAt      DateTime @default(now())
 
+  /// Why the student reported it (see app/lib/chat-report-rules.ts). Null on reports made before reasons existed.
+  reasonCode     String?
+  /// "critical" | "high" | "normal". Decided by the server from the reason, never by the app.
+  severity       String   @default("normal")
+  /// Copy of the message text at the time of the report, so it can be reviewed even if the message
+  /// is changed or deleted later. Emptied after 90 days by the retention job.
+  snapshotText   String?
+  /// "student" | "instructor" | "teacher" (role of the sender at report time)
+  senderRole     String?
+  /// liveClassId (live) or lessonId (lesson)
+  contextId      String?
+  courseId       String?
+  /// Support review: who, when and what was done ("no_action" | "warned" | "muted")
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  action         String?
+  actionNote     String?
+
   @@unique([reporterId, kind, messageId])
   @@index([status, createdAt])
   @@index([reportedUserId])
+  @@index([kind, messageId])
+}
+
+/// One row per (message, level) that already caused an email to the support team, so the same
+/// escalation is never emailed twice, even when two students report at the same moment.
+model ChatReportEscalation {
+  id          String   @id @default(uuid())
+  kind        String
+  messageId   String
+  /// "critical" | "high" | "threshold"
+  level       String
+  reportCount Int      @default(0)
+  emailSent   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@unique([kind, messageId, level])
+}
+
+/// A student chose to hide another student's messages in the group chats (only for themselves).
+model UserChatBlock {
+  id            String   @id @default(uuid())
+  blockerId     String
+  blockedUserId String
+  createdAt     DateTime @default(now())
+
+  @@unique([blockerId, blockedUserId])
+  @@index([blockerId])
+}
+
+/// The support team turned off a student's chat for a while (after a report). Read-only chat still works.
+model ChatRestriction {
+  id        String    @id @default(uuid())
+  userId    String
+  /// "all" | "live" | "lesson"
+  scope     String    @default("all")
+  reason    String    @default("")
+  until     DateTime
+  createdBy String
+  reportId  String?
+  liftedAt  DateTime?
+  liftedBy  String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, until])
 }

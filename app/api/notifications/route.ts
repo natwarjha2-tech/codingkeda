@@ -9,6 +9,7 @@ import {
   deleteNotification,
   clearAllNotifications,
 } from "@/app/lib/notification";
+import { knownNotifTypes } from "@/app/lib/notification-types";
 
 /**
  * POST /api/notifications
@@ -17,8 +18,8 @@ import {
  * Action-based routing via request body { action: "..." }
  * 
  * Actions:
- *   "sync"           — Fetch notifications (cursor-based). Body: { after?, limit? }
- *   "unread-count"   — Get unread count only (lightweight)
+ *   "sync"           — Fetch notifications (cursor-based). Body: { after?, limit?, excludeTypes? }
+ *   "unread-count"   — Get unread count only (lightweight). Body: { excludeTypes? }
  *   "mark-read"      — Mark one as read. Body: { id }
  *   "mark-all-read"  — Mark all as read
  *   "delete"         — Delete one. Body: { id }
@@ -30,25 +31,29 @@ export async function POST(req: NextRequest) {
     if (error) return error;
 
     // Empty / invalid body (e.g. a request aborted mid-flight) → 400, not a 500 crash.
-    let body: { action?: string; after?: string; limit?: number; id?: string };
+    let body: { action?: string; after?: string; limit?: number; id?: string; excludeTypes?: unknown };
     try { body = (await req.json()) ?? {}; } catch { return apiError(400, "A JSON body with an action is required."); }
     const action = body.action;
 
     if (!action) return apiError(400, "action is required.");
 
     const userId = user!.userId;
+    // Optional: the phone app asks not to receive some types (see MOBILE_HIDDEN_TYPES).
+    // The website, desktop app and older phone builds send nothing, so they get everything as before.
+    const excludeTypes = knownNotifTypes(body.excludeTypes);
 
     switch (action) {
       case "sync": {
         const result = await getNotifications(userId, {
           after: body.after || undefined,
           limit: body.limit || 30,
+          excludeTypes,
         });
         return apiSuccess(result);
       }
 
       case "unread-count": {
-        const unreadCount = await getUnreadCount(userId);
+        const unreadCount = await getUnreadCount(userId, excludeTypes);
         return apiSuccess({ unreadCount });
       }
 
