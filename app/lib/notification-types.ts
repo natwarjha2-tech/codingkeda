@@ -24,7 +24,7 @@ export const NOTIF_TYPES = {
   COINS_SPENT: "coins_spent",           // #11
   BADGE_LOST: "badge_lost",             // #13 (rank dropped, achievement changed)
   PASSWORD_CHANGED: "password_changed", // #14
-  NEW_HOMEWORK: "new_homework",         // #15
+  NEW_HOMEWORK: "new_homework",         // #15 (legacy: Homework was removed; kept so old notifications still read)
   COUPON_REDEEMED: "coupon_redeemed",   // #18
   WELCOME: "welcome",                   // #19
   DOWNLOAD_EXPIRING: "download_expiring", // #17 (mobile client-side local)

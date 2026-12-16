@@ -17,8 +17,12 @@ function authorised(req: NextRequest): boolean {
 /**
  * POST /api/cron/weekly-reports
  * Called by a cron job on the server (not by users). Header: x-cron-secret.
- * Sends the weekly reports if automatic sending is switched ON in the admin
- * page, WhatsApp is live (WHATSAPP_DRY_RUN=false), and the parent is verified.
+ * Sends the weekly reports if automatic sending is switched ON in the admin page,
+ * on each channel that is live and verified for the parent:
+ *  - WhatsApp: WHATSAPP_DRY_RUN=false and a verified parent number;
+ *  - email: WEEKLY_REPORT_EMAIL_ENABLED=true and a verified parent email.
+ * Safe to call more than once (e.g. every hour on Sunday and Monday): already-sent
+ * parents are skipped, and a run that hit a limit continues where it stopped.
  */
 export async function POST(req: NextRequest) {
   if (!authorised(req)) return apiError(401, "Unauthorized.");

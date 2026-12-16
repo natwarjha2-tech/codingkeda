@@ -4,7 +4,7 @@ import { extractUser, requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { realUsersOr } from "@/app/lib/guest";
 import { publicName } from "@/app/lib/name";
-import { awardSolveCoins } from "@/app/services/exercise-coins.service";
+import { awardCodingSolve, rewardRowsFor } from "@/app/services/coding-reward.service";
 import { logger } from "@/app/lib/logger";
 
 /**
@@ -14,10 +14,10 @@ import { logger } from "@/app/lib/logger";
  * Ranks users by: submission order (earlier = better rank)
  * 
  * POST /api/coding-problems/leaderboard
- * Submit user's ranking entry after successful submission.
- * Awards coins: Top 20 = 20 coins, Rank 21-50 = 10 coins.
- * 
- * Body: { problemId, problemTitle, qualityTag }
+ * Record the user's solve after a successful submission. Points + coins by difficulty
+ * (app/lib/coding-points.ts), once per student per problem.
+ *
+ * Body: { problemId, qualityTag? }
  */
 
 export async function GET(req: NextRequest) {
@@ -25,12 +25,13 @@ export async function GET(req: NextRequest) {
     const problemId = req.nextUrl.searchParams.get("problemId");
     if (!problemId) return apiError(400, "problemId is required.");
 
-    // Fetch all submissions for this problem from CoinTransaction
+    // Every student's reward row for this problem (new and older formats), first solve first.
     const transactions = await prisma.coinTransaction.findMany({
       where: {
-        reason: { contains: `Coding:${problemId}` },
-        type: "EARNED",
-        ...realUsersOr(extractUser(req)?.userId), // guests hidden from others
+        AND: [
+          rewardRowsFor(problemId),
+          realUsersOr(extractUser(req)?.userId), // guests hidden from others
+        ],
       },
       orderBy: { createdAt: "asc" },
       select: {
@@ -73,28 +74,28 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * POST — Record a solve and award ranking coins (first solve only).
- * Logic is shared with /api/code/submit (awardSolveCoins), which pays lesson
- * exercises after the server checked every test.
+ * POST — Record a solve (first solve only). Same reward as /api/coding-score/earn and
+ * /api/code/submit (awardCodingSolve): points + coins by difficulty, paid once, whichever
+ * of these routes is called first.
  */
 export async function POST(req: NextRequest) {
   try {
     const { error, user } = requireAuth(req);
     if (error) return error;
 
-    const { problemId, problemTitle, qualityTag, lessonId, courseId } = await req.json();
+    const { problemId, qualityTag } = await req.json();
     if (!problemId) return apiError(400, "problemId is required.");
 
-    const r = await awardSolveCoins({
-      userId: user!.userId, problemId: String(problemId), problemTitle, qualityTag, lessonId, courseId,
-    });
-    if (r.alreadyRanked) return apiSuccess({ alreadyRanked: true, message: "Already ranked for this problem." });
+    const r = await awardCodingSolve(user!.userId, String(problemId));
+    if (!r) return apiError(404, "This problem is not on the leaderboard.");
+    if (r.alreadyRewarded) return apiSuccess({ alreadyRanked: true, message: "Already ranked for this problem." });
 
     return apiSuccess({
       rank: r.rank,
       coinsAwarded: r.coinsAwarded,
+      pointsAwarded: r.points,
       qualityTag: qualityTag || "green",
-      message: r.coinsAwarded > 0 ? `Rank #${r.rank}! +${r.coinsAwarded} coins earned!` : `Rank #${r.rank} — keep practicing!`,
+      message: `Rank #${r.rank}! +${r.points} points · +${r.coinsAwarded} coins earned!`,
     });
   } catch (err) {
     logger.error("coding-leaderboard", "post_error", { error: err instanceof Error ? err.message : "Unknown" });

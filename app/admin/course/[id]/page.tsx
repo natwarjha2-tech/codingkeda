@@ -95,14 +95,6 @@ export default function ManageCoursePage() {
   // Generate Quiz state
   const [generatingQuizId, setGeneratingQuizId] = useState<string | null>(null);
 
-  // Homework state
-  const [homeworkModal, setHomeworkModal] = useState(false);
-  const [homeworkLessonId, setHomeworkLessonId] = useState("");
-  const [homeworkTitle, setHomeworkTitle] = useState("");
-  const [homeworkDesc, setHomeworkDesc] = useState("");
-  const [homeworkDifficulty, setHomeworkDifficulty] = useState("medium");
-  const [homeworkCreating, setHomeworkCreating] = useState(false);
-
   // Quiz manual add state (multi-step)
   const [quizModal, setQuizModal] = useState(false);
   const [quizLessonId, setQuizLessonId] = useState("");
@@ -544,29 +536,6 @@ export default function ManageCoursePage() {
       alert("⚠️ Something went wrong. Please try again.");
     }
     setGeneratingQuizId(null);
-  };
-
-  // Create Homework
-  const handleSubmitHomework = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!homeworkTitle.trim() || !homeworkDesc.trim()) return;
-    setHomeworkCreating(true);
-    try {
-      const res = await fetch("/api/admin/homework", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
-        body: JSON.stringify({ lessonId: homeworkLessonId, title: homeworkTitle.trim(), description: homeworkDesc.trim(), difficulty: homeworkDifficulty }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        alert("✅ Homework added!");
-        setHomeworkModal(false);
-        setHomeworkTitle(""); setHomeworkDesc(""); setHomeworkDifficulty("medium");
-      } else {
-        alert(`⚠️ ${data.message || "Failed."}`);
-      }
-    } catch { alert("⚠️ Something went wrong."); }
-    setHomeworkCreating(false);
   };
 
   // Quiz: Next button — add to batch (not saved yet)
@@ -1346,10 +1315,6 @@ export default function ManageCoursePage() {
                                       className="flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 px-2 py-1 rounded-lg transition-colors">
                                       <span>📝 Quiz & Exercise</span>
                                     </button>
-                                    <button onClick={() => { setHomeworkLessonId(lesson.id); setHomeworkModal(true); }}
-                                      className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 bg-blue-500/10 px-2 py-1 rounded-lg transition-colors">
-                                      <span>📝 Homework</span>
-                                    </button>
                                     {(li + 1) % 7 === 0 && (
                                       <button onClick={() => handleCreateWeeklyStreak(lesson.id, mod.id, li + 1)}
                                         className="flex items-center gap-1 text-xs text-yellow-400 hover:text-yellow-300 bg-yellow-500/10 px-2 py-1 rounded-lg transition-colors">
@@ -1834,65 +1799,6 @@ export default function ManageCoursePage() {
                   Done
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Homework Modal */}
-      <AnimatePresence>
-        {homeworkModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center px-4"
-            style={{ background: "rgba(0,0,0,0.8)", backdropFilter: "blur(10px)" }}
-            onClick={e => e.target === e.currentTarget && setHomeworkModal(false)}>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 20 }}
-              className="w-full max-w-md rounded-2xl p-7 relative"
-              style={{ background: "linear-gradient(145deg,#0f0a1e,#16213e)", border: "1px solid rgba(59,130,246,0.3)", boxShadow: "0 24px 80px rgba(0,0,0,0.6)" }}>
-              <button onClick={() => setHomeworkModal(false)}
-                className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-all">
-                <X size={14} />
-              </button>
-              <h3 className="text-xl font-extrabold text-white mb-1">📝 Add Homework</h3>
-              <p className="text-slate-400 text-sm mb-6">Practice problem for students (no evaluation)</p>
-              <form onSubmit={handleSubmitHomework} className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1.5">Title *</label>
-                  <input type="text" placeholder="e.g. Build a responsive navbar" value={homeworkTitle}
-                    onChange={e => setHomeworkTitle(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 focus:border-blue-500 rounded-xl px-4 py-2.5 text-white text-sm outline-none transition-colors placeholder:text-slate-500" autoFocus />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1.5">Description *</label>
-                  <textarea placeholder="Describe the practice problem..." value={homeworkDesc}
-                    onChange={e => setHomeworkDesc(e.target.value)} rows={4}
-                    className="w-full bg-white/5 border border-white/10 focus:border-blue-500 rounded-xl px-4 py-2.5 text-white text-sm outline-none transition-colors placeholder:text-slate-500 resize-none" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1.5">Difficulty</label>
-                  <select value={homeworkDifficulty} onChange={e => setHomeworkDifficulty(e.target.value)}
-                    className="w-full bg-[#0f0a1e] border border-white/10 focus:border-blue-500 rounded-xl px-4 py-2.5 text-white text-sm outline-none transition-colors">
-                    <option value="easy">Easy</option>
-                    <option value="medium">Medium</option>
-                    <option value="hard">Hard</option>
-                  </select>
-                </div>
-                <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => setHomeworkModal(false)}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 transition-colors">
-                    Cancel
-                  </button>
-                  <motion.button type="submit" disabled={homeworkCreating}
-                    whileHover={!homeworkCreating ? { scale: 1.02 } : {}}
-                    className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-60 flex items-center justify-center gap-2"
-                    style={{ background: "linear-gradient(135deg,#3b82f6,#6366f1)" }}>
-                    {homeworkCreating ? <><Loader2 size={14} className="animate-spin" /> Adding...</> : "Add Homework"}
-                  </motion.button>
-                </div>
-              </form>
             </motion.div>
           </motion.div>
         )}

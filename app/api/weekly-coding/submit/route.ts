@@ -6,9 +6,9 @@ import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { createRateLimiter } from "@/app/lib/rate-limit";
 import { logger } from "@/app/lib/logger";
 import { executeCode, isExecutionAvailable, VALID_LANGUAGE_IDS, MAX_SOURCE_CODE_SIZE } from "@/app/lib/code-runner";
-import { notifyCodingMedal } from "@/app/lib/notification";
+import { notifyWeeklyMedal } from "@/app/lib/notification";
 import { XP_REWARDS } from "@/app/services/xp.service";
-import { currentWeek, weeklyExercise, awardWeekly } from "@/app/services/weekly-coding.service";
+import { currentWeek, weeklyExercise, awardWeekly, weekLabel, istDateLabel } from "@/app/services/weekly-coding.service";
 
 const MAX_TESTS = 20;
 const submitLimiter = createRateLimiter({ windowMs: 60_000, max: 5 });
@@ -16,7 +16,7 @@ const submitLimiter = createRateLimiter({ windowMs: 60_000, max: 5 });
 /**
  * POST /api/weekly-coding/submit  body: { exerciseId, source_code, language_id }
  * Runs the code against every test case of THIS week's challenge. All passed →
- * 10 coins (once per week). Open to every signed-in student (no course needed).
+ * a medal + 15 / 10 / 5 coins by solve order (once per week). Open to every signed-in student.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -83,9 +83,9 @@ export async function POST(req: NextRequest) {
         coinsAwarded = r.coins;
         rank = r.rank;
         medal = r.medal;
-        notifyCodingMedal({
-          userId: user!.userId, key: `weekly:${week.key}`, medalLabel: r.medal.label, medalIcon: r.medal.icon,
-          coins: r.coins, problemTitle: ex.title, where: "Weekly Coding Challenge",
+        notifyWeeklyMedal({
+          userId: user!.userId, weekKey: week.key, weekLabel: weekLabel(week.key), solvedOn: istDateLabel(new Date()),
+          medalLabel: r.medal.label, medalIcon: r.medal.icon, rank: r.rank, coins: r.coins, problemTitle: ex.title,
         }).catch(() => {});
       }
     }

@@ -919,6 +919,23 @@ model WeeklyReportLog {
   @@index([createdAt])
 }
 
+// One row per (student, week) for the EMAIL copy of the weekly report (sent or
+// failed), kept apart from WeeklyReportLog so the two channels never block each
+// other. Standalone table (no foreign keys) → the migration only CREATEs it.
+// The parent's email address is never stored here.
+model WeeklyReportEmailLog {
+  id        String   @id @default(uuid())
+  userId    String
+  weekStart String // Monday of the reported week, "YYYY-MM-DD" (IST)
+  status    String // sent | failed
+  error     String? // short reason when failed
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, weekStart])
+  @@index([updatedAt])
+}
+
 // ── Parent WhatsApp number verification ─────────────────────────────────────
 // Standalone table (no foreign keys) → the migration only CREATEs a new table.
 // One row per student: the pending one-time code (stored only as a hash) and

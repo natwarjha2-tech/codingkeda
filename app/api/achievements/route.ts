@@ -4,6 +4,44 @@ import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { medalLabel } from "@/app/lib/medals";
 import { getCodingMedals } from "@/app/services/coding-medals.service";
+import { weekLabel } from "@/app/services/weekly-coding.service";
+
+/**
+ * Coding and weekly-challenge medals as achievement items (mobile, ?include=coding).
+ * Weekly: "Weekly Challenge · Week 51, 2026 · <problem>". Exercise: "<course> · <module> · <lesson>"
+ * with the problem as the title line. No instructor: these medals are not given by a teacher.
+ */
+async function codingAchievementItems(userId: string) {
+  const { badges } = await getCodingMedals(userId);
+  const lessonIds = [...new Set(badges.map((b) => b.lessonId).filter((v): v is string => !!v))];
+  const lessons = lessonIds.length
+    ? await prisma.lesson.findMany({
+        where: { id: { in: lessonIds } },
+        select: { id: true, title: true, module: { select: { title: true, course: { select: { title: true } } } } },
+      })
+    : [];
+  const lessonMap = new Map(lessons.map((l) => [l.id, l]));
+  return badges.map((b, i) => {
+    const lesson = b.lessonId ? lessonMap.get(b.lessonId) : undefined;
+    const weekly = b.kind === "weekly";
+    return {
+      id: `coding-${i}-${b.earnedAt}`,
+      title: `${b.label} · ${b.title}`,
+      badgeType: b.key,
+      courseTitle: weekly ? "Weekly Challenge" : lesson?.module?.course?.title || "Coding Exercise",
+      moduleTitle: weekly ? (b.weekKey ? weekLabel(b.weekKey) : "") : lesson?.module?.title || "",
+      lessonTitle: weekly ? "" : lesson?.title || "",
+      instructor: "",
+      institute: "",
+      adminName: "CodingKida",
+      studentName: "",
+      rank: b.rank,
+      coins: b.coins,
+      earnedAt: b.earnedAt,
+      founderName: "CodingKida Team",
+    };
+  });
+}
 
 /**
  * GET /api/achievements
@@ -34,24 +72,7 @@ export async function GET(req: NextRequest) {
     // Opt-in (?include=coding, used by the mobile app): also list coding and
     // weekly-challenge medals. Off by default so the desktop app is unchanged.
     const includeCoding = req.nextUrl.searchParams.get("include") === "coding" && !isPaginated;
-    const codingItems = includeCoding
-      ? (await getCodingMedals(user!.userId)).badges.map((b, i) => ({
-          id: `coding-${i}-${b.earnedAt}`,
-          title: `${b.label}`,
-          badgeType: b.key,
-          lessonTitle: b.title,
-          moduleTitle: "",
-          courseTitle: b.kind === "weekly" ? "Weekly Challenge" : "Coding Exercise",
-          instructor: "CodingKida Team",
-          institute: "",
-          adminName: "CodingKida",
-          studentName: "",
-          rank: b.rank,
-          coins: b.coins,
-          earnedAt: b.earnedAt,
-          founderName: "CodingKida Team",
-        }))
-      : [];
+    const codingItems = includeCoding ? await codingAchievementItems(user!.userId) : [];
 
     if (totalCount === 0) {
       return apiSuccess({

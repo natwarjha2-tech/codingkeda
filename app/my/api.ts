@@ -29,7 +29,6 @@ const TTL = {
   course_detail: 30 * 60 * 1000,
   quiz: DAY,
   exercise: DAY,
-  homework: DAY,
   streak: 60 * 60 * 1000,
   leaderboard: 5 * 60 * 1000,
   feedback: 10 * 60 * 1000,
@@ -45,7 +44,6 @@ function ttlFor(ep: string): number {
   if (ep.includes("/play")) return TTL.play;
   if (ep.includes("/api/quiz")) return TTL.quiz;
   if (ep.includes("/api/exercise")) return TTL.exercise;
-  if (ep.includes("/api/homework")) return TTL.homework;
   if (ep.includes("/api/weekly-streak")) return TTL.streak;
   if (ep.includes("/api/leaderboard")) return TTL.leaderboard;
   if (ep.includes("/api/feedback")) return TTL.feedback;
@@ -66,7 +64,7 @@ const CACHEABLE = [
   /^\/api\/student$/, /^\/api\/student\/(dashboard|progress|orders|avatar)/, /^\/api\/courses(\/[^/?]+)?(\?.*)?$/,
   /^\/api\/coins$/, /^\/api\/achievements$/, /^\/api\/xp$/, /^\/api\/mall$/, /^\/api\/discount$/, /^\/api\/coding-problems$/,
   /^\/api\/certificates$/, /^\/api\/referral$/, /^\/api\/app-config$/, /^\/api\/feedback\/lesson\?lessonId=app_rating$/,
-  /^\/api\/weekly-streak\?/, /^\/api\/quiz\?/, /^\/api\/exercise\?/, /^\/api\/homework\?/,
+  /^\/api\/weekly-streak\?/, /^\/api\/quiz\?/, /^\/api\/exercise\?/,
   /^\/api\/live\/classes\/enrolled$/, /^\/api\/live\/classes\/recordings\/mine$/,
   // Desktop caches the lesson play answer for 45 min (its S3 links are signed for 60 min).
   /^\/api\/lessons\/[^/]+\/play$/,

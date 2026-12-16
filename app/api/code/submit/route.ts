@@ -13,7 +13,7 @@ import {
   LANGUAGE_NAMES,
   MAX_SOURCE_CODE_SIZE,
 } from "@/app/lib/code-runner";
-import { awardSolveCoins } from "@/app/services/exercise-coins.service";
+import { awardCodingSolve, type CodingReward } from "@/app/services/coding-reward.service";
 import { XP_REWARDS } from "@/app/services/xp.service";
 
 /**
@@ -84,8 +84,11 @@ export async function POST(req: NextRequest) {
     type TestResult = { test_case: number; passed: boolean; input: string; expected: string; actual: string; status: string; time: string | null; memory: number | null; is_hidden: boolean };
     const results: TestResult[] = [];
     let allPassed = true;
-    let totalTime = 0;
+    // Each test case is its own run of the program: report the slowest one and the highest memory,
+    // never a sum over the test cases.
+    let slowestMs = 0;
     let maxMemory = 0;
+    const noteTime = (t: string | null) => { const ms = t ? parseFloat(t) * 1000 : 0; if (ms > slowestMs) slowestMs = ms; };
 
     // Step A: Run first test case to detect compilation errors early
     const firstTC = testCases[0];
@@ -98,7 +101,7 @@ export async function POST(req: NextRequest) {
       const tcPassed = statusStr === "accepted" && stdout === expected;
 
       if (!tcPassed) { allPassed = false; if (statusStr === "accepted") statusStr = "wrong_answer"; }
-      if (firstResult.time) totalTime += parseFloat(firstResult.time) * 1000;
+      noteTime(firstResult.time);
       if (firstResult.memory && firstResult.memory > maxMemory) maxMemory = firstResult.memory;
 
       results.push({
@@ -164,7 +167,7 @@ export async function POST(req: NextRequest) {
         for (const r of batchResults) {
           results.push(r);
           if (!r.passed) allPassed = false;
-          if (r.time) totalTime += parseFloat(r.time) * 1000;
+          noteTime(r.time);
           if (r.memory && r.memory > maxMemory) maxMemory = r.memory;
         }
       }
@@ -185,21 +188,18 @@ export async function POST(req: NextRequest) {
         code: source_code.trim(),
         language: LANGUAGE_NAMES[Number(language_id)] || null,
         passed: allPassed, status: overallStatus,
-        executionTime: Math.round(totalTime) || null,
+        executionTime: Math.round(slowestMs) || null,
         memoryUsed: maxMemory || null,
         output: results.map((r) => `TC${r.test_case}: ${r.status}`).join(" | "),
       },
     });
 
-    // 9. Coins for the first solve (server checked every test, so this is trusted).
+    // 9. Points + coins for the first solve, by difficulty (server checked every test, so this is trusted).
     //    Never fail the submission because of the reward.
-    let reward: Awaited<ReturnType<typeof awardSolveCoins>> | null = null;
+    let reward: CodingReward | null = null;
     if (allPassed) {
       try {
-        reward = await awardSolveCoins({
-          userId: user!.userId, problemId: exerciseId, problemTitle: exercise.title,
-          qualityTag: "solved", lessonId: exercise.lessonId, courseId,
-        });
+        reward = await awardCodingSolve(user!.userId, exerciseId);
       } catch (err) {
         logger.error("code-submit", "reward_failed", { error: err instanceof Error ? err.message : "Unknown" });
       }
@@ -212,13 +212,15 @@ export async function POST(req: NextRequest) {
       results,
       submission_id: submission.id,
       coinsAwarded: reward?.coinsAwarded ?? 0,
+      pointsAwarded: reward && !reward.alreadyRewarded ? reward.points : 0,
       rank: reward?.rank ?? null,
-      alreadyRewarded: reward?.alreadyRanked ?? false,
-      medal: reward?.medal ?? null,
+      alreadyRewarded: reward?.alreadyRewarded ?? false,
+      medal: null, // solve-order medals are no longer given for exercises (older apps read this field)
       // XP for the first solve (it counts once per exercise).
-      xpEarned: reward && !reward.alreadyRanked ? XP_REWARDS.exercise : 0,
-      time: totalTime > 0 ? (totalTime / 1000).toFixed(3) + "s" : null,
-      memory: maxMemory > 0 ? Math.round(maxMemory / 1024) + " MB" : null,
+      xpEarned: reward && !reward.alreadyRewarded ? XP_REWARDS.exercise : 0,
+      // Execution time = the slowest test case (one real run of the program), memory = the highest test case.
+      time: slowestMs > 0 ? (slowestMs / 1000).toFixed(3) + "s" : null,
+      memory: maxMemory > 0 ? (maxMemory / 1024).toFixed(2) + " MB" : null,
       message: allPassed ? `All ${testCases.length} test cases passed! 🎉` : `${passedCount}/${testCases.length} test cases passed.`,
     });
   } catch (err: unknown) {

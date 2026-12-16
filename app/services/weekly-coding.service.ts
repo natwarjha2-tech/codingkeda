@@ -38,6 +38,22 @@ export function currentWeek(now: Date = new Date()) {
 
 export const reasonPrefix = (weekKey: string) => `WeeklyCode:${weekKey}`;
 
+/** "2026-W51" → "Week 51, 2026" (the week key's ISO week and year). */
+export function weekLabel(weekKey: string): string {
+  const m = /^(\d{4})-W(\d{1,2})$/.exec(weekKey);
+  return m ? `Week ${Number(m[2])}, ${m[1]}` : weekKey;
+}
+
+/** The week key inside a weekly reward reason ("WeeklyCode:2026-W51 — …"), else null. */
+export function weekKeyOfReason(reason: string): string | null {
+  return /^WeeklyCode:(\d{4}-W\d{1,2})\b/.exec(reason)?.[1] ?? null;
+}
+
+/** A date as the day it was in India, e.g. "16 Dec 2026". */
+export function istDateLabel(d: Date): string {
+  return d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+}
+
 /** This week's exercise (same for everyone), or null if no coding exercise with tests exists. */
 export async function weeklyExercise(weekKey: string) {
   const pool = await prisma.exercise.findMany({

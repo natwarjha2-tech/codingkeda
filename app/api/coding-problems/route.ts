@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
+import { PRACTICE_LESSON_TITLE } from "@/app/lib/coding-points";
 
 /**
  * GET /api/coding-problems
@@ -79,7 +80,7 @@ const CATEGORIES = [
 async function fetchFromDB(category: string, difficulty: string) {
   try {
     const lesson = await prisma.lesson.findFirst({
-      where: { title: "Coding Practice Problems" },
+      where: { title: PRACTICE_LESSON_TITLE },
       select: { id: true },
     });
     if (!lesson) return null;

@@ -6,7 +6,6 @@
  *   • GET  /api/leaderboard
  *   • POST /api/notifications        (sync / unread-count / mark-read / mark-all-read / delete / clear-all)
  *   • GET/POST /api/weekly-streak
- *   • GET  /api/homework
  *   • GET/POST /api/quiz
  *
  * FULLY MOCKED — prisma, the notification helper module, gemini and the
@@ -30,7 +29,6 @@ jest.mock("@/app/lib/prisma", () => ({
     course: { findMany: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn() },
     quiz: { findMany: jest.fn(), findUnique: jest.fn() },
     enrollment: { findUnique: jest.fn() },
-    homework: { findMany: jest.fn() },
     weeklyStreak: { findUnique: jest.fn(), findMany: jest.fn() },
     weeklyStreakAttempt: { findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn() },
     $transaction: jest.fn(),
@@ -72,7 +70,6 @@ import { POST as redeemCoins } from "@/app/api/coins/redeem/route";
 import { GET as getLeaderboard } from "@/app/api/leaderboard/route";
 import { POST as notifications } from "@/app/api/notifications/route";
 import { GET as getStreak, POST as submitStreak } from "@/app/api/weekly-streak/route";
-import { GET as getHomework } from "@/app/api/homework/route";
 import { GET as getQuiz, POST as submitQuiz } from "@/app/api/quiz/route";
 
 import { prisma } from "@/app/lib/prisma";
@@ -99,7 +96,6 @@ const mCourseFindMany = prisma.course.findMany as jest.MockedFunction<typeof pri
 const mQuizFindMany = prisma.quiz.findMany as jest.MockedFunction<typeof prisma.quiz.findMany>;
 const mQuizFindUnique = prisma.quiz.findUnique as jest.MockedFunction<typeof prisma.quiz.findUnique>;
 const mEnrollFind = prisma.enrollment.findUnique as jest.MockedFunction<typeof prisma.enrollment.findUnique>;
-const mHomeworkFindMany = prisma.homework.findMany as jest.MockedFunction<typeof prisma.homework.findMany>;
 const mStreakFind = prisma.weeklyStreak.findUnique as jest.MockedFunction<typeof prisma.weeklyStreak.findUnique>;
 const mStreakFindMany = prisma.weeklyStreak.findMany as jest.MockedFunction<typeof prisma.weeklyStreak.findMany>;
 const mStreakAttemptFirst = prisma.weeklyStreakAttempt.findFirst as jest.MockedFunction<typeof prisma.weeklyStreakAttempt.findFirst>;
@@ -529,23 +525,6 @@ describe("POST /api/weekly-streak", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────
-// GET /api/homework
-// ─────────────────────────────────────────────────────────────
-describe("GET /api/homework", () => {
-  it("400 when lessonId is missing", async () => {
-    const res = await getHomework(makeReq({}));
-    expect(res.status).toBe(400);
-  });
-
-  it("returns homework problems for a lesson", async () => {
-    mHomeworkFindMany.mockResolvedValue([{ id: "hw1", title: "HW", order: 1 }] as never);
-    const res = await getHomework(makeReq({ query: { lessonId: "l1" } }));
-    const body = await readJson(res);
-    expect(res.status).toBe(200);
-    expect((body.homeworks as unknown[]).length).toBe(1);
-  });
-});
 
 // ─────────────────────────────────────────────────────────────
 // GET / POST /api/quiz

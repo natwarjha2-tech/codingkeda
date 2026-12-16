@@ -22,6 +22,7 @@ import { publicName } from "@/app/lib/name";
 import { LEGAL } from "@/app/lib/legal";
 import type { JwtPayload } from "@/app/lib/auth";
 import { getParentReportConsent, setParentReportConsent } from "@/app/services/weekly-report.service";
+import { readReportUnsubscribeToken } from "@/app/lib/report-unsubscribe";
 
 const PURPOSE = "parent-controls";
 const LINK_TTL = "30m";
@@ -104,7 +105,28 @@ export async function getControls(token: string): Promise<{ child: string; chatD
   return { child: claim.child, chatDisabled: !!row?.chatDisabled, reportsOn };
 }
 
-/** Parent switches the weekly WhatsApp progress report on or off. */
+/**
+ * "Stop weekly reports" from the link in a weekly report email (also the one-click
+ * List-Unsubscribe POST). The link can only switch the report OFF, on both
+ * WhatsApp and email (one consent). It stops working once the parent email on the
+ * account changes. Safe to repeat.
+ */
+export async function unsubscribeReports(token: string): Promise<{ child: string }> {
+  const claim = readReportUnsubscribeToken(token);
+  if (!claim) throw new ParentControlsError(400, "This link has expired or is not valid. Use the parent controls page instead.");
+  const [user, student] = await Promise.all([
+    prisma.user.findUnique({ where: { id: claim.userId }, select: { name: true } }),
+    prisma.student.findUnique({ where: { userId: claim.userId }, select: { parentEmail: true } }),
+  ]);
+  if (!user || norm(student?.parentEmail) !== claim.parentEmail) {
+    throw new ParentControlsError(400, "This link is no longer valid. Use the parent controls page instead.");
+  }
+  await setParentReportConsent(claim.userId, false, "email_unsubscribe");
+  logger.success("parent-controls", "reports_unsubscribed", { userId: claim.userId });
+  return { child: publicName(user.name) };
+}
+
+/** Parent switches the weekly progress report (WhatsApp and email) on or off. */
 export async function setReports(token: string, on: boolean): Promise<{ child: string; reportsOn: boolean }> {
   const claim = await verify(token);
   await setParentReportConsent(claim.userId, on, "parent_controls");

@@ -267,6 +267,7 @@ async function eraseOne(userId: string): Promise<void> {
     prisma.parentConsent.deleteMany({ where: { userId } }),
     prisma.parentReportConsent.deleteMany({ where: { userId } }),
     prisma.weeklyReportLog.deleteMany({ where: { userId } }),
+    prisma.weeklyReportEmailLog.deleteMany({ where: { userId } }),
     prisma.enrollToken.deleteMany({ where: { userId } }),
     prisma.contentDownload.deleteMany({ where: { userId } }),
     // "Hide this user" lists: the ones this student made, and the ones that name this student.

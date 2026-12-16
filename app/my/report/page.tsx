@@ -60,16 +60,8 @@ function weekKeys(now = new Date()): string[] {
   const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() === 0 ? 6 : now.getDay() - 1));
   return Array.from({ length: 7 }, (_, i) => dayKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
 }
-/** Day view only: readable coin reason; also drops the internal id in "Coding:<id> — Title". */
-function dayCoinReason(reason: string): string {
-  if (reason.startsWith("Coding:")) {
-    const body = reason.slice(7).trim();
-    const i = body.indexOf(" — ");
-    const text = i >= 0 ? body.slice(i + 3).trim() : /^[0-9a-f-]{8,}$/i.test(body) ? "" : body;
-    return text ? `Code Arena · ${text}` : "Code Arena";
-  }
-  return friendlyCoinReason(reason);
-}
+/** Day view only: readable coin reason (friendlyCoinReason also drops the internal problem id). */
+const dayCoinReason = friendlyCoinReason;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 const BADGE: Record<string, { emoji: string; label: string; color: string }> = {

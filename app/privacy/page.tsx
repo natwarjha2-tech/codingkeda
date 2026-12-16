@@ -124,8 +124,8 @@ export default async function PrivacyPage({
         <li>To send service messages, such as login codes, new-device alerts, class reminders and account notices.</li>
         <li>
           To tell you about new courses and features in the app (for example a notification when a new course is added). You can turn
-          off app notifications in your phone settings, and a parent can stop the weekly WhatsApp report at any time by replying STOP
-          or on the <Link href="/parent/controls">parent controls page</Link>. We do not send marketing
+          off app notifications in your phone settings, and a parent can stop the weekly report (WhatsApp and email) at any time by
+          replying STOP on WhatsApp, with the link in the report email, or on the <Link href="/parent/controls">parent controls page</Link>. We do not send marketing
           messages to children from other companies, and we never sell or rent contact details.
         </li>
         <li>To keep the platform safe and to improve it.</li>
@@ -153,7 +153,7 @@ export default async function PrivacyPage({
           <tr><td>ElevenLabs and Google Cloud Text-to-Speech</td><td>Codo&apos;s voice</td><td>The text of Codo&apos;s answer</td></tr>
           <tr><td>Razorpay</td><td>Payments on our website and desktop app</td><td>Order amount, what was bought and the account email; you give your card or UPI details to Razorpay directly</td></tr>
           <tr><td>Meta (WhatsApp Business)</td><td>Parent verification codes and weekly reports</td><td>Parent phone number, the child&apos;s name and a weekly progress summary (only if the parent agreed to weekly reports)</td></tr>
-          <tr><td>Google (Gmail)</td><td>Sending login codes, parent codes and account emails</td><td>Email address and the message</td></tr>
+          <tr><td>Google (Gmail)</td><td>Sending login codes, parent codes, account emails and weekly reports</td><td>Email address and the message (for weekly reports: the parent email, the child&apos;s first name and a weekly progress summary, only if the parent agreed to weekly reports)</td></tr>
           <tr><td>Zoho (Zoho Mail)</td><td>Our support mailbox, when you write to us</td><td>Your email and what you write</td></tr>
           <tr><td>Expo (push notifications)</td><td>Notifications on the mobile app</td><td>Device push token and the notification text</td></tr>
           <tr><td>Grafana Cloud</td><td>Service monitoring</td><td>Counts and statistics linked to an account number, never names, emails or phone numbers</td></tr>

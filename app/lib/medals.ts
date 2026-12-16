@@ -6,6 +6,8 @@
  * badge students already have shows the new name automatically.
  */
 
+import { friendlyCodingReason } from "./coding-points";
+
 export type QuizBadgeKey = "super-master" | "master" | "pro";
 export type CodingMedalKey = "coding-gold" | "coding-silver" | "coding-bronze";
 export type WeeklyMedalKey = "weekly-champion" | "weekly-finalist" | "weekly-solver";
@@ -43,6 +45,7 @@ export function weeklyMedal(rank: number): MedalInfo {
 /**
  * Turns a stored coin reason into text a student can read.
  * "CodingLB:<id> — Rank #1 — Coding Gold — Two Sum" → "🥇 Coding Gold · Rank #1 · Two Sum".
+ * "Coding:<id> — Code Arena — Two Sum (easy) +2pts" → "💻 Code Arena · Two Sum · Easy · +2 points".
  * Other reasons (quiz, referral, coupon...) are returned unchanged.
  */
 export function friendlyCoinReason(reason: string): string {
@@ -58,8 +61,7 @@ export function friendlyCoinReason(reason: string): string {
     const head = medal ? `${medal.icon} ${medal.label}` : isWeekly ? "Weekly Challenge" : "Coding Exercise";
     return [head, rank ? `Rank #${rank}` : "", title].filter(Boolean).join(" · ");
   }
-  if (reason.startsWith("Coding:")) return `Code Arena · ${reason.slice(7).trim()}`;
-  return reason;
+  return friendlyCodingReason(reason) ?? reason;
 }
 
 export function medalLabel(key: string): string {

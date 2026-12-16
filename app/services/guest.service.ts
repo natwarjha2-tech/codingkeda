@@ -53,6 +53,7 @@ export async function deleteGuest(userId: string): Promise<boolean> {
     prisma.certificate.deleteMany({ where: { userId: id } }),
     prisma.parentReportConsent.deleteMany({ where: { userId: id } }),
     prisma.weeklyReportLog.deleteMany({ where: { userId: id } }),
+    prisma.weeklyReportEmailLog.deleteMany({ where: { userId: id } }),
     prisma.parentPhoneVerification.deleteMany({ where: { userId: id } }),
     prisma.parentConsent.deleteMany({ where: { userId: id } }),
     prisma.studentDevice.deleteMany({ where: { userId: id } }),

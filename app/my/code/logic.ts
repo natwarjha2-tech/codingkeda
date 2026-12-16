@@ -1,9 +1,8 @@
 /**
  * Code Editor logic, ported from the desktop app (coding-playground.js) so the
  * website behaves the same: saved code per problem+language, submission
- * history, Coding Score (points, coins, 7-day streak), My Problems, and the
- * pattern-based Hints / Algorithm helpers.
- * Everything here is stored in this browser, exactly like the desktop.
+ * history, My Problems, and the pattern-based Hints / Algorithm helpers.
+ * Everything here is stored in this browser. The Coding Score is on the server.
  */
 
 export type TestCase = { input: string; expectedOutput: string; isHidden?: boolean };
@@ -32,10 +31,6 @@ export type Problem = {
   bestSolution?: any;
 };
 export type Submission = { status: string; passed: boolean; language: string; passedCount?: number; totalCount?: number; createdAt: string };
-export type Solved = { problemId: string; title: string; difficulty: string; points: number; coins: number; solvedAt: string; language: string };
-export type Score = { solvedProblems: Solved[]; totalPoints: number; totalCoins: number; submissionCalendar: Record<string, number>; streakRewards: string[] };
-
-export const CODING_POINTS: Record<string, number> = { easy: 2, medium: 4, hard: 8 };
 export const DIFF_COLORS: Record<string, string> = { easy: "#22c55e", medium: "#f59e0b", hard: "#ef4444" };
 
 const get = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
@@ -60,44 +55,8 @@ export function addSubmission(who: string, pid: string, s: Omit<Submission, "cre
 export const getMyProblems = (who: string) => get<Problem[]>(`ck_my_problems_${who}`, []);
 export const saveMyProblems = (who: string, list: Problem[]) => put(`ck_my_problems_${who}`, list);
 
-/* ── coding score ── */
-export function getScore(who: string): Score {
-  const d = get<Partial<Score>>(`ck_coding_score_${who}`, {});
-  return { solvedProblems: d.solvedProblems || [], totalPoints: d.totalPoints || 0, totalCoins: d.totalCoins || 0, submissionCalendar: d.submissionCalendar || {}, streakRewards: d.streakRewards || [] };
-}
-const dayKey = (d: Date) => d.toISOString().split("T")[0];
-
-export function currentStreak(score: Score, maxDays = 365): number {
-  let n = 0;
-  for (let i = 0; i < maxDays; i++) {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    if ((score.submissionCalendar[dayKey(d)] || 0) > 0) n++; else break;
-  }
-  return n;
-}
-
-/** First accepted solve of a problem → points + coins (and a 7-day streak bonus). */
-export function awardSolve(who: string, p: Problem, language: string): { awarded: boolean; points?: number; coins?: number; streakBonus?: boolean } {
-  const s = getScore(who);
-  if (s.solvedProblems.some((x) => x.problemId === p.id)) return { awarded: false };
-  const points = CODING_POINTS[p.difficulty] || 2;
-  const coins = points * 2;
-  s.solvedProblems.push({ problemId: p.id, title: p.title, difficulty: p.difficulty, points, coins, solvedAt: new Date().toISOString(), language });
-  s.totalPoints += points;
-  s.totalCoins += coins;
-  const today = dayKey(new Date());
-  s.submissionCalendar[today] = (s.submissionCalendar[today] || 0) + 1;
-
-  let streakBonus = false;
-  const streak = currentStreak(s, 30);
-  if (streak >= 7 && streak % 7 === 0) {
-    const start = new Date(); start.setDate(start.getDate() - 6);
-    const k = `${dayKey(start)}_to_${today}`;
-    if (!s.streakRewards.includes(k)) { s.streakRewards.push(k); s.totalCoins += 10; streakBonus = true; }
-  }
-  put(`ck_coding_score_${who}`, s);
-  return { awarded: true, points, coins, streakBonus };
-}
+/* Coding Score (points, coins, solved problems) comes from the server: GET /api/coding-badges.
+   The old browser-only score ("ck_coding_score_<who>") and the 7-day streak are no longer used. */
 
 /* ── helpers ── */
 export function filenameFromTitle(title: string, ext: string) {

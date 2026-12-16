@@ -38,6 +38,7 @@ import {
 import { getParentVerification } from "@/app/services/parent-verify.service";
 import { LEGAL } from "@/app/lib/legal";
 import { recordConsent } from "@/app/services/consent-record.service";
+import { setParentReportConsent } from "@/app/services/weekly-report.service";
 
 export class ConsentError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -315,7 +316,26 @@ export async function confirmParentEmailCode(userId: string, rawCode: string, no
   forgetConsent(userId);
   logger.success("parent-consent", "email_verified", { userId });
   await recordConsent({ userId, type: "parent_consent_given", channel: "parent_email", parentEmail: to });
+  // The parent just gave the code, so the weekly report is switched on, same as after a
+  // WhatsApp check (the student or parent can still turn it off). Never blocks verification.
+  await setParentReportConsent(userId, true, "email_verified").catch((err) => {
+    logger.error("parent-consent", "report_consent_failed", { userId, error: err instanceof Error ? err.message : "unknown" });
+  });
   return { verified: true };
+}
+
+/** Has the parent verified the email that is on the profile right now? Never throws. */
+export async function isParentEmailVerified(userId: string): Promise<boolean> {
+  try {
+    const [student, row] = await Promise.all([
+      prisma.student.findUnique({ where: { userId }, select: { parentEmail: true } }),
+      prisma.parentConsent.findUnique({ where: { userId }, select: { verifiedEmail: true } }),
+    ]);
+    const email = normEmail(student?.parentEmail);
+    return !!email && row?.verifiedEmail === email;
+  } catch {
+    return false;
+  }
 }
 
 // ── Access check (used by the learning routes) ──────────────────────────────

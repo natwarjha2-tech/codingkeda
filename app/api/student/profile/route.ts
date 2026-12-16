@@ -4,7 +4,7 @@ import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { setParentReportConsent } from "@/app/services/weekly-report.service";
 import { getParentVerification } from "@/app/services/parent-verify.service";
-import { forgetConsent } from "@/app/services/parent-consent.service";
+import { forgetConsent, isParentEmailVerified } from "@/app/services/parent-consent.service";
 import { validateName, cleanName } from "@/app/lib/name";
 import { dobError } from "@/app/lib/age";
 import { isValidEmail } from "@/app/lib/validation";
@@ -76,11 +76,17 @@ export async function PATCH(req: NextRequest) {
     // Date of birth or parent details may have changed the parent-check answer.
     forgetConsent(user!.userId);
 
-    // Parent consent for the weekly WhatsApp report (opt-in; only when sent).
+    // Parent consent for the weekly report, WhatsApp and email (opt-in; only when sent).
     if (typeof parentReportConsent === "boolean") {
-      // The report can only be switched ON for a number the parent has verified with a code.
-      if (parentReportConsent && !(await getParentVerification(user!.userId)).verified) {
-        return apiError(400, "Verify your parent's WhatsApp number first, then turn on the weekly report.");
+      // The report can only be switched ON once the parent verified their email or WhatsApp with a code.
+      if (parentReportConsent) {
+        const [phone, emailOk] = await Promise.all([
+          getParentVerification(user!.userId),
+          isParentEmailVerified(user!.userId),
+        ]);
+        if (!phone.verified && !emailOk) {
+          return apiError(400, "Verify your parent's email or WhatsApp number first, then turn on the weekly report.");
+        }
       }
       await setParentReportConsent(user!.userId, parentReportConsent, "app");
     }

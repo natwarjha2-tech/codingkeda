@@ -1,9 +1,20 @@
 import { prisma } from "@/app/lib/prisma";
 import { MEDALS, codingMedal, friendlyCoinReason, type MedalInfo } from "@/app/lib/medals";
+import {
+  CODING_PREFIX, LEGACY_EXERCISE_PREFIX, PRACTICE_LESSON_TITLE,
+  codingProblemId, normalizeDifficulty, pointsFor, type CodingKind,
+} from "@/app/lib/coding-points";
+import { weekKeyOfReason } from "@/app/services/weekly-coding.service";
 
-export interface CodingCoinRecord { source: "exercise" | "weekly" | "arena"; text: string; coins: number; at: string }
+export interface CodingCoinRecord {
+  source: "exercise" | "weekly" | "arena"; text: string; coins: number; at: string; problemId: string | null;
+}
 export interface CodingSubmissionRecord {
   id: string; title: string; difficulty: string; language: string; passed: boolean; status: string; at: string;
+}
+/** One solved coding problem (first solve), with the points it is worth. */
+export interface CodingSolvedRecord {
+  problemId: string; title: string; difficulty: string; points: number; kind: CodingKind; at: string;
 }
 
 export interface CodingMedalRecord {
@@ -15,38 +26,87 @@ export interface CodingMedalRecord {
   rank: number | null;
   coins: number;
   earnedAt: string;
+  /** Weekly medals: "2026-W51". */
+  weekKey: string | null;
+  /** Exercise medals: the lesson of the exercise (for Course › Module › Lesson). */
+  lessonId: string | null;
+}
+
+export interface CodingSummary {
+  badges: CodingMedalRecord[];
+  codingCoins: number;
+  history: CodingCoinRecord[];
+  /** Total Points: every solved Code Arena problem and lesson coding exercise, by difficulty. */
+  codingPoints: number;
+  pointsBySource: Record<CodingKind, number>;
+  solved: CodingSolvedRecord[];
 }
 
 /**
- * The student's coding medals and the coins earned from coding only.
- * Read from the coin records, so nothing new is stored.
+ * The student's coding medals, coins and points from coding only.
+ * Read from the coin records (and each problem's difficulty), so nothing new is stored and
+ * the same numbers show on every device.
  */
-export async function getCodingMedals(userId: string): Promise<{ badges: CodingMedalRecord[]; codingCoins: number; history: CodingCoinRecord[] }> {
+export async function getCodingMedals(userId: string): Promise<CodingSummary> {
   const rows = await prisma.coinTransaction.findMany({
     where: {
       userId,
       type: "EARNED",
       OR: [
-        { reason: { startsWith: "CodingLB:" } },
+        { reason: { startsWith: LEGACY_EXERCISE_PREFIX } },
         { reason: { startsWith: "WeeklyCode:" } },
-        { reason: { startsWith: "Coding:" } },
+        { reason: { startsWith: CODING_PREFIX } },
       ],
     },
-    select: { reason: true, coins: true, createdAt: true },
+    select: { reason: true, coins: true, createdAt: true, lessonId: true },
     orderBy: { createdAt: "desc" },
   });
 
+  // The problems behind the reward rows: difficulty (points) and Code Arena vs lesson exercise.
+  const ids = [...new Set(rows.map((r) => codingProblemId(r.reason)).filter((v): v is string => !!v))];
+  const exercises = ids.length
+    ? await prisma.exercise.findMany({
+        where: { id: { in: ids }, type: "coding" },
+        select: { id: true, title: true, difficulty: true, lesson: { select: { title: true } } },
+      })
+    : [];
+  const exMap = new Map(exercises.map((e) => [e.id, e]));
+  const kindOf = (id: string): CodingKind => (exMap.get(id)?.lesson?.title === PRACTICE_LESSON_TITLE ? "arena" : "exercise");
+
+  // One entry per solved problem (its first reward row). Rows are newest first, so the last one wins.
+  const firstSolve = new Map<string, Date>();
+  for (const r of rows) {
+    const id = codingProblemId(r.reason);
+    if (id && exMap.has(id)) firstSolve.set(id, r.createdAt);
+  }
+  const solved: CodingSolvedRecord[] = [...firstSolve.entries()]
+    .map(([id, at]) => {
+      const e = exMap.get(id)!;
+      const difficulty = normalizeDifficulty(e.difficulty);
+      return { problemId: id, title: e.title || "Coding problem", difficulty, points: pointsFor(difficulty), kind: kindOf(id), at: at.toISOString() };
+    })
+    .sort((a, b) => +new Date(b.at) - +new Date(a.at));
+  const pointsBySource: Record<CodingKind, number> = { arena: 0, exercise: 0 };
+  for (const s of solved) pointsBySource[s.kind] += s.points;
+  const codingPoints = pointsBySource.arena + pointsBySource.exercise;
+
   const codingCoins = rows.reduce((s, r) => s + r.coins, 0);
-  const history: CodingCoinRecord[] = rows.map((r) => ({
-    source: r.reason.startsWith("WeeklyCode:") ? "weekly" : r.reason.startsWith("CodingLB:") ? "exercise" : "arena",
-    text: friendlyCoinReason(r.reason),
-    coins: r.coins,
-    at: r.createdAt.toISOString(),
-  }));
+  const history: CodingCoinRecord[] = rows
+    .filter((r) => r.coins > 0) // a 0-coin row (old solve-order rank after 10th) is not a coin reward
+    .map((r) => {
+      const problemId = codingProblemId(r.reason);
+      return {
+        source: r.reason.startsWith("WeeklyCode:") ? "weekly" : problemId && exMap.has(problemId) ? kindOf(problemId) : "arena",
+        text: friendlyCoinReason(r.reason),
+        coins: r.coins,
+        at: r.createdAt.toISOString(),
+        problemId,
+      };
+    });
   const medals = Object.values(MEDALS).filter((m) => m.key.startsWith("coding-") || m.key.startsWith("weekly-"));
   const badges: CodingMedalRecord[] = [];
   for (const r of rows) {
-    if (r.reason.startsWith("Coding:")) continue; // Code Arena practice: coins only, no medal
+    if (r.reason.startsWith(CODING_PREFIX)) continue; // points + coins only, no medal
     const rank = Number(/Rank #(\d+)/.exec(r.reason)?.[1] ?? 0) || null;
     let m: MedalInfo | undefined = medals.find((x) => r.reason.includes(` ${x.label} `) || r.reason.includes(`— ${x.label}`));
     if (!m && r.reason.startsWith("WeeklyCode:")) m = MEDALS["weekly-solver"]; // older weekly rewards
@@ -62,9 +122,11 @@ export async function getCodingMedals(userId: string): Promise<{ badges: CodingM
       rank,
       coins: r.coins,
       earnedAt: r.createdAt.toISOString(),
+      weekKey: weekKeyOfReason(r.reason),
+      lessonId: r.lessonId ?? null,
     });
   }
-  return { badges, codingCoins, history };
+  return { badges, codingCoins, history, codingPoints, pointsBySource, solved };
 }
 
 /** The student's recent code submissions (lesson exercises and the weekly challenge), newest first. */

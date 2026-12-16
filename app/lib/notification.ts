@@ -496,33 +496,6 @@ export async function notifyPasswordChanged(opts: {
 }
 
 /**
- * Notify: New homework assigned by admin (for a specific user).
- */
-export async function notifyNewHomework(opts: {
-  userId: string;
-  homeworkId: string;
-  title: string;
-  courseId?: string;
-  courseName?: string;
-}) {
-  return createNotification({
-    userId: opts.userId,
-    type: "new_homework",
-    category: "course",
-    priority: "NORMAL",
-    title: "New Homework Assigned 📝",
-    body: opts.courseName
-      ? `New homework "${opts.title}" was added in ${opts.courseName}. Complete it to keep your progress up!`
-      : `New homework "${opts.title}" has been assigned. Complete it to keep your progress up!`,
-    metadata: { homeworkId: opts.homeworkId, title: opts.title, courseId: opts.courseId, courseName: opts.courseName },
-    action: opts.courseId
-      ? { type: "deeplink", target: `/courses/${opts.courseId}` }
-      : { type: "deeplink", target: "/courses" },
-    idempotencyKey: `new_homework:${opts.homeworkId}:${opts.userId}`,
-  });
-}
-
-/**
  * Notify: Coupon / offer redeemed successfully (CK Mall).
  */
 export async function notifyCouponRedeemed(opts: {
@@ -730,28 +703,71 @@ export async function notifyLiveClassScheduled(opts: {
 }
 
 /**
- * Notify: coding medal (lesson exercise or weekly challenge), same style as the
- * quiz achievement notification. One per student per problem/week.
+ * Notify: weekly coding challenge solved (medal by solve order). One per student per week.
+ * Body lines: problem · week · solved date · rank and coins.
  */
-export async function notifyCodingMedal(opts: {
+export async function notifyWeeklyMedal(opts: {
   userId: string;
-  key: string; // e.g. "exercise:<id>" or "weekly:<week>"
+  weekKey: string; // "2026-W51"
+  weekLabel: string; // "Week 51, 2026"
+  solvedOn: string; // "16 Dec 2026"
   medalLabel: string;
   medalIcon: string;
+  rank: number;
   coins: number;
   problemTitle: string;
-  where?: string | null;
 }) {
-  const where = opts.where ? `\n${opts.where}` : "";
   return createNotification({
     userId: opts.userId,
     type: "achievement",
     category: "achievement",
     priority: "NORMAL",
-    title: `${opts.medalIcon} ${opts.medalLabel} unlocked!`,
-    body: `You solved "${opts.problemTitle}" and earned the ${opts.medalLabel} badge${opts.coins > 0 ? ` and ${opts.coins} coins` : ""}!${where}`,
-    metadata: { badgeType: opts.medalLabel, coins: opts.coins, problemTitle: opts.problemTitle },
+    title: `${opts.medalIcon} ${opts.medalLabel} · ${opts.weekLabel}`,
+    body:
+      `Problem: ${opts.problemTitle}\n` +
+      `Weekly Coding Challenge · ${opts.weekLabel}\n` +
+      `Solved on: ${opts.solvedOn}\n` +
+      `Rank #${opts.rank}${opts.coins > 0 ? ` · +${opts.coins} coins` : ""}`,
+    metadata: {
+      badgeType: opts.medalLabel, coins: opts.coins, problemTitle: opts.problemTitle,
+      weekKey: opts.weekKey, weekLabel: opts.weekLabel, solvedOn: opts.solvedOn, rank: opts.rank,
+    },
     action: { type: "deeplink", target: "/achievements" },
-    idempotencyKey: `coding-medal:${opts.userId}:${opts.key}`,
+    // Same key as the older weekly medal notice, so a week is never notified twice.
+    idempotencyKey: `coding-medal:${opts.userId}:weekly:${opts.weekKey}`,
+  });
+}
+
+/**
+ * Notify: a Code Arena problem or a lesson coding exercise solved for the first time.
+ * Body lines: problem · where · difficulty · points and coins. One per student per problem.
+ */
+export async function notifyCodingSolved(opts: {
+  userId: string;
+  problemId: string;
+  problemTitle: string;
+  where: string; // "Code Arena" or "C › Module 3 › Lesson 3"
+  difficulty: string; // "Easy"
+  points: number;
+  coins: number;
+}) {
+  return createNotification({
+    userId: opts.userId,
+    type: "coins_earned",
+    category: "achievement",
+    priority: "NORMAL",
+    title: `💻 Problem solved! +${opts.points} points`,
+    body:
+      `Problem: ${opts.problemTitle}\n` +
+      `${opts.where}\n` +
+      `Difficulty: ${opts.difficulty}\n` +
+      `+${opts.points} points · +${opts.coins} coins`,
+    metadata: {
+      problemId: opts.problemId, problemTitle: opts.problemTitle, where: opts.where,
+      difficulty: opts.difficulty, points: opts.points, coins: opts.coins,
+    },
+    action: { type: "deeplink", target: "/coins" },
+    // Same key the old Code Arena coin notice used, so a problem is never notified twice.
+    idempotencyKey: `coins_earned:coding:${opts.userId}:${opts.problemId}`,
   });
 }

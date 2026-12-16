@@ -33,7 +33,6 @@ export interface RawQuiz { id: string; lessonId: string }
 export interface RawExerciseSubmission { exerciseId: string; passed: boolean }
 export interface RawExercise { id: string; lessonId: string }
 export interface RawAchievement { lessonId: string; badgeType: string; title: string }
-export interface RawHomework { id: string; lessonId: string }
 
 // ─── Output Types ───
 
@@ -72,7 +71,6 @@ interface LessonProgress {
   quiz: { total: number; attempted: number; correct: number; accuracy: number | null };
   exercise: { total: number; attempted: number; passed: number };
   achievements: { badgeType: string; title: string }[];
-  homeworkCount: number;
 }
 
 // ─── Main Aggregation Function ───
@@ -89,7 +87,6 @@ export function aggregateStudentProgress(
   exerciseSubmissions: RawExerciseSubmission[],
   allExercises: RawExercise[],
   achievements: RawAchievement[],
-  allHomeworks: RawHomework[],
 ): ProgressResult {
   const completedSet = new Set(
     progress.filter((p) => p.completed).map((p) => p.lessonId)
@@ -160,12 +157,6 @@ export function aggregateStudentProgress(
     achievementsByLesson[a.lessonId].push({ badgeType: a.badgeType, title: a.title });
   }
 
-  // Homework: count per lesson
-  const homeworkByLesson: Record<string, number> = {};
-  for (const hw of allHomeworks) {
-    homeworkByLesson[hw.lessonId] = (homeworkByLesson[hw.lessonId] || 0) + 1;
-  }
-
   // ── Build per-course response ──
   const courses: CourseProgress[] = enrollments.map((enrollment) => {
     const course = enrollment.course;
@@ -190,7 +181,6 @@ export function aggregateStudentProgress(
         courseExPassed += exercise.passed;
 
         const lessonAchievements = achievementsByLesson[lesson.id] || [];
-        const homeworkCount = homeworkByLesson[lesson.id] || 0;
         const quizAccuracy = quiz.attempted > 0 ? Math.round((quiz.correct / quiz.attempted) * 100) : null;
 
         return {
@@ -201,7 +191,6 @@ export function aggregateStudentProgress(
           quiz: { total: quiz.total, attempted: quiz.attempted, correct: quiz.correct, accuracy: quizAccuracy },
           exercise: { total: exercise.total, attempted: exercise.attempted, passed: exercise.passed },
           achievements: lessonAchievements,
-          homeworkCount,
         };
       });
 

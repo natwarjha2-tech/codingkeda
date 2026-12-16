@@ -8,7 +8,6 @@
  *   • PUT/DELETE   /api/admin/exercises/[id]
  *   • GET/POST     /api/admin/quiz
  *   • PUT/DELETE   /api/admin/quiz/[id]
- *   • POST         /api/admin/homework
  *
  * FULLY MOCKED — prisma, S3 helpers, notification and logger are all mocked.
  * Auth is REAL (we sign valid admin / super-admin JWTs with a test-only secret)
@@ -36,7 +35,6 @@ jest.mock("@/app/lib/prisma", () => ({
     exercise: { findMany: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
     testCase: { deleteMany: jest.fn() },
     quiz: { findMany: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
-    homework: { findFirst: jest.fn(), create: jest.fn() },
   },
 }));
 
@@ -47,9 +45,7 @@ jest.mock("@/app/lib/s3", () => ({
   deleteQualitiesByMediaId: jest.fn().mockResolvedValue(undefined),
 }));
 
-jest.mock("@/app/lib/notification", () => ({
-  notifyNewHomework: jest.fn().mockResolvedValue(undefined),
-}));
+jest.mock("@/app/lib/notification", () => ({}));
 
 jest.mock("@/app/lib/logger", () => ({
   logger: { success: jest.fn(), error: jest.fn(), warn: jest.fn(), info: jest.fn() },
@@ -63,11 +59,9 @@ import { GET as getExercises, POST as createExercise } from "@/app/api/admin/exe
 import { PUT as putExercise, DELETE as deleteExercise } from "@/app/api/admin/exercises/[id]/route";
 import { GET as getQuiz, POST as createQuiz } from "@/app/api/admin/quiz/route";
 import { PUT as putQuiz, DELETE as deleteQuiz } from "@/app/api/admin/quiz/[id]/route";
-import { POST as createHomework } from "@/app/api/admin/homework/route";
 
 import { prisma } from "@/app/lib/prisma";
 import { signToken } from "@/app/lib/auth";
-import { notifyNewHomework } from "@/app/lib/notification";
 import { deleteFromS3, deleteS3Prefix, getS3KeyFromUrl, deleteQualitiesByMediaId } from "@/app/lib/s3";
 
 // Typed mock helpers
@@ -92,10 +86,6 @@ const mQuizFindMany = prisma.quiz.findMany as jest.MockedFunction<typeof prisma.
 const mQuizCreate = prisma.quiz.create as jest.MockedFunction<typeof prisma.quiz.create>;
 const mQuizUpdate = prisma.quiz.update as jest.MockedFunction<typeof prisma.quiz.update>;
 const mQuizDelete = prisma.quiz.delete as jest.MockedFunction<typeof prisma.quiz.delete>;
-const mHomeworkFindFirst = prisma.homework.findFirst as jest.MockedFunction<typeof prisma.homework.findFirst>;
-const mHomeworkCreate = prisma.homework.create as jest.MockedFunction<typeof prisma.homework.create>;
-const mEnrollmentFindMany = prisma.enrollment.findMany as jest.MockedFunction<typeof prisma.enrollment.findMany>;
-const mNotifyHomework = notifyNewHomework as jest.MockedFunction<typeof notifyNewHomework>;
 const mDeleteFromS3 = deleteFromS3 as jest.MockedFunction<typeof deleteFromS3>;
 const mDeleteS3Prefix = deleteS3Prefix as jest.MockedFunction<typeof deleteS3Prefix>;
 const mGetS3Key = getS3KeyFromUrl as jest.MockedFunction<typeof getS3KeyFromUrl>;
@@ -130,7 +120,6 @@ beforeEach(() => {
   mDeleteS3Prefix.mockResolvedValue(true);
   mDeleteQualities.mockResolvedValue(undefined);
   mGetS3Key.mockImplementation((url: string) => (url ? "key/" + url.split("/").pop() : null));
-  mNotifyHomework.mockResolvedValue(undefined as never);
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -473,70 +462,5 @@ describe("quiz routes", () => {
   it("DELETE 403 for a non-admin", async () => {
     const res = await deleteQuiz(makeReq({ token: STUDENT }), ctx("q1"));
     expect(res.status).toBe(403);
-  });
-});
-
-// ─────────────────────────────────────────────────────────────
-// POST /api/admin/homework
-// ─────────────────────────────────────────────────────────────
-describe("POST /api/admin/homework", () => {
-  it("403 for a non-admin", async () => {
-    const res = await createHomework(makeReq({ token: STUDENT, body: {} }));
-    expect(res.status).toBe(403);
-  });
-
-  it("400 when required fields are missing", async () => {
-    const res = await createHomework(makeReq({ token: ADMIN, body: { lessonId: "l1" } }));
-    expect(res.status).toBe(400);
-  });
-
-  it("404 when the lesson does not exist", async () => {
-    mLessonFind.mockResolvedValue(null as never);
-    const res = await createHomework(makeReq({
-      token: ADMIN,
-      body: { lessonId: "l1", title: "HW", description: "do it" },
-    }));
-    expect(res.status).toBe(404);
-  });
-
-  it("creates homework and notifies enrolled students", async () => {
-    mLessonFind.mockResolvedValue({
-      id: "l1",
-      module: { course: { id: "c1", title: "Course A" } },
-    } as never);
-    mHomeworkFindFirst.mockResolvedValue({ order: 2 } as never);
-    mHomeworkCreate.mockResolvedValue({ id: "hw1", title: "HW" } as never);
-    mEnrollmentFindMany.mockResolvedValue([{ userId: "s1" }, { userId: "s2" }] as never);
-
-    const res = await createHomework(makeReq({
-      token: ADMIN,
-      body: { lessonId: "l1", title: "HW", description: "do it", difficulty: "hard" },
-    }));
-    const body = await readJson(res);
-    expect(res.status).toBe(201);
-    expect(body.message).toContain("created");
-    // order increments from last (2 → 3)
-    const arg = mHomeworkCreate.mock.calls[0][0] as { data: Record<string, unknown> };
-    expect(arg.data.order).toBe(3);
-    expect(mNotifyHomework).toHaveBeenCalledTimes(2);
-  });
-
-  it("still creates homework when there are no enrollments", async () => {
-    mLessonFind.mockResolvedValue({
-      id: "l1",
-      module: { course: { id: "c1", title: "Course A" } },
-    } as never);
-    mHomeworkFindFirst.mockResolvedValue(null as never);
-    mHomeworkCreate.mockResolvedValue({ id: "hw2", title: "HW" } as never);
-    mEnrollmentFindMany.mockResolvedValue([] as never);
-
-    const res = await createHomework(makeReq({
-      token: ADMIN,
-      body: { lessonId: "l1", title: "HW", description: "do it" },
-    }));
-    expect(res.status).toBe(201);
-    // first homework → order 1
-    const arg = mHomeworkCreate.mock.calls[0][0] as { data: Record<string, unknown> };
-    expect(arg.data.order).toBe(1);
   });
 });

@@ -140,7 +140,6 @@ async function computeCourseRows(courseId: string): Promise<CourseRow[]> {
       sBy.get(userId) ?? [],
       allExercises,
       [],
-      [],
     );
     const c = r.courses[0];
     return {

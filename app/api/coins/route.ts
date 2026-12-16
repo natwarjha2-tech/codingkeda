@@ -5,8 +5,8 @@ import { apiSuccess, apiError } from "@/app/lib/response";
 import { friendlyCoinReason } from "@/app/lib/medals";
 
 /**
- * GET /api/coins
- * Get user's total coins + recent transactions
+ * GET /api/coins[?limit=50&before=<ISO>]
+ * Get user's total coins + recent transactions (+ nextCursor for the next page, or null)
  */
 export async function GET(req: NextRequest) {
   try {
@@ -29,13 +29,24 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Get recent transactions (last 20)
+    // Recent transactions, newest first: 20 by default (older apps), up to 50 per page with
+    // ?limit=…&before=<ISO date of the last row shown> for "Load more".
+    // A 0-coin row (an old solve-order rank after the 10th) is not a coin reward, so it is not listed.
+    const params = req.nextUrl.searchParams;
+    const limit = Math.min(50, Math.max(1, parseInt(params.get("limit") || "", 10) || 20));
+    const before = params.get("before");
+    const beforeDate = before ? new Date(before) : null;
     const rawTransactions = await prisma.coinTransaction.findMany({
-      where: { userId: user!.userId },
+      where: {
+        userId: user!.userId,
+        coins: { not: 0 },
+        ...(beforeDate && !isNaN(beforeDate.getTime()) ? { createdAt: { lt: beforeDate } } : {}),
+      },
       orderBy: { createdAt: "desc" },
-      take: 20,
+      take: limit,
       select: { id: true, type: true, coins: true, reason: true, createdAt: true, lessonId: true, courseId: true },
     });
+    const nextCursor = rawTransactions.length === limit ? rawTransactions[rawTransactions.length - 1].createdAt.toISOString() : null;
 
     // Resolve Course → Module → Lesson names for transactions that carry a
     // lessonId/courseId (e.g. quiz rank rewards), so the client can show a clear
@@ -93,7 +104,7 @@ export async function GET(req: NextRequest) {
       select: { id: true, title: true, badgeType: true, lessonId: true, createdAt: true },
     });
 
-    return apiSuccess({ totalCoins: userCoins.totalCoins, transactions, achievements });
+    return apiSuccess({ totalCoins: userCoins.totalCoins, transactions, achievements, nextCursor });
   } catch {
     return apiError(500, "Internal server error.");
   }

@@ -1,20 +1,28 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Send, MessageCircle, ShieldCheck, AlertTriangle, RefreshCw } from "lucide-react";
+import { ArrowLeft, Loader2, Send, MessageCircle, Mail, ShieldCheck, AlertTriangle, RefreshCw } from "lucide-react";
 import Navbar from "@/components/Navbar";
 
 interface Preview {
   week: { start: string; label: string };
   autoEnabled: boolean;
   settings: { testMode: boolean; testNumbers: number; testAsText: boolean; configured: boolean; otpConfigured: boolean; dryRun: boolean; templateName: string; language: string; dailyLimit: number };
-  totals: { consented: number; ready: number; noNumber: number; notVerified: number; inactive: number; alreadySent: number; failed: number };
+  emailSettings: { configured: boolean; enabled: boolean; live: boolean; dailyLimit: number; logReady: boolean };
+  totals: {
+    consented: number; ready: number; noNumber: number; notVerified: number; inactive: number; alreadySent: number; failed: number;
+    email: { ready: number; noEmail: number; notVerified: number; noConsent: number; alreadySent: number; failed: number };
+  };
   samples: { studentName: string; to: string | null; text: string }[];
   recentFailures: { userId: string; error: string | null; toLast4: string | null }[];
 }
 interface BatchResult {
   dryRun: boolean; configured: boolean; wouldSend: number; remaining: number; sent: number; failed: number; capReached: boolean;
   failures: { studentName: string; error: string }[];
+  email: {
+    live: boolean; configured: boolean; wouldSend: number; remaining: number; sent: number; failed: number; capReached: boolean;
+    failures: { studentName: string; error: string }[];
+  };
 }
 
 export default function WeeklyReportsPage() {
@@ -80,18 +88,34 @@ export default function WeeklyReportsPage() {
   const runSend = async (retryFailed: boolean) => {
     setConfirm(null); setRunning(true); stop.current = false; setLog([]);
     const add = (s: string) => setLog((l) => [...l, s]);
-    const maxRounds = Math.ceil(Math.max(1, (retryFailed ? data?.totals.failed : data?.totals.ready) || 1) / 50) + 2;
+    const waCount = (retryFailed ? data?.totals.failed : data?.totals.ready) || 0;
+    const emailCount = (retryFailed ? data?.totals.email.failed : data?.totals.email.ready) || 0;
+    const maxRounds = Math.ceil(Math.max(1, waCount, emailCount) / 50) + 2;
     try {
       for (let round = 1; round <= maxRounds && !stop.current; round++) {
         const r: BatchResult = await api("/api/admin/weekly-reports/send", { method: "POST", body: JSON.stringify({ limit: 50, retryFailed }) });
+        // WhatsApp
+        let waMore = false;
         if (r.dryRun) {
-          add(`Dry run — ${r.wouldSend} message(s) would be sent in this batch, ${r.remaining} more after that. Nothing was sent.${r.configured ? "" : " (WhatsApp is not configured on the server.)"}`);
-          break;
+          if (round === 1) add(`WhatsApp dry run — ${r.wouldSend + r.remaining} message(s) would be sent. Nothing was sent.${r.configured ? "" : " (WhatsApp is not configured on the server.)"}`);
+        } else {
+          add(`WhatsApp batch ${round}: sent ${r.sent}, failed ${r.failed}, ${r.remaining} left.`);
+          r.failures.slice(0, 5).forEach((f) => add(`   ⚠️ ${f.studentName}: ${f.error}`));
+          if (r.capReached) add("WhatsApp daily limit reached. Run again later (it continues where it stopped).");
+          waMore = !r.capReached && r.remaining > 0 && r.sent + r.failed > 0;
         }
-        add(`Batch ${round}: sent ${r.sent}, failed ${r.failed}, ${r.remaining} left.`);
-        r.failures.slice(0, 5).forEach((f) => add(`   ⚠️ ${f.studentName}: ${f.error}`));
-        if (r.capReached) { add("Daily sending limit reached. Run again later (it continues where it stopped)."); break; }
-        if (r.remaining <= 0) { add("✅ All done."); break; }
+        // Email
+        const em = r.email;
+        let emailMore = false;
+        if (!em.live) {
+          if (round === 1) add(`Email dry run — ${em.wouldSend + em.remaining} email(s) would be sent. Nothing was sent.${em.configured ? "" : " (Email is not configured on the server.)"}`);
+        } else {
+          add(`Email batch ${round}: sent ${em.sent}, failed ${em.failed}, ${em.remaining} left.`);
+          em.failures.slice(0, 5).forEach((f) => add(`   ⚠️ ${f.studentName}: ${f.error}`));
+          if (em.capReached) add("Email daily limit reached. Run again tomorrow (it continues where it stopped).");
+          emailMore = !em.capReached && em.remaining > 0 && em.sent + em.failed > 0;
+        }
+        if (!waMore && !emailMore) { add("✅ Done for now."); break; }
       }
     } catch (e) { add(`⚠️ ${(e as Error).message}`); }
     setRunning(false);
@@ -104,6 +128,11 @@ export default function WeeklyReportsPage() {
 
   const t = data?.totals;
   const live = data && !data.settings.dryRun && data.settings.configured;
+  const emailLive = !!data && data.emailSettings.live && data.emailSettings.logReady;
+  // Nothing can go out on either channel → the send button only previews.
+  const previewOnly = !!data && !live && !emailLive;
+  const readyTotal = t ? t.ready + t.email.ready : 0;
+  const failedTotal = t ? t.failed + t.email.failed : 0;
 
   return (
     <>
@@ -116,9 +145,10 @@ export default function WeeklyReportsPage() {
 
           <div className="flex items-center gap-3 mb-1">
             <span className="bg-green-500/20 border border-green-500/30 text-green-400 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1"><MessageCircle size={12} /> WhatsApp</span>
+            <span className="bg-purple-500/20 border border-purple-500/30 text-purple-300 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1"><Mail size={12} /> Email</span>
           </div>
           <h1 className="text-3xl font-extrabold text-white">Weekly parent reports</h1>
-          <p className="text-slate-400 text-sm mt-1 mb-8">Sends each consenting parent a short progress summary for the last week.</p>
+          <p className="text-slate-400 text-sm mt-1 mb-8">Sends each consenting parent a short progress summary for the last week, on WhatsApp and by email (each only to the verified number or email).</p>
 
           {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-4 py-3 rounded-xl mb-6">⚠️ {error}</div>}
 
@@ -141,7 +171,7 @@ export default function WeeklyReportsPage() {
                   <div className="text-white font-bold">{data.week.label}</div>
                 </div>
                 <div className={`border rounded-2xl p-4 ${live ? "bg-red-500/10 border-red-500/30" : "bg-yellow-500/10 border-yellow-500/30"}`}>
-                  <div className="text-slate-400 text-xs mb-1">Mode</div>
+                  <div className="text-slate-400 text-xs mb-1">WhatsApp mode</div>
                   <div className={`font-bold flex items-center gap-2 ${live ? "text-red-400" : "text-yellow-400"}`}>
                     {live ? <><Send size={14} /> LIVE — messages will be sent</> : <><ShieldCheck size={14} /> Dry run — nothing is sent</>}
                   </div>
@@ -152,6 +182,21 @@ export default function WeeklyReportsPage() {
                     {data.settings.configured ? `Ready · template “${data.settings.templateName}”` : "Not configured on the server"}
                   </div>
                 </div>
+              </div>
+              <div className={`border rounded-2xl p-4 mb-6 ${emailLive ? "bg-red-500/10 border-red-500/30" : "bg-yellow-500/10 border-yellow-500/30"}`}>
+                <div className="text-slate-400 text-xs mb-1">Email mode</div>
+                <div className={`font-bold flex items-center gap-2 ${emailLive ? "text-red-400" : "text-yellow-400"}`}>
+                  {emailLive ? <><Send size={14} /> LIVE — emails will be sent</> : <><ShieldCheck size={14} /> Dry run — nothing is sent</>}
+                </div>
+                <p className="text-slate-400 text-xs mt-1">
+                  {!data.emailSettings.configured
+                    ? "The mail server (SMTP) is not configured on the server."
+                    : !data.emailSettings.logReady
+                      ? "The email send log table is not ready yet (database migration pending)."
+                      : !data.emailSettings.enabled
+                        ? "Set WEEKLY_REPORT_EMAIL_ENABLED=true on the server to send real emails."
+                        : `Up to ${data.emailSettings.dailyLimit} emails per 24 hours (Gmail limit), one at a time. The rest go out on the next run.`}
+                </p>
               </div>
 
               {/* Numbers */}
@@ -169,6 +214,15 @@ export default function WeeklyReportsPage() {
                   <Stat label="No activity (gentle reminder)" value={t.inactive} />
                   <Stat label="Failed" value={t.failed} accent={t.failed ? "text-red-400" : undefined} />
                 </div>
+                <h3 className="text-slate-300 text-sm font-semibold mt-5 mb-3 flex items-center gap-2"><Mail size={14} /> Email</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                  <Stat label="Ready to send" value={t.email.ready} accent="text-green-400" />
+                  <Stat label="Already sent" value={t.email.alreadySent} />
+                  <Stat label="Email not verified" value={t.email.notVerified} accent={t.email.notVerified ? "text-yellow-400" : undefined} />
+                  <Stat label="No valid email" value={t.email.noEmail} />
+                  {t.email.noConsent > 0 && <Stat label="Test number, no consent" value={t.email.noConsent} />}
+                  <Stat label="Failed" value={t.email.failed} accent={t.email.failed ? "text-red-400" : undefined} />
+                </div>
                 <p className="text-slate-500 text-xs mt-4">
                   Daily limit: {data.settings.dailyLimit} different parents per 24 hours (Meta’s limit for the account). If there are more, the rest are sent the next time you run this.
                 </p>
@@ -180,7 +234,7 @@ export default function WeeklyReportsPage() {
                   <div>
                     <h2 className="text-white font-bold">Automatic weekly sending</h2>
                     <p className="text-slate-400 text-xs mt-1">
-                      When ON, the server sends the reports by itself every Sunday at 9 AM IST. Only verified parents are messaged.
+                      When ON, the server sends the reports by itself (WhatsApp and email) every Sunday at 9 AM IST. Only verified parents are messaged.
                     </p>
                   </div>
                   <button onClick={toggleAuto} disabled={autoBusy}
@@ -188,8 +242,8 @@ export default function WeeklyReportsPage() {
                     {autoBusy ? "…" : data.autoEnabled ? "ON" : "OFF"}
                   </button>
                 </div>
-                {data.autoEnabled && data.settings.dryRun && (
-                  <p className="text-yellow-400 text-xs mt-3">Automatic sending is ON but the server is still in dry-run, so nothing will be sent yet.</p>
+                {data.autoEnabled && previewOnly && (
+                  <p className="text-yellow-400 text-xs mt-3">Automatic sending is ON but WhatsApp and email are both still in dry-run, so nothing will be sent yet.</p>
                 )}
                 {!data.settings.otpConfigured && (
                   <p className="text-yellow-400 text-xs mt-2">The verification-code template isn’t set on the server, so parents can’t be verified for live sending yet.</p>
@@ -230,16 +284,18 @@ export default function WeeklyReportsPage() {
               <div className="bg-[#16213e] border border-white/10 rounded-2xl p-5">
                 <h2 className="text-white font-bold mb-3">Send this week’s reports</h2>
                 <div className="flex flex-wrap gap-3">
-                  <button onClick={() => setConfirm("send")} disabled={running || t.ready === 0}
+                  <button onClick={() => setConfirm("send")} disabled={running || readyTotal === 0}
                     className="px-6 py-3 rounded-xl font-semibold text-white text-sm disabled:opacity-50 flex items-center gap-2"
                     style={{ background: "linear-gradient(135deg,#16a34a,#22c55e)" }}>
                     {running ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-                    {data.settings.dryRun ? `Preview send (${t.ready})` : `Send to ${t.ready} parent${t.ready === 1 ? "" : "s"}`}
+                    {previewOnly
+                      ? `Preview send (WhatsApp ${t.ready} · Email ${t.email.ready})`
+                      : `Send (WhatsApp ${live ? t.ready : 0} · Email ${emailLive ? t.email.ready : 0})`}
                   </button>
-                  {t.failed > 0 && (
+                  {failedTotal > 0 && (
                     <button onClick={() => setConfirm("retry")} disabled={running}
                       className="px-5 py-3 rounded-xl font-semibold text-white text-sm bg-white/10 hover:bg-white/15 disabled:opacity-50">
-                      Retry {t.failed} failed
+                      Retry {failedTotal} failed
                     </button>
                   )}
                   {running && <button onClick={() => { stop.current = true; }} className="px-5 py-3 rounded-xl text-sm text-slate-300 bg-white/5">Stop after this batch</button>}
@@ -263,16 +319,19 @@ export default function WeeklyReportsPage() {
           <div className="fixed inset-0 z-50 flex items-center justify-center px-4" style={{ background: "rgba(0,0,0,0.75)" }}
             onClick={(e) => e.target === e.currentTarget && setConfirm(null)}>
             <div className="w-full max-w-md rounded-2xl p-6 bg-[#16213e] border border-white/10">
-              <h3 className="text-white font-bold text-lg mb-2">{data?.settings.dryRun ? "Preview only" : "Send to parents?"}</h3>
+              <h3 className="text-white font-bold text-lg mb-2">{previewOnly ? "Preview only" : "Send to parents?"}</h3>
               <p className="text-slate-300 text-sm mb-5">
-                {data?.settings.dryRun
-                  ? "The server is in dry-run mode: nothing will be sent. You will see how many messages would go out."
-                  : `This sends a real WhatsApp message to ${confirm === "retry" ? t?.failed : t?.ready} parent(s) for ${data?.week.label}. Each message is billed by Meta. This can’t be undone.`}
+                {previewOnly
+                  ? "WhatsApp and email are both in dry-run mode: nothing will be sent. You will see how many messages would go out."
+                  : [
+                      live ? `${confirm === "retry" ? t?.failed : t?.ready} real WhatsApp message(s) (each billed by Meta)` : "",
+                      emailLive ? `${confirm === "retry" ? t?.email.failed : t?.email.ready} real email(s)` : "",
+                    ].filter(Boolean).join(" and ") + ` will be sent for ${data?.week.label}. This can’t be undone.`}
               </p>
               <div className="flex gap-3">
                 <button onClick={() => setConfirm(null)} className="flex-1 py-2.5 rounded-xl text-sm text-slate-300 bg-white/5">Cancel</button>
                 <button onClick={() => runSend(confirm === "retry")} className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white bg-green-600 hover:bg-green-700">
-                  {data?.settings.dryRun ? "Run preview" : "Yes, send"}
+                  {previewOnly ? "Run preview" : "Yes, send"}
                 </button>
               </div>
             </div>

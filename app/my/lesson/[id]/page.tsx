@@ -7,7 +7,6 @@ import { CheckCircle2, ChevronRight, Download, Eye, FileText, Lock, PlayCircle, 
 import { isSaved, toggleSaved } from "../../watchlist";
 import { LessonBoardModal } from "@/components/my/Panels";
 import StreakTab, { type Streak } from "@/components/my/StreakTab";
-import HomeworkTab, { type Homework } from "@/components/my/HomeworkTab";
 import PdfViewer from "@/components/my/PdfViewer";
 import { api, apiCached, apiOnce, durationToSeconds, prettyDuration } from "../../api";
 import { useMy } from "../../MyContext";
@@ -56,7 +55,7 @@ const TABS = [
   { key: "rate", label: "⭐ Rate" },
   { key: "ask", label: "💬 AskNow" },
 ] as const;
-type TabKey = (typeof TABS)[number]["key"] | "streak" | "homework";
+type TabKey = (typeof TABS)[number]["key"] | "streak";
 type Reactions = { likes: number; dislikes: number; views: number; userReaction: string | null };
 
 export default function LessonPage() {
@@ -86,7 +85,6 @@ function LessonInner() {
   const [saved, setSaved] = useState(false);
   const [boardOpen, setBoardOpen] = useState(false);
   const [streak, setStreak] = useState<Streak | null>(null);
-  const [homework, setHomework] = useState<Homework[]>([]);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [dl, setDl] = useState<{ state: "idle" | "busy" | "done"; pct: number }>({ state: "idle", pct: 0 });
   const [pdfDl, setPdfDl] = useState<"idle" | "busy" | "done">("idle");
@@ -105,8 +103,6 @@ function LessonInner() {
       .then((d) => setReact({ likes: d.likes || 0, dislikes: d.dislikes || 0, views: d.views || 0, userReaction: d.userReaction || null }))
       .catch(() => {});
     api(`/api/weekly-streak?lessonId=${encodeURIComponent(lessonId)}`).then((d) => setStreak(d.streak || null)).catch(() => {});
-    setHomework([]);
-    api(`/api/homework?lessonId=${encodeURIComponent(lessonId)}`).then((d) => setHomework(d.homeworks || [])).catch(() => {});
   }, [lessonId]);
 
   useEffect(() => { setSaved(isSaved(who, lessonId)); }, [who, lessonId]);
@@ -307,7 +303,7 @@ function LessonInner() {
           {pdfOpen && notesUrl && <PdfViewer url={notesUrl} title={`${mod?.title || "Module"} — PPT`} onClose={() => setPdfOpen(false)} />}
 
           <div className="mt-5 flex gap-1 overflow-x-auto border-b border-white/10">
-            {[...TABS.slice(0, 3), ...(homework.length ? [{ key: "homework" as const, label: "🏠 Homework" }] : []), TABS[3], ...(streak ? [{ key: "streak" as const, label: "🔥 Streak" }] : []), TABS[4]].map((t) => (
+            {[...TABS.slice(0, 3), TABS[3], ...(streak ? [{ key: "streak" as const, label: "🔥 Streak" }] : []), TABS[4]].map((t) => (
               <button key={t.key} onClick={() => pick(t.key)} className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-bold ${tab === t.key ? "border-violet-400 text-white" : "border-transparent text-white/50 hover:text-white"}`}>{t.label}</button>
             ))}
           </div>
@@ -338,7 +334,6 @@ function LessonInner() {
             {visited.has("quiz") && <div hidden={tab !== "quiz"}><QuizTab lessonId={lessonId} courseId={courseId} onCoins={refreshCoins} /></div>}
             {visited.has("exercise") && <div hidden={tab !== "exercise"}><ExerciseTab lessonId={lessonId} courseId={courseId} onCoins={refreshCoins} /></div>}
             {visited.has("rate") && <div hidden={tab !== "rate"}><RateTab lessonId={lessonId} lessonTitle={lesson?.title || play?.title || ""} /></div>}
-            {homework.length > 0 && visited.has("homework") && <div hidden={tab !== "homework"}><HomeworkTab items={homework} /></div>}
             {streak && visited.has("streak") && <div hidden={tab !== "streak"}><StreakTab streak={streak} /></div>}
             {visited.has("ask") && <div hidden={tab !== "ask"}><AskTab lessonId={lessonId} /></div>}
           </div>

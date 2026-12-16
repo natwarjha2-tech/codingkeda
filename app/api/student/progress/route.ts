@@ -11,7 +11,7 @@ import { aggregateStudentProgress } from "@/app/services/student-progress.servic
  * Returns comprehensive student progress data:
  * - Per-course: lessons attended, total lessons, quiz/exercise stats
  * - Per-module: lesson-wise breakdown
- * - Per-lesson: quiz accuracy, exercise passed, achievements, homework count
+ * - Per-lesson: quiz accuracy, exercise passed, achievements
  * - Overall rating (out of 5) based on quiz scores + exercise completion
  */
 export async function GET(req: NextRequest) {
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
     );
 
     // Fetch all independent data in parallel (no dependencies between these queries)
-    const [progress, quizAttempts, allQuizzes, exerciseSubmissions, allExercises, achievements, allHomeworks] = await Promise.all([
+    const [progress, quizAttempts, allQuizzes, exerciseSubmissions, allExercises, achievements] = await Promise.all([
       prisma.progress.findMany({
         where: { userId },
         select: { lessonId: true, completed: true },
@@ -73,10 +73,6 @@ export async function GET(req: NextRequest) {
         where: { userId },
         select: { lessonId: true, badgeType: true, title: true },
       }),
-      prisma.homework.findMany({
-        where: { lessonId: { in: allLessonIds } },
-        select: { id: true, lessonId: true },
-      }),
     ]);
 
     // Delegate aggregation to service layer (pure computation, no I/O)
@@ -88,7 +84,6 @@ export async function GET(req: NextRequest) {
       exerciseSubmissions,
       allExercises,
       achievements,
-      allHomeworks,
     );
 
     return apiSuccess(result);

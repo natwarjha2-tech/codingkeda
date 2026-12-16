@@ -64,7 +64,7 @@ export default function ParentControlsPage() {
     try {
       const d = await post({ action: "setReports", token, on });
       setReportsOn(!!d.reportsOn);
-      setSaved(on ? "Weekly WhatsApp reports are now on." : "Weekly WhatsApp reports are now off.");
+      setSaved(on ? "Weekly reports are now on." : "Weekly reports are now off.");
     } catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
@@ -77,7 +77,7 @@ export default function ParentControlsPage() {
           <h1 className="text-2xl font-bold text-slate-900 mb-2">Parent controls</h1>
           <p className="text-slate-600 text-sm mb-6">
             For parents and legal guardians. You can switch off chat for your child (the lesson chat and the live-class chat,
-            where students can see each other&apos;s messages), and start or stop the weekly progress report on WhatsApp.
+            where students can see each other&apos;s messages), and start or stop the weekly progress report (by email and on WhatsApp).
             Lessons, live classes and Codo AI help keep working.
           </p>
 
@@ -119,14 +119,14 @@ export default function ParentControlsPage() {
               {reportsOn !== null && (
                 <div className="border-t border-slate-200 pt-4 space-y-3">
                   <p className="text-sm text-slate-700">
-                    Weekly progress report on WhatsApp is <b>{reportsOn ? "ON" : "OFF"}</b>.
+                    Weekly progress report (email and WhatsApp) is <b>{reportsOn ? "ON" : "OFF"}</b>.
                   </p>
                   <button onClick={() => changeReports(!reportsOn)} disabled={busy}
                     className={`w-full py-3 rounded-xl text-white text-sm font-semibold disabled:opacity-50 ${reportsOn ? "bg-red-600" : "bg-green-600"}`}>
                     {busy ? "Saving…" : reportsOn ? "Stop weekly reports" : "Start weekly reports"}
                   </button>
                   {!reportsOn && (
-                    <p className="text-xs text-slate-500">Reports are only sent to the parent WhatsApp number that was verified with a code.</p>
+                    <p className="text-xs text-slate-500">Reports are only sent to the parent email and WhatsApp number that were verified with a code.</p>
                   )}
                 </div>
               )}

@@ -11,8 +11,8 @@ import { useMy } from "../MyContext";
 import MonacoEditor, { type EditorHandle } from "@/components/my/MonacoEditor";
 import { CODING_LANGUAGES, getDefaultStarter, langOf } from "@/components/my/monaco";
 import {
-  CATEGORIES, DIFF_COLORS, addSubmission, awardSolve, currentStreak, detectAlgorithm, extractHints, filenameFromTitle,
-  formatIndent, getMyProblems, getScore, getSubmissions, restoreCode, saveCode, saveMyProblems, timeAgo,
+  CATEGORIES, DIFF_COLORS, addSubmission, detectAlgorithm, extractHints, filenameFromTitle,
+  formatIndent, getMyProblems, getSubmissions, restoreCode, saveCode, saveMyProblems, timeAgo,
   type Problem, type Submission,
 } from "./logic";
 import { exampleFor } from "@/app/lib/tutorials";
@@ -278,32 +278,24 @@ function CodeEditor() {
     finally { setBusy(""); }
   };
 
-  const finishAccepted = (p: Problem, code: string, extra: Line[]) => {
-    const award = awardSolve(who, p, lang);
-    const lines: Line[] = [...extra];
-    if (award.awarded) {
-      lines.push({ kind: "node", node: <div className="mt-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm font-semibold text-emerald-400">🎉 +{award.points} points | +{award.coins} coins earned!</div> });
-      if (award.streakBonus) lines.push({ kind: "node", node: <div className="mt-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm font-semibold text-amber-300">🔥 7-Day Streak Complete! +10 bonus coins awarded!</div> });
-      api("/api/coding-score/earn", { method: "POST", json: { problemId: p.id, problemTitle: p.title, difficulty: p.difficulty, points: award.points, coins: award.coins } }).then(refreshCoins).catch(() => {});
-      if (award.streakBonus) {
-        const today = new Date().toISOString().split("T")[0];
-        api("/api/coding-score/earn", { method: "POST", json: { problemId: `streak_bonus_${today}`, problemTitle: "7-Day Streak Bonus", difficulty: "streak", points: 0, coins: 10 } }).catch(() => {});
-      }
-      setScoreTick((t) => t + 1);
-    }
-    setOut((o) => [...o, ...lines]);
-    // per-problem leaderboard (+ coins for top ranks)
-    if (!p.id.startsWith("my-")) {
-      api("/api/coding-problems/leaderboard", { method: "POST", json: { problemId: p.id, problemTitle: p.title, qualityTag: "green", lessonId: p.lessonId, courseId: p.courseId } })
-        .then((d) => {
-          if (d?.success && !d.alreadyRanked && d.rank) {
-            setOut((o) => [...o, { kind: "node", node: <div className="mt-2 flex items-center justify-between rounded-lg border border-violet-400/30 bg-violet-500/10 px-3 py-2 text-sm font-bold"><span className="text-violet-300">🏆 Rank #{d.rank}</span>{d.coinsAwarded > 0 && <span className="text-amber-300">+{d.coinsAwarded} 🪙 coins</span>}</div> }]);
-            refreshCoins();
-          }
-        })
-        .catch(() => {});
-    }
-    void code;
+  /** Show the server's reward for a first solve (points + coins by difficulty, once per problem). */
+  const showReward = (r: { pointsAwarded?: number; coinsAwarded?: number; rank?: number | null } | null | undefined) => {
+    if (!r?.pointsAwarded) return;
+    setOut((o) => [...o, { kind: "node", node: (
+      <div className="mt-2 flex items-center justify-between rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm font-semibold text-emerald-400">
+        <span>🎉 +{r.pointsAwarded} points | +{r.coinsAwarded ?? 0} coins earned!</span>
+        {!!r.rank && <span className="text-violet-300">🏆 Rank #{r.rank}</span>}
+      </div>
+    ) }]);
+    refreshCoins();
+    setScoreTick((t) => t + 1);
+  };
+
+  // Code Arena problem solved (tests ran here): the server gives the reward. "My Own" and
+  // tutorial examples are not on the server and get nothing.
+  const finishAccepted = (p: Problem) => {
+    if (p.id.startsWith("my-") || p.id.startsWith("example-")) return;
+    api("/api/coding-score/earn", { method: "POST", json: { problemId: p.id } }).then(showReward).catch(() => {});
   };
 
   const submit = async () => {
@@ -324,7 +316,7 @@ function CodeEditor() {
         addSubmission(who, p.id, { status: d.passed ? "accepted" : "wrong_answer", passed: !!d.passed, language: lang, passedCount, totalCount: results.length });
         setHistory(getSubmissions(who, p.id));
         analyze(code);
-        if (d.passed) finishAccepted(p, code, []);
+        if (d.passed) showReward(d); // /api/code/submit already gave the reward
         return;
       }
 
@@ -352,7 +344,7 @@ function CodeEditor() {
       analyze(code);
       addSubmission(who, p.id, { status: allPassed ? "accepted" : "wrong_answer", passed: allPassed, language: lang, passedCount, totalCount: results.length });
       setHistory(getSubmissions(who, p.id));
-      if (allPassed) finishAccepted(p, code, []);
+      if (allPassed) finishAccepted(p);
     } catch (e) {
       setOut([{ kind: "err", text: e instanceof Error ? e.message : "Connection failed." }]);
     } finally { setBusy(""); }
@@ -457,7 +449,7 @@ function CodeEditor() {
         </div>
         <div className="flex-1 overflow-y-auto p-1.5 pb-5">
           {tab === "score" ? (
-            <ScoreTab who={who} tick={scoreTick} c={c} onRank={(id, title) => setBoard({ id, title })} />
+            <ScoreTab tick={scoreTick} c={c} onRank={(id, title) => setBoard({ id, title })} />
           ) : problems === null && tab === "all" ? (
             <div className={`p-10 text-center text-sm ${c.muted}`}>Loading problems...</div>
           ) : list.length === 0 ? (
@@ -724,31 +716,39 @@ function HistoryRow({ s, c }: { s: Submission; c: C }) {
   );
 }
 
-function ScoreTab({ who, tick, c, onRank }: { who: string; tick: number; c: C; onRank: (id: string, title: string) => void }) {
-  const s = useMemo(() => getScore(who), [who, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const streak = currentStreak(s);
-  const prog = Math.min(streak, 7);
-  const totalSubs = Object.values(s.submissionCalendar).reduce((a, b) => a + b, 0);
-  const days = Array.from({ length: 49 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (48 - i)); const k = d.toISOString().split("T")[0]; return { k, n: s.submissionCalendar[k] || 0 }; });
-  const solved = [...s.solvedProblems].sort((a, b) => +new Date(b.solvedAt) - +new Date(a.solvedAt));
+type CodingScore = {
+  codingPoints: number; codingCoins: number; pointsBySource?: { arena: number; exercise: number };
+  solved?: { problemId: string; title: string; difficulty: string; points: number; kind: "arena" | "exercise"; at: string }[];
+};
+
+/** Coding Score from the server (same numbers on every device): points, coins and solved problems. */
+function ScoreTab({ tick, c, onRank }: { tick: number; c: C; onRank: (id: string, title: string) => void }) {
+  const [s, setS] = useState<CodingScore | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let on = true;
+    api("/api/coding-badges").then((d) => { if (on) { setS(d); setFailed(false); } }).catch(() => { if (on) setFailed(true); });
+    return () => { on = false; };
+  }, [tick]);
+  if (!s) return <div className={`p-8 text-center text-sm ${c.muted}`}>{failed ? "Could not load your score. Please try again." : "Loading..."}</div>;
+
+  const solved = s.solved ?? [];
+  const year = new Date().getFullYear();
+  const solvedThisYear = solved.filter((x) => new Date(x.at).getFullYear() === year).length;
+  const perDay = new Map<string, number>();
+  for (const x of solved) { const d = new Date(x.at); const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; perDay.set(k, (perDay.get(k) ?? 0) + 1); }
+  const days = Array.from({ length: 49 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (48 - i)); const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; return { k, label: d.toLocaleDateString("en-IN"), n: perDay.get(k) ?? 0 }; });
   return (
     <div className="space-y-3 p-1">
       <div className="rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/15 to-pink-500/10 p-4 text-center">
-        <div className="text-3xl font-extrabold">{s.totalPoints}</div>
+        <div className="text-3xl font-extrabold">{s.codingPoints}</div>
         <div className="mb-2 text-xs font-semibold text-violet-300">Total Points</div>
-        <div className="text-sm font-bold text-amber-300">🪙 {s.totalCoins} coins earned</div>
-      </div>
-      <div className="rounded-xl border border-amber-400/15 bg-amber-400/5 p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-bold text-amber-300">🔥 Current Streak: {streak} day{streak !== 1 ? "s" : ""}</span>
-          {streak >= 7 ? <span className="rounded-lg bg-emerald-400/15 px-2 text-[10px] font-bold text-emerald-400">✅ Streak Active!</span> : <span className="text-[10px] text-slate-400">{7 - prog} more to bonus</span>}
-        </div>
-        <div className="flex gap-1">{Array.from({ length: 7 }, (_, i) => <div key={i} className={`h-1.5 flex-1 rounded-full ${i < prog ? "bg-amber-400" : "bg-white/10"}`} />)}</div>
-        <div className="mt-1.5 text-[10px] text-slate-400">Complete 7 consecutive days → +10 bonus coins 🪙</div>
+        <div className="text-sm font-bold text-amber-300">🪙 {s.codingCoins} coins earned from coding</div>
+        {s.pointsBySource && <div className={`mt-1 text-[11px] ${c.muted}`}>Code Arena {s.pointsBySource.arena} pts · Exercises {s.pointsBySource.exercise} pts</div>}
       </div>
       <div className={`rounded-xl border p-3 ${c.card}`}>
-        <div className="mb-2 text-xs font-bold">{totalSubs} Submissions in {new Date().getFullYear()}</div>
-        <div className="grid grid-cols-7 gap-0.5">{days.map((d) => <div key={d.k} title={`${d.k}: ${d.n} submissions`} className="aspect-square rounded-sm" style={{ background: `rgba(34,197,94,${d.n === 0 ? 0.1 : d.n === 1 ? 0.4 : d.n === 2 ? 0.6 : 0.9})` }} />)}</div>
+        <div className="mb-2 text-xs font-bold">{solvedThisYear} problem{solvedThisYear === 1 ? "" : "s"} solved in {year}</div>
+        <div className="grid grid-cols-7 gap-0.5">{days.map((d) => <div key={d.k} title={`${d.label}: ${d.n} solved`} className="aspect-square rounded-sm" style={{ background: `rgba(34,197,94,${d.n === 0 ? 0.1 : d.n === 1 ? 0.4 : d.n === 2 ? 0.6 : 0.9})` }} />)}</div>
       </div>
       {solved.length === 0 ? (
         <div className={`p-8 text-center ${c.muted}`}><div className="mb-2 text-2xl">📊</div><div className="text-sm">No problems solved yet.<br />Start solving to earn points!</div></div>
@@ -760,10 +760,10 @@ function ScoreTab({ who, tick, c, onRank }: { who: string; tick: number; c: C; o
               <div className="mb-1 flex items-center justify-between gap-2"><span className="truncate text-sm font-bold">✅ {x.title}</span><DiffPill d={x.difficulty} /></div>
               <div className="flex items-center justify-between">
                 <div className={`flex gap-2.5 text-[11px] ${c.muted}`}>
-                  <span className="font-semibold text-violet-300">+{x.points}pts</span><span className="font-semibold text-amber-300">+{x.coins}🪙</span>
-                  <span>{(x.language || "").toUpperCase()}</span><span>{new Date(x.solvedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+                  <span className="font-semibold text-violet-300">+{x.points}pts</span><span className="font-semibold text-amber-300">+{x.points * 2}🪙</span>
+                  <span>{x.kind === "arena" ? "Code Arena" : "Exercise"}</span><span>{new Date(x.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
                 </div>
-                {!x.problemId.startsWith("my-") && <button onClick={() => onRank(x.problemId, x.title)} className="rounded-md border border-violet-400/25 bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-300">🏆 Rank</button>}
+                <button onClick={() => onRank(x.problemId, x.title)} className="rounded-md border border-violet-400/25 bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-300">🏆 Rank</button>
               </div>
             </div>
           ))}
