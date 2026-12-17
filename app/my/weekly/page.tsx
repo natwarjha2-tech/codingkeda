@@ -125,10 +125,10 @@ export default function WeeklyChallengePage() {
               )}
 
               <div className="mt-4 space-y-1 text-[12.5px] text-slate-300">
-                <div className="mb-0.5 font-bold text-slate-200">Pass every test case to win a medal:</div>
-                <div>🏆 1st · Weekly Champion · {info.rewards?.champion ?? 15} coins</div>
-                <div>🎖️ 2nd–3rd · Weekly Finalist · {info.rewards?.finalist ?? 10} coins</div>
-                <div>✅ Everyone else · Weekly Solver · {info.rewards?.solver ?? 5} coins</div>
+                <div className="mb-0.5 font-bold text-slate-200">Pass every test case to win coins:</div>
+                <div>🥇 1st to solve · {info.rewards?.champion ?? 15} coins</div>
+                <div>🥈 2nd–3rd to solve · {info.rewards?.finalist ?? 10} coins</div>
+                <div>🪙 Everyone else who solves it · {info.rewards?.solver ?? 5} coins</div>
                 <div className="pt-2 text-center text-[11.5px] text-slate-500">A new challenge comes every Monday.</div>
               </div>
             </section>

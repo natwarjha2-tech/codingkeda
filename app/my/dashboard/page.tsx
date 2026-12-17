@@ -7,6 +7,7 @@ import { apiCached } from "../api";
 import { useMy } from "../MyContext";
 import { subjectLogo, subjectTheme } from "../ui";
 import VerifyBanner from "@/components/my/VerifyBanner";
+import { medalIcon } from "@/app/lib/medals";
 
 /**
  * Student dashboard — bright, professional layout (white cards with soft
@@ -19,12 +20,6 @@ type Enrolled = { id: string; title: string; totalLessons: number; completedLess
 type LastWatched = { courseId: string; courseTitle: string; moduleTitle: string; lessonId: string; lessonTitle: string } | null;
 type Xp = { level: number; title: string; xp?: number; floor?: number; toNext?: number; progressPct?: number; xpPerLevel?: number; rewards?: { video?: number; quizCorrect?: number; quizFinished?: number; exercise?: number; weekly?: number } };
 type Weekly = { completed?: boolean; reward?: number; xp?: number; coinsEarned?: number; medal?: { icon: string; label: string } | null; exercise: { title: string } | null };
-/** Badge type → emoji (same map as the mobile app). */
-const BADGE_EMOJI: Record<string, string> = {
-  "super-master": "🥇", master: "🥈", pro: "🥉",
-  "coding-gold": "🥇", "coding-silver": "🥈", "coding-bronze": "🥉",
-  "weekly-champion": "🏆", "weekly-finalist": "🎖️", "weekly-solver": "✅",
-};
 type Course = { id: string; title: string; subtitle?: string | null; rating?: number; students?: number | string; enrolledStudents?: number; lessonCount?: number; totalDurationSeconds?: number };
 
 const fmtLeft = (s: number) => { if (!s || s <= 0) return "—"; const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h}h ${m}m remaining` : `${Math.max(1, m)}m remaining`; };
@@ -226,7 +221,7 @@ export default function MyDashboard() {
         <StatCard i={1} color="#7C3AED" tint="#F3EEFF" icon="/desk/icon-books.png" value={enrolled?.length ?? 0} label="Enrolled Courses"
           sub={enrolled?.length ? `${enrolled.length} course${enrolled.length > 1 ? "s" : ""} enrolled` : "No courses yet"} cta="Start learning" href="/my/enrolled" />
         <StatCard i={2} color="#16A34A" tint="#EAFBF0" icon="/desk/icon-check.png" value={completedVideos} label="Videos Completed" sub="Lessons completed" cta="Continue watching" href="/my/completed" />
-        <StatCard i={3} color="#D97706" tint="#FFF6E0" icon="/desk/icon-trophy.png" emoji={latestAch ? (BADGE_EMOJI[latestAch.badgeType || ""] || "🏅") : "🏆"}
+        <StatCard i={3} color="#D97706" tint="#FFF6E0" icon="/desk/icon-trophy.png" emoji={latestAch ? medalIcon(latestAch.badgeType || "") : "🏆"}
           value={achCount} label="My Achievements" sub={latestAch ? `Latest: ${latestAch.title}` : "Earn your first badge!"} cta="See achievements" href="/my/achievements" />
         {/* Weekly Challenge (this week's coding program, same as mobile) — replaces the old Weekly Streak tile */}
         <StatCard i={4} color="#16A34A" tint="#E9F9EF" icon="/desk/icon-flame.png" emoji={weekly?.completed ? (weekly.medal?.icon || "✅") : "🔥"}

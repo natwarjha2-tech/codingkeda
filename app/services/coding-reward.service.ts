@@ -1,8 +1,8 @@
 /**
  * Reward for solving a coding problem: Code Arena problems and lesson coding exercises
- * (both are rows of the Exercise table). The rules are in app/lib/coding-points.ts.
+ * (both are rows of the Exercise table). The rules are in app/lib/coding-rewards.ts.
  *
- *  - Points and coins come from the problem's difficulty in the database, never from the app.
+ *  - Coins come from the problem's difficulty in the database, never from the app.
  *  - Paid once per student per problem. A student who already has an older reward for the
  *    problem ("Coding:" or "CodingLB:") is not paid again.
  *  - A lock per problem makes two quick submits (or two apps calling at once) pay only once,
@@ -18,13 +18,12 @@ import { NOT_GUEST_USER } from "@/app/lib/guest";
 import { notifyCodingSolved } from "@/app/lib/notification";
 import {
   CODING_PREFIX, LEGACY_EXERCISE_PREFIX, PRACTICE_LESSON_TITLE,
-  codingReason, coinsFor, difficultyLabel, normalizeDifficulty, pointsFor, type CodingKind,
-} from "@/app/lib/coding-points";
+  codingReason, coinsFor, difficultyLabel, normalizeDifficulty, type CodingKind,
+} from "@/app/lib/coding-rewards";
 
 export interface CodingReward {
   alreadyRewarded: boolean;
-  /** Points and coins for this problem (also when it was already rewarded, for display). */
-  points: number;
+  /** Coins paid now (0 when the problem was already rewarded). */
   coinsAwarded: number;
   /** Solve order among students (first solve only), null when already rewarded. */
   rank: number | null;
@@ -58,7 +57,6 @@ export async function awardCodingSolve(userId: string, exerciseId: string): Prom
 
   const kind: CodingKind = ex.lesson?.title === PRACTICE_LESSON_TITLE ? "arena" : "exercise";
   const difficulty = normalizeDifficulty(ex.difficulty);
-  const points = pointsFor(difficulty);
   const coins = coinsFor(difficulty);
   const title = ex.title || "Coding problem";
   const courseId = kind === "exercise" ? ex.lesson?.module?.courseId ?? null : null;
@@ -91,13 +89,12 @@ export async function awardCodingSolve(userId: string, exerciseId: string): Prom
       ? "Code Arena"
       : [ex.lesson?.module?.course?.title, ex.lesson?.module?.title, ex.lesson?.title].filter(Boolean).join(" › ") || "Lesson exercise";
     notifyCodingSolved({
-      userId, problemId: id, problemTitle: title, where, difficulty: difficultyLabel(difficulty), points, coins,
+      userId, problemId: id, problemTitle: title, where, difficulty: difficultyLabel(difficulty), coins,
     }).catch((err) => logger.warn("coding-reward", "notify_failed", { error: err instanceof Error ? err.message : "Unknown" }));
   }
 
   return {
     alreadyRewarded: result.alreadyRewarded,
-    points,
     coinsAwarded: result.alreadyRewarded ? 0 : coins,
     rank: result.rank,
     kind,

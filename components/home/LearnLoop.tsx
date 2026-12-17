@@ -28,7 +28,7 @@ export default function LearnLoop() {
 
         <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
           {[
-            { e: "🔥", t: "Weekly coding challenge", d: "One new problem every Monday. Be the first to solve it and become Weekly Champion!" },
+            { e: "🔥", t: "Weekly coding challenge", d: "One new problem every Monday. Be the first to solve it and win the most coins!" },
             { e: "🏆", t: "Leaderboards", d: "See your rank for every lesson quiz and exercise, and for the whole course." },
             { e: "🤖", t: "Codo, your AI helper", d: "Stuck? Ask Codo. Answers come from your own course material." },
           ].map((f) => (

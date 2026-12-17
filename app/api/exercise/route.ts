@@ -4,6 +4,7 @@ import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { gradeWithAI, aiUnavailableResponse } from "@/app/lib/ai-grading";
+import { recalculateExerciseMedals } from "@/app/services/exercise-leaderboard.service";
 
 /**
  * GET /api/exercise?lessonId=xxx
@@ -82,6 +83,7 @@ Respond ONLY with valid JSON (no markdown):
         passed,
       },
     });
+    await recalculateExerciseMedals(user!.userId, exerciseId); // lesson exercise medals (never throws)
 
     return apiSuccess({
       passed,

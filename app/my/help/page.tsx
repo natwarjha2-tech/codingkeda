@@ -5,10 +5,11 @@ import { PageHeader, Panel } from "@/components/my/ui";
 
 const FAQS = [
   { q: "How do I enroll in a course?", a: "Go to Courses, open any course and tap “Unlock full course”." },
-  { q: "How do I earn coins?", a: "Complete quizzes and rank in the top 10, solve coding problems and weekly challenges to earn coins automatically." },
+  { q: "How do I earn coins?", a: "Rank in the top 10 of a lesson quiz or of a lesson's exercises to win a medal and coins (once per lesson). Solve coding problems and the weekly challenge to earn coins too." },
   { q: "Can I download lessons for offline use?", a: "Offline downloads are available in the CodingKida mobile and desktop apps. On the website, lessons stream online." },
   { q: "How do I track my progress?", a: "Open My Report or Student Progress from your Profile to see your full learning progress." },
-  { q: "What are achievements?", a: "Complete quizzes and rank #1–10 to earn Super Master, Master, or Pro badges." },
+  { q: "What are achievements?", a: "Badges you win: 🥇 Gold, 🥈 Silver or 🥉 Bronze for lesson quizzes and for lesson exercises, and 🔥 Weekly Challenge for the weekly coding challenge. See them all in My Achievements." },
+  { q: "How do I win Exercise medals?", a: "Try every exercise of a lesson at least once. Your lesson score is the average of all its exercises (for coding, the % of test cases you passed), and you need 60% or more to be ranked. Rank #1 gets 🥇 Exercise Gold + 10 coins, #2 gets 🥈 Exercise Silver + 7 coins, and #3–10 get 🥉 Exercise Bronze + 5 coins. If scores are equal, fewer tries ranks higher. Coins are paid once per lesson. If another student passes you, your medal can change, but the coins you already earned stay with you." },
 ];
 
 const pretty = (d: string) => (d.length === 12 && d.startsWith("91") ? `+91 ${d.slice(2, 7)} ${d.slice(7)}` : `+${d}`);

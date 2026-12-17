@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, Trash2, X } from "lucide-react";
 import { api, apiCached } from "@/app/my/api";
+import ActivityCard, { activityWhen, coinCard, type CardData } from "./ActivityCard";
 
 /* ───────────── Modal shell ───────────── */
 export function Modal({ title, onClose, children, width = "max-w-lg" }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode; width?: string }) {
@@ -25,12 +26,14 @@ export function Modal({ title, onClose, children, width = "max-w-lg" }: { title:
 }
 
 /* ───────────── Coins ───────────── */
-type Tx = { id: string; type: string; coins: number; reason?: string | null; createdAt: string; courseTitle?: string | null; moduleTitle?: string | null; lessonTitle?: string | null };
-type Ach = { id: string; title: string; badgeType?: string | null };
+type Tx = {
+  id: string; type: string; coins: number; reason?: string | null; createdAt: string;
+  courseTitle?: string | null; moduleTitle?: string | null; lessonTitle?: string | null; card?: CardData | null;
+};
 
 export function CoinsModal({ onClose }: { onClose: () => void }) {
-  const [data, setData] = useState<{ totalCoins: number; transactions: Tx[]; achievements: Ach[] } | null>(null);
-  useEffect(() => { apiCached("/api/coins", setData).catch(() => setData({ totalCoins: 0, transactions: [], achievements: [] })); }, []);
+  const [data, setData] = useState<{ totalCoins: number; transactions: Tx[] } | null>(null);
+  useEffect(() => { apiCached("/api/coins", setData).catch(() => setData({ totalCoins: 0, transactions: [] })); }, []);
   return (
     <Modal title="🪙 My Coins" onClose={onClose} width="max-w-2xl">
       {!data ? <div className="text-white/50">Loading…</div> : (
@@ -40,32 +43,11 @@ export function CoinsModal({ onClose }: { onClose: () => void }) {
             <div className="text-5xl font-extrabold text-amber-400">{data.totalCoins}</div>
             <div className="mt-1.5 text-sm text-white/60">Total Coins Earned</div>
           </div>
-          {data.achievements.length > 0 && (
-            <div className="mt-5">
-              <div className="mb-2 text-sm font-semibold text-white/70">Recent medals</div>
-              <div className="flex flex-wrap gap-2">
-                {data.achievements.map((a) => <span key={a.id} className="rounded-full bg-violet-500/20 px-3.5 py-1.5 text-xs font-bold text-white">🏅 {a.title}</span>)}
-              </div>
-            </div>
-          )}
-          <div className="mb-3 mt-5 text-sm font-semibold text-white/70">Recent Rewards</div>
+          <div className="mb-1 mt-5 text-sm font-semibold text-white/70">Recent Rewards</div>
           {data.transactions.length === 0 && <div className="py-3 text-center text-sm text-white/50">No rewards yet. Complete quizzes to earn coins!</div>}
-          <ul className="space-y-2">
-            {data.transactions.map((t) => {
-              const earned = t.type === "EARNED";
-              const where = [t.courseTitle, t.moduleTitle, t.lessonTitle].filter(Boolean).join(" › ");
-              return (
-                <li key={t.id} className="flex items-start justify-between gap-4 rounded-xl bg-white/[0.04] px-4 py-3.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] text-white/90">{t.reason || (earned ? "Coins earned" : "Coins spent")}</div>
-                    {where && <div className="mt-0.5 truncate text-xs text-white/50">{where}</div>}
-                    <div className="mt-0.5 text-[11px] text-white/40">{new Date(t.createdAt).toLocaleDateString()}</div>
-                  </div>
-                  <span className={`shrink-0 whitespace-nowrap text-base font-bold ${earned ? "text-green-500" : "text-red-500"}`}>{earned ? "+" : "-"}{Math.abs(t.coins)}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <div>
+            {data.transactions.map((t) => <ActivityCard key={t.id} card={coinCard(t)} when={activityWhen(t.createdAt)} />)}
+          </div>
           <div className="mt-4 border-t border-white/[0.06] pt-3 text-center text-xs text-white/50">100+ coins = ₹ discount on next course</div>
         </>
       )}

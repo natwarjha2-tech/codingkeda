@@ -9,11 +9,11 @@ import { awardCodingSolve } from "@/app/services/coding-reward.service";
  * POST /api/coding-score/earn   body: { problemId }
  *
  * A Code Arena problem was solved (all its test cases passed in the app). The server gives the
- * points and coins for the problem's difficulty, once per student per problem. Anything else the
- * app sends (points, coins, difficulty) is ignored. Older apps also send a "7-Day Streak Bonus";
- * the streak no longer exists, so that (and "My Own" problems) gets nothing, without an error.
+ * coins for the problem's difficulty, once per student per problem. Anything else the app sends
+ * (points, coins, difficulty) is ignored. Older apps also send a "7-Day Streak Bonus"; the
+ * streak no longer exists, so that (and "My Own" problems) gets nothing, without an error.
  *
- * → { alreadyEarned, coinsAwarded, pointsAwarded, points, rank, message }
+ * → { alreadyEarned, coinsAwarded, rank, message }
  */
 export async function POST(req: NextRequest) {
   try {
@@ -28,18 +28,16 @@ export async function POST(req: NextRequest) {
 
     const r = await awardCodingSolve(user!.userId, problemId);
     if (!r) {
-      return apiSuccess({ alreadyEarned: false, coinsAwarded: 0, pointsAwarded: 0, points: 0, rank: null, message: "No reward for this problem." });
+      return apiSuccess({ alreadyEarned: false, coinsAwarded: 0, rank: null, message: "No reward for this problem." });
     }
     if (r.alreadyRewarded) {
-      return apiSuccess({ alreadyEarned: true, coinsAwarded: 0, pointsAwarded: 0, points: r.points, rank: null, message: "Already rewarded for this problem." });
+      return apiSuccess({ alreadyEarned: true, coinsAwarded: 0, rank: null, message: "Already rewarded for this problem." });
     }
     return apiSuccess({
       alreadyEarned: false,
       coinsAwarded: r.coinsAwarded,
-      pointsAwarded: r.points,
-      points: r.points,
       rank: r.rank,
-      message: `+${r.points} points · +${r.coinsAwarded} coins earned!`,
+      message: `+${r.coinsAwarded} coins earned!`,
     });
   } catch (err) {
     logger.error("coding-score", "earn_error", { error: err instanceof Error ? err.message : "Unknown" });

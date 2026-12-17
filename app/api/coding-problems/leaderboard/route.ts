@@ -14,8 +14,8 @@ import { logger } from "@/app/lib/logger";
  * Ranks users by: submission order (earlier = better rank)
  * 
  * POST /api/coding-problems/leaderboard
- * Record the user's solve after a successful submission. Points + coins by difficulty
- * (app/lib/coding-points.ts), once per student per problem.
+ * Record the user's solve after a successful submission. Coins by difficulty
+ * (app/lib/coding-rewards.ts), once per student per problem.
  *
  * Body: { problemId, qualityTag? }
  */
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST — Record a solve (first solve only). Same reward as /api/coding-score/earn and
- * /api/code/submit (awardCodingSolve): points + coins by difficulty, paid once, whichever
+ * /api/code/submit (awardCodingSolve): coins by difficulty, paid once, whichever
  * of these routes is called first.
  */
 export async function POST(req: NextRequest) {
@@ -93,9 +93,8 @@ export async function POST(req: NextRequest) {
     return apiSuccess({
       rank: r.rank,
       coinsAwarded: r.coinsAwarded,
-      pointsAwarded: r.points,
       qualityTag: qualityTag || "green",
-      message: `Rank #${r.rank}! +${r.points} points · +${r.coinsAwarded} coins earned!`,
+      message: `Rank #${r.rank}! +${r.coinsAwarded} coins earned!`,
     });
   } catch (err) {
     logger.error("coding-leaderboard", "post_error", { error: err instanceof Error ? err.message : "Unknown" });

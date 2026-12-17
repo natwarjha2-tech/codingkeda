@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiCached } from "../api";
 import { useMy } from "../MyContext";
-import { Loading, PageHeader, fmtDateTime } from "@/components/my/ui";
+import { Loading, PageHeader } from "@/components/my/ui";
+import ActivityCard, { activityWhen, coinCard, type CardData } from "@/components/my/ActivityCard";
 
 type Offer = { id: string; title: string; description: string; coinsRequired: number; available: boolean };
 type Disc = { id: string; percent: number; label?: string };
-type Tx = { id: string; type: string; coins: number; reason?: string; createdAt: string; courseTitle?: string; moduleTitle?: string; lessonTitle?: string };
+type Tx = { id: string; type: string; coins: number; reason?: string; createdAt: string; courseTitle?: string; moduleTitle?: string; lessonTitle?: string; card?: CardData | null };
 
 const accent = (o: Offer) => {
   const t = `${o.title} ${o.description}`.toLowerCase();
@@ -126,13 +127,7 @@ export default function MallPage() {
                 <span className="rounded-lg bg-emerald-400/15 px-2.5 py-1 text-sm font-extrabold text-emerald-400">{d.percent}% OFF</span>
               </div>
             ))}
-            {spent.map((t) => (
-              <div key={t.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <span className="text-xl">🎁</span>
-                <div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.reason || "Coins redeemed"}</div><div className="truncate text-xs text-slate-500">{[t.courseTitle, t.moduleTitle, t.lessonTitle].filter(Boolean).join(" › ")}{t.courseTitle ? "  •  " : ""}{fmtDateTime(t.createdAt)}</div></div>
-                <b className="text-red-400">-{t.coins}</b>
-              </div>
-            ))}
+            {spent.map((t) => <ActivityCard key={t.id} card={coinCard(t)} when={activityWhen(t.createdAt)} />)}
           </div>
         )}
       </div>

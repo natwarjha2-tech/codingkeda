@@ -3,10 +3,12 @@ import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { friendlyCoinReason } from "@/app/lib/medals";
+import { coinActivityCard } from "@/app/lib/activity-card";
 
 /**
  * GET /api/coins[?limit=50&before=<ISO>]
- * Get user's total coins + recent transactions (+ nextCursor for the next page, or null)
+ * Get user's total coins + recent transactions (+ nextCursor for the next page, or null).
+ * Each transaction also has `card` (app/lib/activity-card.ts): the one card shape every app draws.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -84,6 +86,8 @@ export async function GET(req: NextRequest) {
         (t.courseId && courseMap.get(t.courseId)) ||
         (lesson?.module?.courseId && courseMap.get(lesson.module.courseId)) ||
         null;
+      const moduleTitle = lesson?.module?.title || null;
+      const lessonTitle = lesson?.title || null;
       return {
         id: t.id,
         type: t.type,
@@ -91,8 +95,10 @@ export async function GET(req: NextRequest) {
         reason: friendlyCoinReason(t.reason),
         createdAt: t.createdAt,
         courseTitle,
-        moduleTitle: lesson?.module?.title || null,
-        lessonTitle: lesson?.title || null,
+        moduleTitle,
+        lessonTitle,
+        // Same card on every app (new field; older apps ignore it).
+        card: coinActivityCard({ type: t.type, coins: t.coins, reason: t.reason, place: { courseTitle, moduleTitle, lessonTitle } }),
       };
     });
 

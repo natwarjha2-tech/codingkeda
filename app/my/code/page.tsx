@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, Bot, ChevronDown, ChevronUp, Code2, FileText, FlaskConical, History, Laptop, Lightbulb, Menu,
   Moon, MoreVertical, Network, Play, Plus, Send, Sparkles, Sun, Terminal, X,
@@ -16,6 +16,8 @@ import {
   type Problem, type Submission,
 } from "./logic";
 import { exampleFor } from "@/app/lib/tutorials";
+import ActivityCard, { activityWhen, type CardData } from "@/components/my/ActivityCard";
+import type { ActivityKind } from "@/app/lib/activity-card";
 
 type Tab = "all" | "my" | "score";
 type Line = { kind: "info" | "ok" | "err" | "warn" | "pre" | "errpre" | "node"; text?: string; node?: React.ReactNode };
@@ -278,12 +280,12 @@ function CodeEditor() {
     finally { setBusy(""); }
   };
 
-  /** Show the server's reward for a first solve (points + coins by difficulty, once per problem). */
-  const showReward = (r: { pointsAwarded?: number; coinsAwarded?: number; rank?: number | null } | null | undefined) => {
-    if (!r?.pointsAwarded) return;
+  /** Show the server's reward for a first solve (coins by difficulty, once per problem). */
+  const showReward = (r: { coinsAwarded?: number; rank?: number | null } | null | undefined) => {
+    if (!r?.coinsAwarded) return;
     setOut((o) => [...o, { kind: "node", node: (
       <div className="mt-2 flex items-center justify-between rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm font-semibold text-emerald-400">
-        <span>🎉 +{r.pointsAwarded} points | +{r.coinsAwarded ?? 0} coins earned!</span>
+        <span>🎉 +{r.coinsAwarded} coins earned!</span>
         {!!r.rank && <span className="text-violet-300">🏆 Rank #{r.rank}</span>}
       </div>
     ) }]);
@@ -449,7 +451,10 @@ function CodeEditor() {
         </div>
         <div className="flex-1 overflow-y-auto p-1.5 pb-5">
           {tab === "score" ? (
-            <ScoreTab tick={scoreTick} c={c} onRank={(id, title) => setBoard({ id, title })} />
+            <ScoreTab
+              tick={scoreTick} c={c} onRank={(id, title) => setBoard({ id, title })}
+              arenaProblem={(id) => problems?.find((p) => p.id === id) ?? null} onOpen={openProblem}
+            />
           ) : problems === null && tab === "all" ? (
             <div className={`p-10 text-center text-sm ${c.muted}`}>Loading problems...</div>
           ) : list.length === 0 ? (
@@ -716,13 +721,24 @@ function HistoryRow({ s, c }: { s: Submission; c: C }) {
   );
 }
 
-type CodingScore = {
-  codingPoints: number; codingCoins: number; pointsBySource?: { arena: number; exercise: number };
-  solved?: { problemId: string; title: string; difficulty: string; points: number; kind: "arena" | "exercise"; at: string }[];
+type SolvedRow = {
+  problemId: string; title: string; difficulty: string; kind: "arena" | "exercise"; at: string;
+  lessonId?: string | null; courseId?: string | null; card?: CardData | null;
 };
+type CoinRow = { at: string; coins: number; text: string; source: string; card?: CardData | null };
+/** codingCoins = every coin from coding: Code Arena, lesson coding exercises and the weekly challenge. */
+type CodingScore = { codingCoins: number; solved?: SolvedRow[]; history?: CoinRow[] };
 
-/** Coding Score from the server (same numbers on every device): points, coins and solved problems. */
-function ScoreTab({ tick, c, onRank }: { tick: number; c: C; onRank: (id: string, title: string) => void }) {
+/**
+ * Coding Score from the server (same numbers on every device): coding coins and the solved
+ * problems. A solved problem opens again for practice: Code Arena problems here in the
+ * editor, lesson exercises in their lesson.
+ */
+function ScoreTab({ tick, c, onRank, arenaProblem, onOpen }: {
+  tick: number; c: C; onRank: (id: string, title: string) => void;
+  arenaProblem: (id: string) => Problem | null; onOpen: (p: Problem) => void;
+}) {
+  const router = useRouter();
   const [s, setS] = useState<CodingScore | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -733,42 +749,63 @@ function ScoreTab({ tick, c, onRank }: { tick: number; c: C; onRank: (id: string
   if (!s) return <div className={`p-8 text-center text-sm ${c.muted}`}>{failed ? "Could not load your score. Please try again." : "Loading..."}</div>;
 
   const solved = s.solved ?? [];
-  const year = new Date().getFullYear();
-  const solvedThisYear = solved.filter((x) => new Date(x.at).getFullYear() === year).length;
-  const perDay = new Map<string, number>();
-  for (const x of solved) { const d = new Date(x.at); const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; perDay.set(k, (perDay.get(k) ?? 0) + 1); }
-  const days = Array.from({ length: 49 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (48 - i)); const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; return { k, label: d.toLocaleDateString("en-IN"), n: perDay.get(k) ?? 0 }; });
+  const history = s.history ?? [];
+  /** Practise again: Code Arena problems open here, lesson exercises open in their lesson. */
+  const practise = (x: SolvedRow): (() => void) | undefined => {
+    const arena = x.kind === "arena" ? arenaProblem(x.problemId) : null;
+    if (arena) return () => onOpen(arena);
+    if (x.kind === "exercise" && x.lessonId) {
+      const href = `/my/lesson/${encodeURIComponent(x.lessonId)}${x.courseId ? `?course=${encodeURIComponent(x.courseId)}` : ""}`;
+      return () => router.push(href);
+    }
+    return undefined;
+  };
   return (
     <div className="space-y-3 p-1">
-      <div className="rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/15 to-pink-500/10 p-4 text-center">
-        <div className="text-3xl font-extrabold">{s.codingPoints}</div>
-        <div className="mb-2 text-xs font-semibold text-violet-300">Total Points</div>
-        <div className="text-sm font-bold text-amber-300">🪙 {s.codingCoins} coins earned from coding</div>
-        {s.pointsBySource && <div className={`mt-1 text-[11px] ${c.muted}`}>Code Arena {s.pointsBySource.arena} pts · Exercises {s.pointsBySource.exercise} pts</div>}
-      </div>
-      <div className={`rounded-xl border p-3 ${c.card}`}>
-        <div className="mb-2 text-xs font-bold">{solvedThisYear} problem{solvedThisYear === 1 ? "" : "s"} solved in {year}</div>
-        <div className="grid grid-cols-7 gap-0.5">{days.map((d) => <div key={d.k} title={`${d.label}: ${d.n} solved`} className="aspect-square rounded-sm" style={{ background: `rgba(34,197,94,${d.n === 0 ? 0.1 : d.n === 1 ? 0.4 : d.n === 2 ? 0.6 : 0.9})` }} />)}</div>
+      <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl border-2 border-amber-300/45 bg-[#5B2EF0] p-4">
+        <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-amber-400/25" />
+        <div className="pointer-events-none absolute -bottom-10 -left-8 h-20 w-20 rounded-full bg-pink-500/25" />
+        <div className="relative flex h-14 w-14 shrink-0 -rotate-6 items-center justify-center rounded-full border-4 border-amber-200 bg-amber-400 text-3xl">🪙</div>
+        <div className="relative">
+          <div className="text-[10px] font-black tracking-wider text-amber-200">MY CODING COINS</div>
+          <div className="text-3xl font-black leading-tight text-white">{s.codingCoins}</div>
+          <div className="text-xs font-bold text-white/85">{s.codingCoins > 0 ? "Great coding! Solve more to earn more 🚀" : "Solve your first problem to earn coins 🚀"}</div>
+        </div>
       </div>
       {solved.length === 0 ? (
-        <div className={`p-8 text-center ${c.muted}`}><div className="mb-2 text-2xl">📊</div><div className="text-sm">No problems solved yet.<br />Start solving to earn points!</div></div>
+        <div className={`p-8 text-center ${c.muted}`}><div className="mb-2 text-2xl">🧩</div><div className="text-sm">No problems solved yet.<br />Start solving to earn coins!</div></div>
       ) : (
         <>
-          <div className={`px-2 text-xs font-bold ${c.muted}`}>Solved Problems ({solved.length})</div>
+          <div className={`px-2 text-xs font-bold ${c.muted}`}>Solved Problems ({solved.length}) · click to practise again</div>
           {solved.map((x) => (
-            <div key={x.problemId} className={`rounded-xl border p-2.5 ${c.card}`}>
-              <div className="mb-1 flex items-center justify-between gap-2"><span className="truncate text-sm font-bold">✅ {x.title}</span><DiffPill d={x.difficulty} /></div>
-              <div className="flex items-center justify-between">
-                <div className={`flex gap-2.5 text-[11px] ${c.muted}`}>
-                  <span className="font-semibold text-violet-300">+{x.points}pts</span><span className="font-semibold text-amber-300">+{x.points * 2}🪙</span>
-                  <span>{x.kind === "arena" ? "Code Arena" : "Exercise"}</span><span>{new Date(x.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
-                </div>
-                <button onClick={() => onRank(x.problemId, x.title)} className="rounded-md border border-violet-400/25 bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-300">🏆 Rank</button>
-              </div>
-            </div>
+            <ActivityCard
+              key={x.problemId}
+              card={x.card ?? {
+                kind: x.kind, icon: "💻", title: x.title,
+                tag: `${x.kind === "arena" ? "CODE ARENA" : "EXERCISE"} · ${(x.difficulty || "").toUpperCase()}`,
+                path: [], details: [], coins: 0,
+              }}
+              when={activityWhen(x.at, false)}
+              onClick={practise(x)}
+              footer={(
+                <button onClick={(e) => { e.stopPropagation(); onRank(x.problemId, x.title); }}
+                  className="rounded-md border border-violet-400/25 bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-300">🏆 Rank</button>
+              )}
+            />
           ))}
         </>
       )}
+
+      <div className={`px-2 pt-2 text-xs font-bold ${c.muted}`}>🪙 Coins earned from coding ({history.length})</div>
+      {history.length === 0 ? (
+        <div className={`px-2 text-xs ${c.muted}`}>No coding coins yet. Solve an exercise or this week&apos;s challenge!</div>
+      ) : history.map((h, i) => (
+        <ActivityCard
+          key={`${h.at}-${i}`}
+          card={h.card ?? { kind: (h.source as ActivityKind) || "reward", icon: "💻", title: h.text, tag: "", path: [], details: [], coins: h.coins }}
+          when={activityWhen(h.at)}
+        />
+      ))}
     </div>
   );
 }

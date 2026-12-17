@@ -6,10 +6,10 @@ import { currentWeek, weeklyExercise, solvedThisWeek, WEEKLY_CODE_COINS } from "
 import { XP_REWARDS } from "@/app/services/xp.service";
 import { MEDALS } from "@/app/lib/medals";
 
-/** The medal saved in the reward's reason text ("… — Weekly Champion — …"). */
+/** The weekly reward saved in the reason text (older rows name an old medal; all show as "Weekly Challenge"). */
 function medalFromReason(reason: string) {
-  const m = Object.values(MEDALS).find((x) => x.key.startsWith("weekly-") && reason.includes(x.label));
-  return m ? { key: m.key, label: m.label, icon: m.icon } : { key: "weekly-solver", label: "Weekly Solver", icon: "✅" };
+  const m = Object.values(MEDALS).find((x) => x.key.startsWith("weekly-") && reason.includes(x.label)) ?? MEDALS["weekly-solver"];
+  return { key: m.key, label: m.label, icon: m.icon };
 }
 
 /**

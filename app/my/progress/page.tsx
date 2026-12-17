@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { apiCached } from "../api";
 import { EmptyState, Loading, PageHeader, Stars } from "@/components/my/ui";
+import { medalIcon } from "@/app/lib/medals";
 
 /**
  * Student Progress — laid out like Khan Academy / Coursera progress pages:
@@ -227,7 +228,7 @@ export default function ProgressPage() {
                                 className="mb-1 grid items-center gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-sm transition hover:bg-white/[0.07] md:grid-cols-[minmax(0,1fr)_90px_90px_90px_120px]">
                                 <span className="flex min-w-0 items-center gap-2">
                                   <span className="truncate font-semibold">{l.title}</span>
-                                  {l.achievements?.map((a, i) => <span key={i} title={a.title}>{a.badgeType === "super-master" ? "🥇" : a.badgeType === "master" ? "🥈" : "🥉"}</span>)}
+                                  {l.achievements?.map((a, i) => <span key={i} title={a.title}>{medalIcon(a.badgeType)}</span>)}
                                 </span>
                                 <Cell ok={l.completed} text={l.completed ? "Watched" : "—"} />
                                 <Cell ok={l.quiz.total === 0 ? null : l.quiz.attempted > 0 && (l.quiz.accuracy ?? 0) >= 80} warn={l.quiz.attempted > 0 && (l.quiz.accuracy ?? 0) < 80}

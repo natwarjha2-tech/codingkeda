@@ -4,8 +4,10 @@ import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { api, apiCached, apiOnce } from "../api";
 import { useMy } from "../MyContext";
-import { Loading, PageHeader, btn, fmtDate } from "@/components/my/ui";
-import { friendlyCoinReason } from "@/app/lib/medals";
+import { Loading, PageHeader, btn } from "@/components/my/ui";
+import ActivityCard, { achievementCard, activityWhen, coinCard, type CardData } from "@/components/my/ActivityCard";
+import { medalIcon } from "@/app/lib/medals";
+import type { DayActivity } from "@/app/lib/day-activity";
 import { drawReportCard } from "../reportCard";
 
 /**
@@ -16,17 +18,9 @@ import { drawReportCard } from "../reportCard";
  */
 
 type Course = { id: string; title: string; progressPercent: number; completedLessons: number; totalLessons: number };
-type Ach = { id: string; title: string; badgeType: string; courseTitle?: string; moduleTitle?: string; lessonTitle?: string; score?: number; rank?: number; earnedAt?: string; createdAt?: string };
-type Tx = { id: string; type: string; coins: number; reason?: string; createdAt: string; courseTitle?: string; moduleTitle?: string; lessonTitle?: string };
+type Ach = { id: string; title: string; badgeType: string; courseTitle?: string; moduleTitle?: string; lessonTitle?: string; score?: number; rank?: number; earnedAt?: string; createdAt?: string; studentName?: string; instructor?: string; card?: CardData | null };
+type Tx = { id: string; type: string; coins: number; reason?: string; createdAt: string; courseTitle?: string; moduleTitle?: string; lessonTitle?: string; card?: CardData | null };
 type DayRec = { date: string; minutes: number; sessions: number };
-type DayActivity = {
-  date: string; minutes: number; sessions: number;
-  lessons: { title: string; module: string; course: string; at: string }[];
-  quizzes: { lesson: string; module: string; course: string; correct: number; total: number; at: string }[];
-  exercises: { title: string; lesson: string; module: string; course: string; language: string; passed: boolean; attempts: number; at: string }[];
-  coins: { type: string; coins: number; reason: string; lesson: string; module: string; course: string; at: string }[];
-  badges: { title: string; lesson: string; module: string; course: string; at: string }[];
-};
 type CourseDetail = { modules: { id: string; title: string; lessons: { id: string; title: string }[] }[]; completedLessons: string[] };
 
 const DAY_GOAL_MINS = 20;
@@ -35,7 +29,6 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
 const fmtMins = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.floor(m / 60)}h`);
 const fmtKpi = (m: number) => (!m ? "—" : fmtMins(m));
 const fmtClock = (iso: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); };
-const fmtTxDate = (iso: string) => { const d = new Date(iso); return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`; };
 
 // ── Weekly report helpers (same as mobile weeklyReport.util.ts) ──
 function normalizeWhatsAppNumber(raw?: string | null): string | null {
@@ -60,8 +53,6 @@ function weekKeys(now = new Date()): string[] {
   const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() === 0 ? 6 : now.getDay() - 1));
   return Array.from({ length: 7 }, (_, i) => dayKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
 }
-/** Day view only: readable coin reason (friendlyCoinReason also drops the internal problem id). */
-const dayCoinReason = friendlyCoinReason;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 const BADGE: Record<string, { emoji: string; label: string; color: string }> = {
@@ -125,7 +116,7 @@ export default function ReportPage() {
       // This week's detail (Mon → Sun) for the parent report.
       api(`/api/student/activity?from=${weekKeys()[0]}&to=${weekKeys()[6]}`).then((r) => setWeekAct(r.days || [])).catch(() => setWeekAct([])),
       get("/api/coins", (d) => setCoins({ totalCoins: d.totalCoins || 0, transactions: d.transactions || [] })),
-      get("/api/achievements", (d) => setAch(d.achievements || [])),
+      get("/api/achievements?include=coding", (d) => setAch(d.achievements || [])),
       // Attendance is not cached (desktop doesn't cache it either) — the calendar is always live.
       api("/api/attendance").then((d) => setHist({ joinedAt: d.joinedAt || null, days: d.days || [] })),
       get("/api/student", (d) => {
@@ -502,7 +493,7 @@ export default function ReportPage() {
               {badgeSel ? (
                 <>
                   <div className="mb-2 text-sm font-bold">{BADGE[badgeSel].emoji} {BADGE[badgeSel].label} Badges ({filtered.length})</div>
-                  {filtered.length === 0 ? <div className="text-sm text-slate-400">No {BADGE[badgeSel].label} badges earned yet.</div> : <div className="space-y-2">{filtered.slice(0, 3).map((a) => <AchCard key={a.id} a={a} />)}</div>}
+                  {filtered.length === 0 ? <div className="text-sm text-slate-400">No {BADGE[badgeSel].label} badges earned yet.</div> : <div>{filtered.slice(0, 3).map((a) => <AchCard key={a.id} a={a} />)}</div>}
                 </>
               ) : <AchCard a={ach[0]} />}
             </>
@@ -522,19 +513,8 @@ export default function ReportPage() {
           </div>
           <div className="mb-2 text-sm font-bold">Recent Rewards</div>
           {coins.transactions.length === 0 ? <div className="text-sm text-slate-400">No coins yet. Take a quiz to earn your first coins!</div> : (
-            <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
-              {coins.transactions.map((t) => (
-                <div key={t.id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3 py-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold">{t.reason || (t.type === "EARNED" ? "Coins earned" : "Coins spent")}</div>
-                    <div className="truncate text-[11px] text-slate-500">{[t.courseTitle, t.moduleTitle, t.lessonTitle].filter(Boolean).join(" · ") || fmtTxDate(t.createdAt)}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className={`font-extrabold ${t.type === "EARNED" ? "text-emerald-400" : "text-red-400"}`}>{t.type === "EARNED" ? "+" : "-"}{Math.abs(t.coins)}</div>
-                    <div className="text-[10px] text-slate-500">{fmtTxDate(t.createdAt)}</div>
-                  </div>
-                </div>
-              ))}
+            <div className="max-h-96 overflow-y-auto px-1 pb-1 pr-2">
+              {coins.transactions.map((t) => <ActivityCard key={t.id} card={coinCard(t)} when={activityWhen(t.createdAt)} />)}
             </div>
           )}
         </section>
@@ -615,9 +595,11 @@ export default function ReportPage() {
                 <DaySection title="💻 Coding exercises" empty="No exercises attempted" n={dayAct.exercises.length}>
                   {dayAct.exercises.map((e, i) => <DayRow key={i} main={e.title} sub={[e.course, e.module].filter(Boolean).join(" · ")} extra={[e.lesson, e.language, `${e.attempts} attempt${e.attempts === 1 ? "" : "s"}`, fmtClock(e.at)].filter(Boolean).join(" · ")} right={e.passed ? "✅ Passed" : "⏳ Not yet"} />)}
                 </DaySection>
-                <DaySection title="🪙 Coins and badges" empty="No coins or badges" n={dayAct.coins.length + dayAct.badges.length}>
-                  {dayAct.coins.map((c, i) => <DayRow key={`c${i}`} main={dayCoinReason(c.reason)} sub={[c.course, c.module].filter(Boolean).join(" · ")} extra={[c.lesson, fmtClock(c.at)].filter(Boolean).join(" · ")} right={`${c.type === "EARNED" ? "+" : "-"}${c.coins}`} />)}
-                  {dayAct.badges.map((b, i) => <DayRow key={`b${i}`} main={`🏅 ${b.title}`} sub={[b.course, b.module].filter(Boolean).join(" · ")} extra={[b.lesson, fmtClock(b.at)].filter(Boolean).join(" · ")} />)}
+                <DaySection title="🪙 Coins" empty="No coins earned" n={dayAct.coins.length}>
+                  {dayAct.coins.map((c, i) => <DayRow key={`c${i}`} main={c.text || c.reason} sub={[c.course, c.module].filter(Boolean).join(" · ")} extra={[c.lesson, fmtClock(c.at)].filter(Boolean).join(" · ")} right={`${c.type === "EARNED" ? "+" : "-"}${c.coins}`} />)}
+                </DaySection>
+                <DaySection title="🏅 Badges" empty="No badges earned" n={dayAct.badges.length}>
+                  {dayAct.badges.map((b, i) => <DayRow key={`b${i}`} main={`${medalIcon(b.badgeType)} ${b.title}`} sub={[b.course, b.module].filter(Boolean).join(" · ")} extra={[b.lesson, fmtClock(b.at)].filter(Boolean).join(" · ")} />)}
                 </DaySection>
               </div>
             )}
@@ -648,21 +630,8 @@ function Legend({ cls, label }: { cls: string; label: string }) {
   return <span className="flex items-center gap-1.5"><span className={`h-3.5 w-3.5 rounded ${cls}`} />{label}</span>;
 }
 function AchCard({ a }: { a: Ach }) {
-  const b = BADGE[a.badgeType] || BADGE.pro;
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-      <span className="text-3xl">{b.emoji}</span>
-      <div className="min-w-0 flex-1">
-        <div className="font-bold">{a.title}</div>
-        {a.courseTitle && <div className="text-xs text-slate-400">{[a.courseTitle, a.moduleTitle, a.lessonTitle].filter(Boolean).join(" · ")}</div>}
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {a.score != null && <span className="rounded-md bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-200">Score: {a.score}</span>}
-          {a.rank != null && <span className="rounded-md bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">Rank #{a.rank}</span>}
-        </div>
-        {(a.earnedAt || a.createdAt) && <div className="mt-1 text-[11px] text-slate-500">{fmtDate((a.earnedAt || a.createdAt)!)}</div>}
-      </div>
-    </div>
-  );
+  const d = activityWhen(a.earnedAt || a.createdAt, false);
+  return <ActivityCard card={achievementCard(a)} when={d ? `Earned on ${d}` : undefined} />;
 }
 function DaySection({ title, empty, n, children }: { title: string; empty: string; n: number; children: React.ReactNode }) {
   return (

@@ -461,18 +461,24 @@ export async function notifyBadgeLost(opts: {
   oldBadge: string;
   newBadge: string;
   newRank: number;
+  /** Which lesson board changed. Default "quiz" (text and key unchanged for quiz badges). */
+  area?: "quiz" | "exercise";
 }) {
+  const exercise = opts.area === "exercise";
+  const tip = exercise
+    ? "Improve your exercise answers in this lesson to climb back up!"
+    : "Re-attempt other quizzes to climb back up!";
   return createNotification({
     userId: opts.userId,
     type: "badge_lost",
     category: "achievement",
     priority: "NORMAL",
     title: "Leaderboard Updated 📊",
-    body: `Your rank changed to #${opts.newRank}. Your badge is now "${opts.newBadge}". Re-attempt other quizzes to climb back up! (Your earned coins stay with you.)`,
-    metadata: { lessonId: opts.lessonId, oldBadge: opts.oldBadge, newBadge: opts.newBadge, newRank: opts.newRank },
+    body: `Your rank changed to #${opts.newRank}. Your badge is now "${opts.newBadge}". ${tip} (Your earned coins stay with you.)`,
+    metadata: { lessonId: opts.lessonId, oldBadge: opts.oldBadge, newBadge: opts.newBadge, newRank: opts.newRank, area: opts.area ?? "quiz" },
     action: { type: "deeplink", target: "/achievements" },
     // Unique per rank/badge change so each real change notifies once
-    idempotencyKey: `badge_lost:${opts.userId}:${opts.lessonId}:${opts.newBadge}:${opts.newRank}`,
+    idempotencyKey: `badge_lost:${opts.userId}:${opts.lessonId}:${exercise ? "exercise:" : ""}${opts.newBadge}:${opts.newRank}`,
   });
 }
 
@@ -740,7 +746,7 @@ export async function notifyWeeklyMedal(opts: {
 
 /**
  * Notify: a Code Arena problem or a lesson coding exercise solved for the first time.
- * Body lines: problem · where · difficulty · points and coins. One per student per problem.
+ * Body lines: problem · where · difficulty · coins. One per student per problem.
  */
 export async function notifyCodingSolved(opts: {
   userId: string;
@@ -748,7 +754,6 @@ export async function notifyCodingSolved(opts: {
   problemTitle: string;
   where: string; // "Code Arena" or "C › Module 3 › Lesson 3"
   difficulty: string; // "Easy"
-  points: number;
   coins: number;
 }) {
   return createNotification({
@@ -756,15 +761,15 @@ export async function notifyCodingSolved(opts: {
     type: "coins_earned",
     category: "achievement",
     priority: "NORMAL",
-    title: `💻 Problem solved! +${opts.points} points`,
+    title: `💻 Problem solved! +${opts.coins} coins`,
     body:
       `Problem: ${opts.problemTitle}\n` +
       `${opts.where}\n` +
       `Difficulty: ${opts.difficulty}\n` +
-      `+${opts.points} points · +${opts.coins} coins`,
+      `+${opts.coins} coins`,
     metadata: {
       problemId: opts.problemId, problemTitle: opts.problemTitle, where: opts.where,
-      difficulty: opts.difficulty, points: opts.points, coins: opts.coins,
+      difficulty: opts.difficulty, coins: opts.coins,
     },
     action: { type: "deeplink", target: "/coins" },
     // Same key the old Code Arena coin notice used, so a problem is never notified twice.

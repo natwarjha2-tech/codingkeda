@@ -2,19 +2,26 @@ import { prisma } from "@/app/lib/prisma";
 import { MEDALS, codingMedal, friendlyCoinReason, type MedalInfo } from "@/app/lib/medals";
 import {
   CODING_PREFIX, LEGACY_EXERCISE_PREFIX, PRACTICE_LESSON_TITLE,
-  codingProblemId, normalizeDifficulty, pointsFor, type CodingKind,
-} from "@/app/lib/coding-points";
+  codingProblemId, coinsFor, normalizeDifficulty, type CodingKind,
+} from "@/app/lib/coding-rewards";
+import { coinActivityCard, solvedProblemCard, type ActivityCard, type LessonPlace } from "@/app/lib/activity-card";
 import { weekKeyOfReason } from "@/app/services/weekly-coding.service";
 
 export interface CodingCoinRecord {
   source: "exercise" | "weekly" | "arena"; text: string; coins: number; at: string; problemId: string | null;
+  card: ActivityCard;
 }
 export interface CodingSubmissionRecord {
   id: string; title: string; difficulty: string; language: string; passed: boolean; status: string; at: string;
 }
-/** One solved coding problem (first solve), with the points it is worth. */
+/**
+ * One solved coding problem (first solve). `lessonId`/`courseId` are set for lesson
+ * exercises so the apps can open the problem again for practice.
+ */
 export interface CodingSolvedRecord {
-  problemId: string; title: string; difficulty: string; points: number; kind: CodingKind; at: string;
+  problemId: string; title: string; difficulty: string; kind: CodingKind; at: string;
+  lessonId: string | null; courseId: string | null;
+  card: ActivityCard;
 }
 
 export interface CodingMedalRecord {
@@ -36,14 +43,12 @@ export interface CodingSummary {
   badges: CodingMedalRecord[];
   codingCoins: number;
   history: CodingCoinRecord[];
-  /** Total Points: every solved Code Arena problem and lesson coding exercise, by difficulty. */
-  codingPoints: number;
-  pointsBySource: Record<CodingKind, number>;
+  /** Every solved Code Arena problem and lesson coding exercise, newest first. */
   solved: CodingSolvedRecord[];
 }
 
 /**
- * The student's coding medals, coins and points from coding only.
+ * The student's coding medals and coins from coding only.
  * Read from the coin records (and each problem's difficulty), so nothing new is stored and
  * the same numbers show on every device.
  */
@@ -62,16 +67,25 @@ export async function getCodingMedals(userId: string): Promise<CodingSummary> {
     orderBy: { createdAt: "desc" },
   });
 
-  // The problems behind the reward rows: difficulty (points) and Code Arena vs lesson exercise.
+  // The problems behind the reward rows: difficulty, Code Arena vs lesson exercise, and its lesson.
   const ids = [...new Set(rows.map((r) => codingProblemId(r.reason)).filter((v): v is string => !!v))];
   const exercises = ids.length
     ? await prisma.exercise.findMany({
         where: { id: { in: ids }, type: "coding" },
-        select: { id: true, title: true, difficulty: true, lesson: { select: { title: true } } },
+        select: {
+          id: true, title: true, difficulty: true, lessonId: true,
+          lesson: { select: { title: true, module: { select: { title: true, courseId: true, course: { select: { title: true } } } } } },
+        },
       })
     : [];
   const exMap = new Map(exercises.map((e) => [e.id, e]));
   const kindOf = (id: string): CodingKind => (exMap.get(id)?.lesson?.title === PRACTICE_LESSON_TITLE ? "arena" : "exercise");
+  // Course › Module › Lesson of a lesson exercise (nothing for Code Arena problems).
+  const placeOf = (id: string | null): LessonPlace => {
+    const e = id ? exMap.get(id) : undefined;
+    if (!e || kindOf(e.id) === "arena") return {};
+    return { courseTitle: e.lesson?.module?.course?.title, moduleTitle: e.lesson?.module?.title, lessonTitle: e.lesson?.title };
+  };
 
   // One entry per solved problem (its first reward row). Rows are newest first, so the last one wins.
   const firstSolve = new Map<string, Date>();
@@ -82,13 +96,17 @@ export async function getCodingMedals(userId: string): Promise<CodingSummary> {
   const solved: CodingSolvedRecord[] = [...firstSolve.entries()]
     .map(([id, at]) => {
       const e = exMap.get(id)!;
+      const kind = kindOf(id);
+      const title = e.title || "Coding problem";
       const difficulty = normalizeDifficulty(e.difficulty);
-      return { problemId: id, title: e.title || "Coding problem", difficulty, points: pointsFor(difficulty), kind: kindOf(id), at: at.toISOString() };
+      return {
+        problemId: id, title, difficulty, kind, at: at.toISOString(),
+        lessonId: kind === "exercise" ? e.lessonId : null,
+        courseId: kind === "exercise" ? e.lesson?.module?.courseId ?? null : null,
+        card: solvedProblemCard({ kind, title, difficulty, coins: coinsFor(difficulty), place: placeOf(id) }),
+      };
     })
     .sort((a, b) => +new Date(b.at) - +new Date(a.at));
-  const pointsBySource: Record<CodingKind, number> = { arena: 0, exercise: 0 };
-  for (const s of solved) pointsBySource[s.kind] += s.points;
-  const codingPoints = pointsBySource.arena + pointsBySource.exercise;
 
   const codingCoins = rows.reduce((s, r) => s + r.coins, 0);
   const history: CodingCoinRecord[] = rows
@@ -101,12 +119,13 @@ export async function getCodingMedals(userId: string): Promise<CodingSummary> {
         coins: r.coins,
         at: r.createdAt.toISOString(),
         problemId,
+        card: coinActivityCard({ type: "EARNED", coins: r.coins, reason: r.reason, place: placeOf(problemId) }),
       };
     });
   const medals = Object.values(MEDALS).filter((m) => m.key.startsWith("coding-") || m.key.startsWith("weekly-"));
   const badges: CodingMedalRecord[] = [];
   for (const r of rows) {
-    if (r.reason.startsWith(CODING_PREFIX)) continue; // points + coins only, no medal
+    if (r.reason.startsWith(CODING_PREFIX)) continue; // coins only, no medal
     const rank = Number(/Rank #(\d+)/.exec(r.reason)?.[1] ?? 0) || null;
     let m: MedalInfo | undefined = medals.find((x) => r.reason.includes(` ${x.label} `) || r.reason.includes(`— ${x.label}`));
     if (!m && r.reason.startsWith("WeeklyCode:")) m = MEDALS["weekly-solver"]; // older weekly rewards
@@ -126,7 +145,7 @@ export async function getCodingMedals(userId: string): Promise<CodingSummary> {
       lessonId: r.lessonId ?? null,
     });
   }
-  return { badges, codingCoins, history, codingPoints, pointsBySource, solved };
+  return { badges, codingCoins, history, solved };
 }
 
 /** The student's recent code submissions (lesson exercises and the weekly challenge), newest first. */

@@ -15,6 +15,7 @@ import {
 } from "@/app/lib/code-runner";
 import { awardCodingSolve, type CodingReward } from "@/app/services/coding-reward.service";
 import { XP_REWARDS } from "@/app/services/xp.service";
+import { recalculateExerciseMedals } from "@/app/services/exercise-leaderboard.service";
 
 /**
  * POST /api/code/submit
@@ -77,6 +78,7 @@ export async function POST(req: NextRequest) {
       const submission = await prisma.exerciseSubmission.create({
         data: { userId: user!.userId, exerciseId, courseId, code: source_code.trim(), language: LANGUAGE_NAMES[Number(language_id)] || null, status: "submitted", passed: true },
       });
+      await recalculateExerciseMedals(user!.userId, exerciseId); // lesson exercise medals (never throws)
       return apiSuccess({ passed: true, total_tests: 0, passed_tests: 0, results: [], submission_id: submission.id, message: "Solution submitted successfully. No test cases configured." });
     }
 
@@ -194,7 +196,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 9. Points + coins for the first solve, by difficulty (server checked every test, so this is trusted).
+    // 9. Coins for the first solve, by difficulty (server checked every test, so this is trusted).
     //    Never fail the submission because of the reward.
     let reward: CodingReward | null = null;
     if (allPassed) {
@@ -204,6 +206,8 @@ export async function POST(req: NextRequest) {
         logger.error("code-submit", "reward_failed", { error: err instanceof Error ? err.message : "Unknown" });
       }
     }
+    // 10. Lesson exercise medals: every submission counts (part marks = % of test cases passed).
+    await recalculateExerciseMedals(user!.userId, exerciseId); // never throws
 
     return apiSuccess({
       passed: allPassed,
@@ -212,7 +216,6 @@ export async function POST(req: NextRequest) {
       results,
       submission_id: submission.id,
       coinsAwarded: reward?.coinsAwarded ?? 0,
-      pointsAwarded: reward && !reward.alreadyRewarded ? reward.points : 0,
       rank: reward?.rank ?? null,
       alreadyRewarded: reward?.alreadyRewarded ?? false,
       medal: null, // solve-order medals are no longer given for exercises (older apps read this field)

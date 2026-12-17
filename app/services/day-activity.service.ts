@@ -12,6 +12,7 @@
 import { prisma } from "@/app/lib/prisma";
 import { emptyDay, type DayActivity } from "@/app/lib/day-activity";
 import { istRangeUtc, istYmd } from "@/app/lib/ist";
+import { friendlyCoinReason } from "@/app/lib/medals";
 
 /** userId → date → activity. Every requested date is present for every user. */
 export async function loadDayActivity(userIds: string[], dates: string[]): Promise<Map<string, Map<string, DayActivity>>> {
@@ -66,7 +67,7 @@ export async function loadDayActivity(userIds: string[], dates: string[]): Promi
     }),
     prisma.achievement.findMany({
       where: { userId: { in: userIds }, createdAt: inRange },
-      select: { userId: true, title: true, lessonId: true, createdAt: true },
+      select: { userId: true, title: true, badgeType: true, lessonId: true, createdAt: true },
       orderBy: { createdAt: "asc" },
     }),
   ]);
@@ -187,6 +188,8 @@ export async function loadDayActivity(userIds: string[], dates: string[]): Promi
       type: c.type,
       coins: c.coins,
       reason: c.reason,
+      // Readable text (no internal problem ids): "💻 Exercise · Find Largest Element · Easy".
+      text: friendlyCoinReason(c.reason),
       lesson: l?.title ?? null,
       module: l?.module?.title ?? null,
       course: l?.module?.course?.title ?? (c.courseId ? courseTitle.get(c.courseId) ?? null : null),
@@ -199,6 +202,7 @@ export async function loadDayActivity(userIds: string[], dates: string[]): Promi
     const l = lessonInfo.get(b.lessonId);
     day.badges.push({
       title: b.title,
+      badgeType: b.badgeType,
       lesson: l?.title ?? "Lesson",
       module: l?.module?.title ?? null,
       course: l?.module?.course?.title ?? null,

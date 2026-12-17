@@ -55,7 +55,7 @@ export function addSubmission(who: string, pid: string, s: Omit<Submission, "cre
 export const getMyProblems = (who: string) => get<Problem[]>(`ck_my_problems_${who}`, []);
 export const saveMyProblems = (who: string, list: Problem[]) => put(`ck_my_problems_${who}`, list);
 
-/* Coding Score (points, coins, solved problems) comes from the server: GET /api/coding-badges.
+/* Coding Score (coins, solved problems) comes from the server: GET /api/coding-badges.
    The old browser-only score ("ck_coding_score_<who>") and the 7-day streak are no longer used. */
 
 /* ── helpers ── */

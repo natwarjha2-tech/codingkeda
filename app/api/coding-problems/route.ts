@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import { PRACTICE_LESSON_TITLE } from "@/app/lib/coding-points";
+import { PRACTICE_LESSON_TITLE } from "@/app/lib/coding-rewards";
 
 /**
  * GET /api/coding-problems

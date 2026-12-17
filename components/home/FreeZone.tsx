@@ -7,7 +7,7 @@ export default function FreeZone() {
   const cards = [
     { e: "📖", t: "Free tutorials", d: `${lessonCount} short lessons in Python, Java and C, each with a quick quiz.`, href: "/learn", cta: "Start learning", bg: "bg-[#DCFCE7]", edge: "border-[#86EFAC]", ink: "text-[#15803D]" },
     { e: "🧪", t: "Code playground", d: "Write and run real code in your browser. No setup needed.", href: "/playground", cta: "Open playground", bg: "bg-[#EDE9FE]", edge: "border-[#C4B5FD]", ink: "text-[#6D28D9]" },
-    { e: "🔥", t: "Weekly challenge", d: "A new problem every Monday. Be first and become Weekly Champion!", href: "/weekly-challenge", cta: "See this week", bg: "bg-[#FFEDD5]", edge: "border-[#FDBA74]", ink: "text-[#C2410C]" },
+    { e: "🔥", t: "Weekly challenge", d: "A new problem every Monday. Be the first to solve it and win the most coins!", href: "/weekly-challenge", cta: "See this week", bg: "bg-[#FFEDD5]", edge: "border-[#FDBA74]", ink: "text-[#C2410C]" },
   ];
 
   return (

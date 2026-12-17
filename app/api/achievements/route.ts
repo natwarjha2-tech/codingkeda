@@ -2,8 +2,10 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
-import { medalLabel } from "@/app/lib/medals";
+import { MEDALS, medalLabel, type MedalInfo } from "@/app/lib/medals";
+import { cardDetails, medalCard } from "@/app/lib/activity-card";
 import { getCodingMedals } from "@/app/services/coding-medals.service";
+import { myExerciseScores } from "@/app/services/exercise-leaderboard.service";
 import { weekLabel } from "@/app/services/weekly-coding.service";
 
 /**
@@ -11,7 +13,7 @@ import { weekLabel } from "@/app/services/weekly-coding.service";
  * Weekly: "Weekly Challenge · Week 51, 2026 · <problem>". Exercise: "<course> · <module> · <lesson>"
  * with the problem as the title line. No instructor: these medals are not given by a teacher.
  */
-async function codingAchievementItems(userId: string) {
+async function codingAchievementItems(userId: string, studentName: string) {
   const { badges } = await getCodingMedals(userId);
   const lessonIds = [...new Set(badges.map((b) => b.lessonId).filter((v): v is string => !!v))];
   const lessons = lessonIds.length
@@ -24,7 +26,16 @@ async function codingAchievementItems(userId: string) {
   return badges.map((b, i) => {
     const lesson = b.lessonId ? lessonMap.get(b.lessonId) : undefined;
     const weekly = b.kind === "weekly";
+    const medal = (MEDALS as Record<string, MedalInfo>)[b.key];
     return {
+      card: medal
+        ? medalCard({
+            medal, rank: b.rank, coins: b.coins, problemTitle: b.title, weekKey: b.weekKey,
+            place: { courseTitle: lesson?.module?.course?.title, moduleTitle: lesson?.module?.title, lessonTitle: lesson?.title },
+            // No instructor: coding and weekly medals are not given by a teacher.
+            details: cardDetails([{ label: "Awarded to", value: studentName }]),
+          })
+        : null,
       id: `coding-${i}-${b.earnedAt}`,
       title: `${b.label} · ${b.title}`,
       badgeType: b.key,
@@ -34,7 +45,7 @@ async function codingAchievementItems(userId: string) {
       instructor: "",
       institute: "",
       adminName: "CodingKida",
-      studentName: "",
+      studentName,
       rank: b.rank,
       coins: b.coins,
       earnedAt: b.earnedAt,
@@ -72,7 +83,14 @@ export async function GET(req: NextRequest) {
     // Opt-in (?include=coding, used by the mobile app): also list coding and
     // weekly-challenge medals. Off by default so the desktop app is unchanged.
     const includeCoding = req.nextUrl.searchParams.get("include") === "coding" && !isPaginated;
-    const codingItems = includeCoding ? await codingAchievementItems(user!.userId) : [];
+
+    // Get student name (shown as "Awarded to" on every achievement)
+    const student = await prisma.user.findUnique({
+      where: { id: user!.userId },
+      select: { name: true, email: true },
+    });
+    const studentName = student?.name || "Student";
+    const codingItems = includeCoding ? await codingAchievementItems(user!.userId, studentName) : [];
 
     if (totalCount === 0) {
       return apiSuccess({
@@ -123,12 +141,6 @@ export async function GET(req: NextRequest) {
     });
     const creatorMap = new Map(creators.map(u => [u.id, u]));
 
-    // Get student name
-    const student = await prisma.user.findUnique({
-      where: { id: user!.userId },
-      select: { name: true, email: true },
-    });
-
     // Get quiz scores for all lesson achievements in a single query (no N+1)
     const allAttempts = await prisma.quizAttempt.findMany({
       where: { userId: user!.userId, lessonId: { in: lessonIds } },
@@ -149,14 +161,36 @@ export async function GET(req: NextRequest) {
     for (const [lessonId, data] of Object.entries(attemptsByLesson)) {
       quizScores[lessonId] = Math.round((data.correct / data.total) * 100);
     }
+    // Lesson exercise medals show the exercise score instead of the quiz score.
+    const isExerciseMedal = (badgeType: string) => badgeType.startsWith("exercise-");
+    const exerciseScores = await myExerciseScores(
+      user!.userId,
+      [...new Set(achievements.filter((a) => isExerciseMedal(a.badgeType)).map((a) => a.lessonId))],
+    );
 
     // Build certificate-style achievement data
     const certificateData = achievements.map(a => {
       const lesson = lessonMap.get(a.lessonId);
       const course = lesson?.module?.course;
       const creator = course?.createdBy ? creatorMap.get(course.createdBy) : null;
+      const exerciseMedal = isExerciseMedal(a.badgeType);
+      const rank = a.badgeType === "super-master" || a.badgeType === "exercise-gold" ? 1
+        : a.badgeType === "master" || a.badgeType === "exercise-silver" ? 2 : 3;
+      const medal = (MEDALS as Record<string, MedalInfo>)[a.badgeType] ?? MEDALS.pro;
+      const instructor = course?.instructor || "CodingKida Team";
+      const score = (exerciseMedal ? exerciseScores[a.lessonId] : quizScores[a.lessonId]) || 0;
 
       return {
+        // Same card on every app (new field; older apps ignore it).
+        card: medalCard({
+          medal, rank, coins: medal.coins,
+          place: { courseTitle: course?.title, moduleTitle: lesson?.module?.title, lessonTitle: lesson?.title },
+          details: cardDetails([
+            { label: "Awarded to", value: studentName },
+            { label: "Instructor", value: instructor },
+            { label: exerciseMedal ? "Exercise score" : "Quiz score", value: score ? `${score}%` : "" },
+          ]),
+        }),
         id: a.id,
         // New medal names (Quiz Gold / Silver / Bronze), also for badges saved with the old names.
         title: medalLabel(a.badgeType) !== a.badgeType ? medalLabel(a.badgeType) : a.title,
@@ -164,12 +198,12 @@ export async function GET(req: NextRequest) {
         lessonTitle: lesson?.title || "Unknown Lesson",
         moduleTitle: lesson?.module?.title || "",
         courseTitle: course?.title || "Unknown Course",
-        instructor: course?.instructor || "CodingKida Team",
+        instructor,
         institute: course?.institute || "",
         adminName: creator?.name || course?.instructor || "CodingKida",
-        studentName: student?.name || "Student",
-        score: quizScores[a.lessonId] || 0,
-        rank: a.badgeType === "super-master" ? 1 : a.badgeType === "master" ? 2 : 3,
+        studentName,
+        score,
+        rank,
         earnedAt: a.createdAt,
         founderName: "CodingKida Team",
       };

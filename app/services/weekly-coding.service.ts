@@ -92,7 +92,7 @@ export async function solvedThisWeek(userId: string, weekKey: string) {
 
 /**
  * Give the weekly reward once, by solve order:
- * 1st 🏆 Weekly Champion 15 coins · 2nd–3rd 🎖️ Weekly Finalist 10 · everyone else ✅ Weekly Solver 5.
+ * 1st 15 coins · 2nd–3rd 10 · everyone else 5 (all shown as "🔥 Weekly Challenge" with the rank).
  * Returns null if this student already got it this week.
  */
 export async function awardWeekly(userId: string, weekKey: string, exerciseTitle: string, courseId: string | null) {

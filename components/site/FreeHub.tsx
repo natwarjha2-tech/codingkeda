@@ -22,7 +22,7 @@ const TAB_TIPS: Record<TabKey, string> = {
   tutorials: "Short, easy lessons in Python, Java and C 📖 Tap here.",
   puzzles: "Fun 30-second coding puzzles! 🎮 Tap here.",
   playground: "Write and run your own code! 🧪 Tap here.",
-  weekly: "A new challenge every Monday. Be the champion! 🔥 Tap here.",
+  weekly: "A new challenge every Monday. Be the first to solve it! 🔥 Tap here.",
 };
 
 const DIFF: Record<string, string> = {
@@ -287,7 +287,7 @@ export default function FreeHub({ lessons, problems, tutorials, weeklyTitle }: {
               <div className="flex-1 text-center md:text-left">
                 <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-black">NEW EVERY MONDAY</span>
                 <h2 className="mt-3 text-3xl font-black">Weekly challenge</h2>
-                <p className="mt-1 text-lg text-white/90">{weeklyTitle ? <>This week: <b>{weeklyTitle}</b></> : "A new problem every Monday."} Be first and become Weekly Champion!</p>
+                <p className="mt-1 text-lg text-white/90">{weeklyTitle ? <>This week: <b>{weeklyTitle}</b></> : "A new problem every Monday."} Be the first to solve it and win the most coins!</p>
               </div>
               <Link href="/weekly-challenge" data-codo="See this week's problem and try to win! 🏆" className="rounded-2xl border-b-[6px] border-[#E0A800] bg-[#FFD84D] px-7 py-4 font-black text-[#7C2D12]">See this week →</Link>
             </div>

@@ -7,7 +7,7 @@ import { getPublicWeekly } from "@/app/services/weekly-public.service";
 
 export const metadata: Metadata = {
   title: "Weekly coding challenge for kids | CodingKida",
-  description: "A new coding problem every Monday. Solve it first to become Weekly Champion and win coins and XP.",
+  description: "A new coding problem every Monday. Solve it first to win the most coins and XP.",
   alternates: { canonical: "/weekly-challenge" },
 };
 
@@ -127,7 +127,7 @@ export default function WeeklyChallengePage() {
       <PageHeader
         badge="🔥 New every Monday"
         title={<>Weekly coding <span className="text-[#F97316]">challenge</span></>}
-        text="One problem for everyone. The first to solve it becomes Weekly Champion!"
+        text="One problem for everyone. The first to solve it wins the most coins!"
         tint="from-[#FFEDD5] via-[#FFFBF5] to-[#FEF3C7]"
       />
       <Suspense fallback={<div className="max-w-6xl mx-auto px-5 py-12"><div className="h-96 rounded-[28px] bg-[#FFF7ED] animate-pulse" /></div>}>
