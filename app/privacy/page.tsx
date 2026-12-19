@@ -23,6 +23,10 @@ export default async function PrivacyPage({
         2023, the Digital Personal Data Protection Rules, 2025, and the Information Technology Act, 2000 and its rules. For the
         purposes of these laws, {LEGAL.companyName} is the Data Fiduciary for your personal data.
       </p>
+      <p>
+        You can ask for this notice in English or in any language listed in the Eighth Schedule to the Constitution of India (for
+        example Hindi). Write to {LEGAL.privacyEmail} and we will send it to you.
+      </p>
 
       <h2>1. Children and parental consent</h2>
       <ul>

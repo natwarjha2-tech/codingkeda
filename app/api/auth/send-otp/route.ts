@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { sendEmail } from "@/app/lib/mail";
+import { clientIp, clearWrongOtp, newOtp, sendEmailLimiter, sendIpLimiter } from "@/app/lib/otp-guard";
 
 /**
  * POST /api/auth/send-otp
@@ -21,8 +22,17 @@ export async function POST(req: NextRequest) {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Generate 6-digit OTP
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    // Limit how many codes one network / one email can ask for (stops inbox
+    // flooding and running out our email sending quota).
+    if (!sendIpLimiter.check(clientIp(req)) || !sendEmailLimiter.check(normalizedEmail)) {
+      return NextResponse.json(
+        { success: false, message: "Too many codes requested. Please wait 15 minutes and try again." },
+        { status: 429 }
+      );
+    }
+
+    // Generate a secure 6-digit OTP
+    const otp = newOtp();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
     // Delete any previous unused OTPs for this email
@@ -34,6 +44,8 @@ export async function POST(req: NextRequest) {
     await prisma.emailOtp.create({
       data: { email: normalizedEmail, otp, expiresAt },
     });
+    // A new code gets a fresh set of tries (old codes were deleted above).
+    clearWrongOtp(normalizedEmail);
 
     // Send email
     const html = `

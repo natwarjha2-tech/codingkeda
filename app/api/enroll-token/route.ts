@@ -4,6 +4,7 @@ import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { syncStudentOnEnroll } from "@/app/lib/sync-student";
 import { randomBytes } from "crypto";
+import { hasCourseAccess } from "@/app/lib/access";
 
 /**
  * POST /api/enroll-token
@@ -20,6 +21,12 @@ export async function POST(req: NextRequest) {
 
     const course = await prisma.course.findUnique({ where: { id: courseId } });
     if (!course) return apiError(404, "Course not found.");
+
+    // A token only passes on access the student already has (from a confirmed
+    // payment). It must never be a way to get a paid course without paying.
+    if (!(await hasCourseAccess(user!.userId, courseId))) {
+      return apiError(403, "You don't have access to this course yet.");
+    }
 
     // Generate secure one-time token
     const enrollToken = randomBytes(32).toString("hex");
@@ -53,12 +60,10 @@ export async function GET(req: NextRequest) {
     // Mark token as used
     await prisma.enrollToken.update({ where: { token }, data: { used: true } });
 
-    // Enroll user in course
-    await prisma.enrollment.upsert({
-      where: { userId_courseId: { userId: record.userId, courseId: record.courseId } },
-      update: {},
-      create: { userId: record.userId, courseId: record.courseId },
-    });
+    // Access comes only from a confirmed payment; the token can't create it.
+    if (!(await hasCourseAccess(record.userId, record.courseId))) {
+      return apiError(403, "No active access to this course.");
+    }
 
     // Sync Student record
     await syncStudentOnEnroll(record.userId);

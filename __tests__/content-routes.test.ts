@@ -16,7 +16,7 @@ jest.mock("@/app/lib/prisma", () => ({
   prisma: {
     course: { findUnique: jest.fn() },
     enrollToken: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
-    enrollment: { upsert: jest.fn() },
+    enrollment: { upsert: jest.fn(), findUnique: jest.fn() },
     exercise: { findMany: jest.fn(), findUnique: jest.fn() },
     exerciseSubmission: { create: jest.fn() },
     quiz: { findUnique: jest.fn() },
@@ -62,7 +62,7 @@ const mCourseFind = prisma.course.findUnique as jest.MockedFunction<typeof prism
 const mTokenCreate = prisma.enrollToken.create as jest.MockedFunction<typeof prisma.enrollToken.create>;
 const mTokenFind = prisma.enrollToken.findUnique as jest.MockedFunction<typeof prisma.enrollToken.findUnique>;
 const mTokenUpdate = prisma.enrollToken.update as jest.MockedFunction<typeof prisma.enrollToken.update>;
-const mEnrollUpsert = prisma.enrollment.upsert as jest.MockedFunction<typeof prisma.enrollment.upsert>;
+const mEnrollFind = prisma.enrollment.findUnique as jest.MockedFunction<typeof prisma.enrollment.findUnique>;
 const mExerciseFindMany = prisma.exercise.findMany as jest.MockedFunction<typeof prisma.exercise.findMany>;
 const mExerciseFind = prisma.exercise.findUnique as jest.MockedFunction<typeof prisma.exercise.findUnique>;
 const mSubCreate = prisma.exerciseSubmission.create as jest.MockedFunction<typeof prisma.exerciseSubmission.create>;
@@ -113,8 +113,17 @@ describe("POST /api/enroll-token", () => {
     expect(res.status).toBe(404);
   });
 
-  it("generates a one-time enroll token", async () => {
+  it("403 when the student has no paid access to the course (no free enrolment)", async () => {
     mCourseFind.mockResolvedValue({ id: "c1" } as never);
+    mEnrollFind.mockResolvedValue(null as never);
+    const res = await enrollCreate(makeReq({ token: USER, body: { courseId: "c1" } }));
+    expect(res.status).toBe(403);
+    expect(mTokenCreate).not.toHaveBeenCalled();
+  });
+
+  it("generates a one-time enroll token when the student already has access", async () => {
+    mCourseFind.mockResolvedValue({ id: "c1" } as never);
+    mEnrollFind.mockResolvedValue({ expiresAt: null } as never);
     mTokenCreate.mockResolvedValue({ token: "tok" } as never);
     const res = await enrollCreate(makeReq({ token: USER, body: { courseId: "c1" } }));
     const body = await readJson(res);
@@ -148,12 +157,23 @@ describe("GET /api/enroll-token (verify/consume)", () => {
     expect(res.status).toBe(400);
   });
 
-  it("consumes the token and enrolls the user", async () => {
+  it("403 and no access created when the student has no paid access", async () => {
     mTokenFind.mockResolvedValue({
       used: false, expiresAt: new Date(Date.now() + 1e6), userId: "user-1", courseId: "c1",
     } as never);
     mTokenUpdate.mockResolvedValue({} as never);
-    mEnrollUpsert.mockResolvedValue({} as never);
+    mEnrollFind.mockResolvedValue({ expiresAt: new Date(Date.now() - 1000) } as never); // expired
+    const res = await enrollVerify(makeReq({ query: { token: "t" } }));
+    expect(res.status).toBe(403);
+    expect(prisma.enrollment.upsert).not.toHaveBeenCalled();
+  });
+
+  it("consumes the token and confirms existing access", async () => {
+    mTokenFind.mockResolvedValue({
+      used: false, expiresAt: new Date(Date.now() + 1e6), userId: "user-1", courseId: "c1",
+    } as never);
+    mTokenUpdate.mockResolvedValue({} as never);
+    mEnrollFind.mockResolvedValue({ expiresAt: null } as never);
     const res = await enrollVerify(makeReq({ query: { token: "t" } }));
     const body = await readJson(res);
     expect(res.status).toBe(200);

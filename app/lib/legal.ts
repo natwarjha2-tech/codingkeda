@@ -19,8 +19,8 @@ export const LEGAL = {
   grievanceOfficerTitle: "Director",
   // Registered office is in Noida, district Gautam Buddha Nagar (courts sit there).
   jurisdiction: "Gautam Buddha Nagar (Noida), Uttar Pradesh",
-  termsEffective: "1 January 2027",
-  privacyEffective: "1 January 2027",
+  termsEffective: "19 December 2026",
+  privacyEffective: "19 December 2026",
   /** Refund rules shown on /terms#refunds. Common in Indian edtech: 7 days + a usage limit. */
   refundWindowDays: "10",
   refundCondition: "you have watched less than 10% of the course's lessons",

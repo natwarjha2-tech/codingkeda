@@ -4,6 +4,7 @@ import { signToken, tokenTtlFor } from "@/app/lib/auth";
 import { claimDevice, claimErrorResponse, parseDevice } from "@/app/services/student-device.service";
 import { cancelDeletionOnSignIn } from "@/app/services/account-deletion.service";
 import { cleanName, validateName } from "@/app/lib/name";
+import { clearWrongOtp, clientIp, otpLocked, recordWrongOtp, verifyIpLimiter } from "@/app/lib/otp-guard";
 
 /**
  * POST /api/auth/verify-otp
@@ -22,24 +23,47 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = String(email).trim().toLowerCase();
+
+    // Stop code guessing: a limit per network, and MAX_WRONG wrong codes per email.
+    if (!verifyIpLimiter.check(clientIp(req))) {
+      return NextResponse.json(
+        { success: false, message: "Too many tries. Please wait 15 minutes and try again." },
+        { status: 429 }
+      );
+    }
+    if (otpLocked(normalizedEmail)) {
+      return NextResponse.json(
+        { success: false, message: "Too many wrong tries. Please ask for a new code." },
+        { status: 429 }
+      );
+    }
 
     // Find valid OTP
     const otpRecord = await prisma.emailOtp.findFirst({
       where: {
         email: normalizedEmail,
-        otp: otp.trim(),
+        otp: String(otp).trim(),
         used: false,
         expiresAt: { gt: new Date() },
       },
     });
 
     if (!otpRecord) {
+      if (recordWrongOtp(normalizedEmail)) {
+        // Last allowed try used up: this code can no longer be used at all.
+        await prisma.emailOtp.deleteMany({ where: { email: normalizedEmail, used: false } });
+        return NextResponse.json(
+          { success: false, message: "Too many wrong tries. Please ask for a new code." },
+          { status: 429 }
+        );
+      }
       return NextResponse.json(
         { success: false, message: "Invalid or expired OTP. Please try again." },
         { status: 401 }
       );
     }
+    clearWrongOtp(normalizedEmail);
 
     // Find or create user
     let user = await prisma.user.findUnique({

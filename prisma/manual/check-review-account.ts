@@ -40,7 +40,8 @@ async function main() {
 
   console.log(`\nAccount: ${user.email}`);
   console.log(`User id: ${user.id}   (put this in DEVICE_LIMIT_EXEMPT_USER_IDS)`);
-  console.log(`${ok(user.role === "student")} Role: ${user.role}`);
+  // Students have role "user" (the default) — only admin accounts are wrong here.
+  console.log(`${ok(user.role !== "admin" && user.role !== "super-admin")} Role: ${user.role}`);
 
   const exempt = (process.env.DEVICE_LIMIT_EXEMPT_USER_IDS || "").split(",").map((x) => x.trim()).includes(user.id);
   console.log(`${ok(exempt)} Device limit exemption in this machine's .env${exempt ? "" : " (set it on the live server too)"}`);
@@ -57,6 +58,16 @@ async function main() {
     ? await prisma.course.findMany({ where: { id: { in: active } }, select: { title: true } })
     : [];
   console.log(`${ok(active.length > 0)} Active courses: ${courses.map((x: { title: string }) => x.title).join(", ") || "none"}`);
+  // Every enrollment, active or not, so an expired one is easy to spot.
+  const all = await prisma.enrollment.findMany({
+    where: { userId: user.id },
+    select: { expiresAt: true, course: { select: { title: true } } },
+  });
+  if (!all.length) console.log("   (no enrollments at all for this account)");
+  for (const e of all as { expiresAt: Date | null; course: { title: string } | null }[]) {
+    const state = !e.expiresAt ? "no expiry" : e.expiresAt > new Date() ? `expires ${e.expiresAt.toISOString().slice(0, 10)}` : `EXPIRED ${e.expiresAt.toISOString().slice(0, 10)}`;
+    console.log(`   - ${e.course?.title ?? "(deleted course)"}: ${state}`);
+  }
 
   const devices = await prisma.studentDevice.count({ where: { userId: user.id, revokedAt: null } });
   console.log(`ℹ️  Registered devices now: ${devices}`);
