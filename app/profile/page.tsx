@@ -102,6 +102,24 @@ export default function ProfilePage() {
     }
   };
 
+  const handleAvatarRemove = async () => {
+    if (!avatarUrl || !window.confirm("Remove your profile photo?")) return;
+    const prev = avatarUrl;
+    setAvatarUrl(null);
+    try {
+      const res = await fetch("/api/student/avatar", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message);
+      window.dispatchEvent(new Event("avatar-updated"));
+    } catch {
+      setAvatarUrl(prev);
+      setError("Could not remove photo. Please try again.");
+    }
+  };
+
   const handleSave = async () => {
     if (!name.trim()) {
       setError("Name cannot be empty.");
@@ -209,8 +227,17 @@ export default function ProfilePage() {
                 onClick={() => document.getElementById("avatar-upload")?.click()}
                 className="text-purple-400 text-xs mt-1 hover:underline cursor-pointer"
               >
-                Change photo
+                {avatarUrl ? "Replace photo" : "Change photo"}
               </button>
+              {avatarUrl && (
+                <button
+                  type="button"
+                  onClick={handleAvatarRemove}
+                  className="text-red-400 text-xs mt-1 ml-3 hover:underline cursor-pointer"
+                >
+                  Remove photo
+                </button>
+              )}
             </div>
           </motion.div>
 

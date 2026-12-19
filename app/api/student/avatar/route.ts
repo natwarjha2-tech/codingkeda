@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
-import { uploadToS3, getSignedFileUrlFromUrl, getS3KeyFromUrl } from "@/app/lib/s3";
+import { uploadToS3, getSignedFileUrlFromUrl, getS3KeyFromUrl, deleteFromS3 } from "@/app/lib/s3";
 
 /**
  * POST /api/student/avatar
@@ -29,6 +29,25 @@ export async function POST(req: NextRequest) {
     return apiSuccess({ avatarUrl: signedUrl });
   } catch {
     return apiError(500, "Failed to upload avatar. Please try again.");
+  }
+}
+
+/**
+ * DELETE /api/student/avatar
+ * Remove avatar — sets avatarUrl to null in DB and deletes the photo file
+ * from storage (only an uploaded profile photo under avatars/).
+ */
+export async function DELETE(req: NextRequest) {
+  try {
+    const { error, user } = requireAuth(req);
+    if (error) return error;
+    const old = await prisma.user.findUnique({ where: { id: user!.userId }, select: { avatarUrl: true } });
+    await prisma.user.update({ where: { id: user!.userId }, data: { avatarUrl: null } });
+    const key = old?.avatarUrl ? getS3KeyFromUrl(old.avatarUrl) : null;
+    if (key && key.startsWith("avatars/")) await deleteFromS3(key).catch(() => false); // best effort
+    return apiSuccess({ avatarUrl: null });
+  } catch {
+    return apiError(500, "Failed to remove avatar.");
   }
 }
 

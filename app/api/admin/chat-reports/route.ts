@@ -108,7 +108,11 @@ export async function GET(req: NextRequest) {
       removedMessageIds("live", shown.filter((c) => c.kind === "live").map((c) => c.messageId)),
       removedMessageIds("lesson", shown.filter((c) => c.kind === "lesson").map((c) => c.messageId)),
     ]);
-    const casesOut = shown.map((c) => ({ ...c, removed: (c.kind === "live" ? removedLive : removedLesson).has(c.messageId) }));
+    // "codo" cases are AI answers (not stored chat messages), so they can never be "removed".
+    const casesOut = shown.map((c) => ({
+      ...c,
+      removed: c.kind === "codo" ? false : (c.kind === "live" ? removedLive : removedLesson).has(c.messageId),
+    }));
 
     const now = new Date();
     const muteRows = await prisma.chatRestriction.findMany({
@@ -161,10 +165,13 @@ export async function PATCH(req: NextRequest) {
 
     if (body.op !== "review") return apiError(400, "Unknown operation.");
 
-    const kind = body.kind === "live" || body.kind === "lesson" ? body.kind : null;
+    const kind = body.kind === "live" || body.kind === "lesson" || body.kind === "codo" ? body.kind : null;
     const messageId = typeof body.messageId === "string" ? body.messageId : "";
     const status = (["reviewed", "dismissed"] as const).find((s) => s === body.status);
     if (!kind || !messageId || !status) return apiError(400, "kind, messageId and a status (reviewed or dismissed) are required.");
+    if (kind === "codo" && (body.removeMessage === true || body.mute)) {
+      return apiError(400, "A Codo (AI) answer can only be marked reviewed or dismissed.");
+    }
     const actionNote = typeof body.actionNote === "string" ? body.actionNote.trim().slice(0, 500) : "";
 
     const reports = await prisma.chatReport.findMany({
@@ -180,7 +187,7 @@ export async function PATCH(req: NextRequest) {
     const remove = body.removeMessage === true;
     if (remove) {
       // Done first, so a message that no longer exists stops the request before a mute is created.
-      if (!(await setChatMessageRemoved(kind, messageId, true))) {
+      if (kind === "codo" || !(await setChatMessageRemoved(kind, messageId, true))) {
         return apiError(404, "That message no longer exists (old chat messages are cleaned up). You can dismiss the report.");
       }
       action = "removed";

@@ -451,6 +451,43 @@ export async function cancelLiveClass(opts: {
 }
 
 /**
+ * Permanently delete a class that never ran: status "scheduled" or "cancelled" only.
+ * A live or ended class can't be deleted here (an ended class keeps its recordings,
+ * attendance and chat for students). Same permission as cancel: host or course instructor.
+ * Any stray rows tied to the class (participants, chat, reactions) are removed with it.
+ */
+export async function deleteLiveClass(opts: {
+  requesterId: string;
+  liveClassId: string;
+}): Promise<ServiceResult<{ id: string }>> {
+  const liveClass = await prisma.liveClass.findUnique({
+    where: { id: opts.liveClassId },
+  });
+  if (!liveClass) return fail(404, "Live class not found.");
+
+  const isHost = liveClass.hostUserId === opts.requesterId;
+  if (!isHost && !(await isCourseInstructor(opts.requesterId, liveClass.courseId))) {
+    return fail(403, "Only the instructor can delete this class.");
+  }
+  if (liveClass.status !== "scheduled" && liveClass.status !== "cancelled") {
+    return fail(409, "Only a scheduled or cancelled class can be deleted. Ended classes are kept for their recordings and attendance.");
+  }
+  const recordings = await prisma.liveRecording.count({ where: { liveClassId: liveClass.id } });
+  if (recordings > 0) return fail(409, "This class has recordings, so it can't be deleted.");
+
+  const msgIds = (
+    await prisma.liveChatMessage.findMany({ where: { liveClassId: liveClass.id }, select: { id: true } })
+  ).map((m) => m.id);
+  await prisma.$transaction([
+    prisma.liveChatReaction.deleteMany({ where: { messageId: { in: msgIds } } }),
+    prisma.liveChatMessage.deleteMany({ where: { liveClassId: liveClass.id } }),
+    prisma.liveParticipant.deleteMany({ where: { liveClassId: liveClass.id } }),
+    prisma.liveClass.delete({ where: { id: liveClass.id } }),
+  ]);
+  return ok({ id: liveClass.id });
+}
+
+/**
  * Fetch a class by id. Access: host, course instructor, or enrolled student.
  */
 export async function getLiveClass(opts: {

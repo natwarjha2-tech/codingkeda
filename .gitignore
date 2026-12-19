@@ -50,6 +50,9 @@ next-env.d.ts
 # scripts with production credentials
 /scripts/
 
+# Codo pronunciation fixes (admin-only, server-local)
+/scripts/pronunciation-fixes.json
+
 # Internal documentation (never push)
 Judge0-Documentation.md
 build_output.txt

@@ -73,6 +73,16 @@ export function deviceSettings(): DeviceSettings {
   };
 }
 
+/**
+ * Accounts the device limit never applies to, e.g. the Google Play / App Store review
+ * account (reviewers sign in on many devices). Comma-separated user ids in
+ * DEVICE_LIMIT_EXEMPT_USER_IDS. Empty (default) = no exemptions.
+ */
+function isDeviceLimitExempt(userId: string): boolean {
+  const list = (process.env.DEVICE_LIMIT_EXEMPT_USER_IDS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  return list.includes(userId);
+}
+
 const ID_RE = /^[A-Za-z0-9._:-]{8,100}$/;
 const clip = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 
@@ -212,6 +222,7 @@ export async function claimDevice(
     return { ok: true };
   }
   if (!s.enabled) return { ok: true, did: device.id };
+  if (isDeviceLimitExempt(user.id)) return { ok: true, did: device.id };
 
   const group = groupOf(device);
   let switched: { from: string; to: string } | null = null;
@@ -349,6 +360,7 @@ export async function checkStudentDevice(user: JwtPayload | null | undefined): P
   }
   const s = deviceSettings();
   if (!s.enabled) return null;
+  if (isDeviceLimitExempt(user.userId)) return null;
   if (!user.did) {
     if (s.blockOldApps) {
       return NextResponse.json(

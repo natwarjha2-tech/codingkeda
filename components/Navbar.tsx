@@ -71,7 +71,8 @@ export default function Navbar() {
       if (token) {
         fetch("/api/student/avatar", { headers: { Authorization: `Bearer ${token}` } })
           .then(res => res.json())
-          .then(data => { if (data.success && data.avatarUrl) setAvatarUrl(data.avatarUrl); })
+          // A removed photo comes back as null → show the initial again.
+          .then(data => { if (data.success) setAvatarUrl(data.avatarUrl || null); })
           .catch(() => {});
       }
     };

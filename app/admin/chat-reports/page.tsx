@@ -9,7 +9,7 @@ interface Owner {
   parent: { name: string; email: string; phone: string } | null;
 }
 interface Case {
-  key: string; kind: "live" | "lesson"; messageId: string; severity: "critical" | "high" | "normal";
+  key: string; kind: "live" | "lesson" | "codo"; messageId: string; severity: "critical" | "high" | "normal";
   status: string; reportCount: number; snapshotText: string | null; senderRole: string | null;
   reasons: { label: string; count: number }[]; notes: string[];
   firstAt: string; lastAt: string; action: string | null; actionNote: string | null; reviewedAt: string | null;
@@ -154,7 +154,7 @@ export default function ChatReportsPage() {
                 <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded border ${SEV[c.severity]}`}>{c.severity}</span>
                 <span className="text-xs text-slate-300">{c.reportCount} report{c.reportCount === 1 ? "" : "s"}</span>
                 {c.removed && <span className="text-[11px] font-bold px-2 py-0.5 rounded border border-red-500/40 text-red-300">Removed from chat</span>}
-                <span className="text-xs text-slate-500">{c.kind === "live" ? "Live class chat" : "Lesson chat"} · first {fmt(c.firstAt)} · last {fmt(c.lastAt)}</span>
+                <span className="text-xs text-slate-500">{c.kind === "live" ? "Live class chat" : c.kind === "codo" ? "Codo (AI) answer" : "Lesson chat"} · first {fmt(c.firstAt)} · last {fmt(c.lastAt)}</span>
               </div>
 
               <div className="rounded-lg bg-black/30 p-3 text-sm whitespace-pre-wrap break-words">
@@ -187,7 +187,7 @@ export default function ChatReportsPage() {
                       className="px-3 py-2 rounded-lg bg-white/10 text-xs font-semibold disabled:opacity-50">Reviewed: no action</button>
                     <button onClick={() => review(c, "dismissed")} disabled={busy}
                       className="px-3 py-2 rounded-lg bg-white/10 text-xs font-semibold disabled:opacity-50">Dismiss</button>
-                    {!c.removed && (
+                    {!c.removed && c.kind !== "codo" && (
                       <button onClick={() => window.confirm("Remove this message from the chat for everyone?") && review(c, "reviewed", { removeMessage: true })} disabled={busy}
                         className="px-3 py-2 rounded-lg border border-red-500/40 text-red-300 text-xs font-semibold disabled:opacity-50">Remove message</button>
                     )}

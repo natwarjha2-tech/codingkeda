@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, GraduationCap, KeyRound, Lock, LogOut, ShieldAlert, Users, UserX } from "lucide-react";
+import { Camera, GraduationCap, KeyRound, Lock, LogOut, ShieldAlert, Trash2, Users, UserX } from "lucide-react";
 import { api, apiCached } from "../api";
 import { logoutUser } from "@/services/auth";
 import { Bar, btn } from "@/components/my/ui";
@@ -86,6 +86,14 @@ export default function ProfilePage() {
     catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "Upload failed." }); }
   };
 
+  const removePhoto = async () => {
+    if (!avatar || !window.confirm("Remove your profile photo?")) return;
+    const prev = avatar;
+    setAvatar(null);
+    try { await api("/api/student/avatar", { method: "DELETE" }); }
+    catch (e) { setAvatar(prev); setMsg({ ok: false, text: e instanceof Error ? e.message : "Could not remove photo." }); }
+  };
+
   const changePwd = async () => {
     if (!pwd.cur || !pwd.nw || !pwd.cf) { setPwdMsg({ ok: false, text: "All password fields are required." }); return; }
     if (pwd.nw.length < 8) { setPwdMsg({ ok: false, text: "New password must be at least 8 characters." }); return; }
@@ -133,7 +141,10 @@ export default function ProfilePage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : initial}
               </div>
-              <button onClick={() => fileRef.current?.click()} className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#241a45] bg-violet-600 hover:bg-violet-500" title="Change photo"><Camera size={14} /></button>
+              <button onClick={() => fileRef.current?.click()} className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#241a45] bg-violet-600 hover:bg-violet-500" title={avatar ? "Replace photo" : "Add photo"} aria-label={avatar ? "Replace photo" : "Add photo"}><Camera size={14} /></button>
+              {avatar && (
+                <button onClick={removePhoto} className="absolute bottom-0 left-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#241a45] bg-red-500 hover:bg-red-400" title="Remove photo" aria-label="Remove photo"><Trash2 size={14} /></button>
+              )}
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
             </div>
             <div className="min-w-0">

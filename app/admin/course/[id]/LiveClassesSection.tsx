@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { Radio, Plus, Loader2, Video, X, Ban, Clock, Pencil, Users } from "lucide-react";
+import { Radio, Plus, Loader2, Video, X, Ban, Clock, Pencil, Users, Trash2 } from "lucide-react";
 import ScheduleLiveClassModal from "./ScheduleLiveClassModal";
 import EditLiveClassModal from "./EditLiveClassModal";
 
@@ -59,6 +59,7 @@ export default function LiveClassesSection({ courseId, token }: { courseId: stri
   const [unavailable, setUnavailable] = useState(false); // feature off (503)
   const [showSchedule, setShowSchedule] = useState(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<LiveClass | null>(null); // A10: class being edited
 
   // M9/P10 — post-class summary (attendance) loaded on demand per ended class.
@@ -123,6 +124,31 @@ export default function LiveClassesSection({ courseId, token }: { courseId: stri
       alert("⚠️ Something went wrong.");
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  // Delete a class that never ran (scheduled or cancelled). Ended classes are kept.
+  const handleDelete = async (c: LiveClass) => {
+    const msg = c.status === "scheduled"
+      ? "Delete this scheduled class permanently? Students will no longer see it. This can't be undone."
+      : "Delete this cancelled class permanently? This can't be undone.";
+    if (!confirm(msg)) return;
+    setDeletingId(c.id);
+    try {
+      const res = await fetch(`/api/live/classes/${c.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setClasses((prev) => prev.filter((x) => x.id !== c.id));
+      } else {
+        alert(`⚠️ ${data.message || "Failed to delete."}`);
+      }
+    } catch {
+      alert("⚠️ Something went wrong.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -270,6 +296,15 @@ export default function LiveClassesSection({ courseId, token }: { courseId: stri
                         {cancellingId === c.id ? <Loader2 size={12} className="animate-spin" /> : <Ban size={12} />} Cancel
                       </button>
                     </>
+                  )}
+                  {(c.status === "scheduled" || c.status === "cancelled") && (
+                    <button
+                      onClick={() => handleDelete(c)}
+                      disabled={deletingId === c.id}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 transition-colors disabled:opacity-60"
+                    >
+                      {deletingId === c.id ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />} Delete
+                    </button>
                   )}
                 </div>
                </div>

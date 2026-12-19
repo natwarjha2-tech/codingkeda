@@ -7,7 +7,7 @@ import { codoErrorFor, codoErrorResponse, isOurProblem } from "@/app/lib/codo-er
 import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { searchChunks, resolveSources } from "@/app/lib/rag";
 import { synthesizeSpeech } from "@/app/lib/tts";
-import { hasOptionA, isCurrentVoice } from "@/app/lib/speech-text";
+import { hasOptionA, isCurrentVoice, matchesQuizFixes } from "@/app/lib/speech-text";
 import { logger } from "@/app/lib/logger";
 
 type HelpSource = { name: string; fileUrl: string | null; snippet: string };
@@ -88,7 +88,7 @@ async function persistHelp(
   if (!itemId || !helpText) return;
   try {
     // Reuse pre-synthesized audio if provided; else synthesize once.
-    const tts = presynth ?? (await synthesizeSpeech(helpText).catch(() => null));
+    const tts = presynth ?? (await synthesizeSpeech(helpText, { quizId: kind === "quiz" ? itemId : undefined }).catch(() => null));
     await prisma.lessonHelpCache.upsert({
       where: { kind_itemId_stage: { kind, itemId, stage } },
       create: {
@@ -183,11 +183,15 @@ export async function POST(req: NextRequest) {
         where: { kind_itemId_stage: { kind, itemId, stage } },
       });
       if (hit && hit.helpText) {
-        // Audio saved before the "option A" voice fix said "option uh". Re-make
+        // Audio saved before the "option A" voice fix said "option uh", or before
+        // this quiz's pronunciation fixes were added/changed on the server. Re-make
         // just that audio once (text unchanged) and save it over the old audio,
         // so this and every later student hears it right.
-        if (hit.audioBase64 && !isCurrentVoice(hit.voice) && hasOptionA(hit.helpText)) {
-          const tts = await synthesizeSpeech(hit.helpText).catch(() => null);
+        const quizId = kind === "quiz" ? itemId : undefined;
+        const staleOptionA = !isCurrentVoice(hit.voice) && hasOptionA(hit.helpText);
+        const staleFixes = !matchesQuizFixes(hit.voice, quizId);
+        if (hit.audioBase64 && (staleOptionA || staleFixes)) {
+          const tts = await synthesizeSpeech(hit.helpText, { quizId }).catch(() => null);
           if (tts) {
             await prisma.lessonHelpCache
               .update({ where: { id: hit.id }, data: { audioBase64: tts.audio, voice: tts.voice } })
@@ -398,7 +402,7 @@ Your explanation:`;
           const doneSource = full ? sourceType : "stored";
           let synth: { audio: string; voice: string } | null = null;
           if (full) {
-            synth = await synthesizeSpeech(full).catch(() => null);
+            synth = await synthesizeSpeech(full, { quizId: kind === "quiz" ? itemId : undefined }).catch(() => null);
           }
 
           // Final metadata frame: full text + source attribution + audio.
@@ -470,7 +474,7 @@ Your explanation:`;
 
     // Synthesize the voice once (Codo's cloned voice) so we can both return it
     // to this client AND store it — ElevenLabs is called only once.
-    const synth = await synthesizeSpeech(answer).catch(() => null);
+    const synth = await synthesizeSpeech(answer, { quizId: kind === "quiz" ? itemId : undefined }).catch(() => null);
 
     // Persist text + the already-synthesized audio so the next student is instant.
     await persistHelp(kind, itemId, stage, answer, sourceType, outSources, synth);

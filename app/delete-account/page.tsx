@@ -19,8 +19,12 @@ export default function DeleteAccountPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [scheduledFor, setScheduledFor] = useState("");
+  // ?embed=1 — opened from the mobile app: no site menu and no links into the rest of the
+  // website (the app sells nothing, Google Play Payments policy).
+  const [embed, setEmbed] = useState(false);
 
   useEffect(() => {
+    setEmbed(new URLSearchParams(window.location.search).get("embed") === "1");
     const t = localStorage.getItem("token") || localStorage.getItem("ck_token");
     setToken(t);
     setReady(true);
@@ -68,8 +72,8 @@ export default function DeleteAccountPage() {
 
   return (
     <>
-      <Navbar />
-      <main className="min-h-screen bg-white pt-24 pb-16 px-4">
+      {!embed && <Navbar />}
+      <main className={embed ? "min-h-screen bg-white py-8 px-4" : "min-h-screen bg-white pt-24 pb-16 px-4"}>
         <div className="max-w-xl mx-auto">
           <h1 className="text-2xl font-bold text-slate-900 mb-2">Delete your CodingKida account</h1>
           <p className="text-slate-600 text-sm mb-6">
@@ -113,9 +117,11 @@ export default function DeleteAccountPage() {
           {!ready ? null : !token ? (
             <div className="rounded-2xl border border-slate-200 p-5">
               <p className="text-sm text-slate-700 mb-4">Please sign in first so we know the account is yours.</p>
-              <Link href="/login?redirect=%2Fdelete-account" className="inline-block px-5 py-3 rounded-xl bg-purple-600 text-white text-sm font-semibold">
-                Sign in to delete your account
-              </Link>
+              {!embed && (
+                <Link href="/login?redirect=%2Fdelete-account" className="inline-block px-5 py-3 rounded-xl bg-purple-600 text-white text-sm font-semibold">
+                  Sign in to delete your account
+                </Link>
+              )}
               <p className="text-xs text-slate-500 mt-4">
                 You can also delete your account in the CodingKida app: Profile → Delete account.
               </p>

@@ -17,8 +17,12 @@ export default function WithdrawConsentPage() {
   const [child, setChild] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // ?embed=1 — opened from the mobile app: no site menu and no links into the rest of the
+  // website (the app sells nothing, Google Play Payments policy).
+  const [embed, setEmbed] = useState(false);
 
   useEffect(() => {
+    setEmbed(new URLSearchParams(window.location.search).get("embed") === "1");
     const t = new URLSearchParams(window.location.search).get("token");
     if (t) {
       setToken(t);
@@ -65,8 +69,8 @@ export default function WithdrawConsentPage() {
 
   return (
     <>
-      <Navbar />
-      <main className="min-h-screen bg-white pt-24 pb-16 px-4">
+      {!embed && <Navbar />}
+      <main className={embed ? "min-h-screen bg-white py-8 px-4" : "min-h-screen bg-white pt-24 pb-16 px-4"}>
         <div className="max-w-xl mx-auto">
           <h1 className="text-2xl font-bold text-slate-900 mb-2">Withdraw consent for your child</h1>
           <p className="text-slate-600 text-sm mb-6">
@@ -115,7 +119,7 @@ export default function WithdrawConsentPage() {
               >
                 {busy ? "Working…" : "Withdraw consent"}
               </button>
-              <Link href="/" className="block text-center text-xs text-slate-500">Cancel</Link>
+              {!embed && <Link href="/" className="block text-center text-xs text-slate-500">Cancel</Link>}
             </div>
           ) : (
             <div className="rounded-2xl border border-green-300 bg-green-50 p-5 text-sm text-green-900">

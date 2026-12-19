@@ -5,7 +5,7 @@
  * rejects other exports from route.ts at build time).
  */
 import { logger } from "@/app/lib/logger";
-import { speakOptionLetters, tagVoice } from "@/app/lib/speech-text";
+import { speakOptionLetters, tagVoice, applyQuizFixes, quizFixTag } from "@/app/lib/speech-text";
 
 const GOOGLE_TTS_API_KEY = process.env.GOOGLE_TTS_API_KEY || "";
 
@@ -159,21 +159,27 @@ async function synthesizeElevenLabs(input: string): Promise<string | null> {
  * client fall back to the browser voice.
  */
 export async function synthesizeSpeech(
-  text: string
+  text: string,
+  opts?: { quizId?: string }
 ): Promise<{ audio: string; voice: string } | null> {
   if (!GOOGLE_TTS_API_KEY && !isElevenLabsConfigured()) return null;
 
   // Normalize FIRST so emoji/symbols never reach the voice and the stored audio
-  // matches what every student should hear.
-  const clean = cleanForSpeech(text);
+  // matches what every student should hear. A quiz's pronunciation fixes run
+  // first, on the text as written (so "*p" can still be matched).
+  const clean = cleanForSpeech(applyQuizFixes(text, opts?.quizId));
   if (!clean) return null;
+  // Audio made with a quiz's fixes carries their fingerprint, so lesson-help can
+  // tell when the fixes changed and re-make just that quiz's audio.
+  const fx = quizFixTag(opts?.quizId);
+  const tag = (v: string) => tagVoice(fx ? `${v}|${fx}` : v);
 
   // â”€â”€ Try ElevenLabs (Codo's cloned voice) first â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (isElevenLabsConfigured()) {
     const elInput = clean.length > 4500 ? clean.slice(0, 4500) : clean;
     const elCacheKey = `el:${ELEVENLABS_VOICE_ID}:${elInput}`;
     const elCached = CACHE.get(elCacheKey);
-    if (elCached) return { audio: elCached, voice: tagVoice("elevenlabs:codo") };
+    if (elCached) return { audio: elCached, voice: tag("elevenlabs:codo") };
     const elAudio = await synthesizeElevenLabs(elInput);
     if (elAudio) {
       if (CACHE.size >= CACHE_MAX) {
@@ -181,7 +187,7 @@ export async function synthesizeSpeech(
         if (firstKey) CACHE.delete(firstKey);
       }
       CACHE.set(elCacheKey, elAudio);
-      return { audio: elAudio, voice: tagVoice("elevenlabs:codo") };
+      return { audio: elAudio, voice: tag("elevenlabs:codo") };
     }
     // ElevenLabs failed â€” fall through to Google (if configured).
     if (!GOOGLE_TTS_API_KEY) return null;
@@ -193,7 +199,7 @@ export async function synthesizeSpeech(
 
   const cacheKey = `${voice.name}:${input}`;
   const cached = CACHE.get(cacheKey);
-  if (cached) return { audio: cached, voice: tagVoice(voice.name) };
+  if (cached) return { audio: cached, voice: tag(voice.name) };
 
   // Lively <prosody> so Codo sounds energetic for kids (brighter + a touch
   // faster). XML-escape the text so stray &, <, > don't break the markup.
@@ -239,7 +245,7 @@ export async function synthesizeSpeech(
   }
   CACHE.set(cacheKey, audioContent);
 
-  return { audio: audioContent, voice: tagVoice(voice.name) };
+  return { audio: audioContent, voice: tag(voice.name) };
 }
 
 /** True when at least one voice provider is configured. */

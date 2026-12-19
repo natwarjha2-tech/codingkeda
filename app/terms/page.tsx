@@ -99,12 +99,39 @@ export default async function TermsPage({
           the refund period, are not refundable. If a payment was taken twice or by mistake, we refund it in full.
         </li>
         <li>
-          <b>The Android app.</b> The CodingKida Android app is for learning. You cannot buy a course, Codo Sparks or anything else
+          <b>The mobile app.</b> The CodingKida mobile app is for learning. You cannot buy a course, Codo Sparks or anything else
           inside it, and it does not take any payment. If your account already has access to a course, you can study that course in the
           app with the same login. Questions about a payment or a refund: write to {LEGAL.supportEmail}.
         </li>
+        <li>
+          Any purchase from CodingKida is an agreement between you and CodingKida only. Google (Google Play) and Apple (App Store) are not
+          part of it and are not responsible for it, for refunds or for support. Please contact us for any help.
+        </li>
         <li>Cancellation: you can stop using a course at any time. Access stays until the end of the period you paid for.</li>
         <li>We may change prices or course content. A change does not affect courses you have already paid for.</li>
+      </ul>
+
+      <h2>4A. Coins, rewards and leaderboards</h2>
+      <ul>
+        <li>
+          You earn CodingKida coins, medals and badges by learning (for example finishing lessons, quizzes and coding problems) and through
+          referrals. Coins cannot be bought.
+        </li>
+        <li>
+          Coins have no cash value. They cannot be exchanged for money, sold, or moved to another account. You can use them only for the
+          rewards we offer on the Platform, and we may change or end those rewards.
+        </li>
+        <li>
+          Codo Sparks can be used only to ask Codo questions. They are separate from coins and cannot be exchanged for money.
+        </li>
+        <li>
+          If coins, medals or sparks are given by mistake, or are gained by cheating, fake accounts or using your own referral code, we
+          may remove them.
+        </li>
+        <li>
+          Leaderboards and rankings show your display name, your rank and your score to other students. Coins, medals and sparks end
+          when your account is deleted.
+        </li>
       </ul>
 
       <h2>5. Acceptable use</h2>
@@ -115,6 +142,7 @@ export default async function TermsPage({
         <li>Cheat in tests, including by getting another person or tool to answer for you or by getting questions in advance.</li>
         <li>Post anything unlawful, harmful, abusive, hateful or sexually explicit, or anything that infringes someone&apos;s rights.</li>
         <li>Harass, bully or contact other students or staff inappropriately.</li>
+        <li>Use a profile photo that is unsuitable for children, or a photo of another person without their permission.</li>
         <li>Probe, overload, break or reverse-engineer the Platform, or bypass the device limit or any other security feature.</li>
         <li>Run code in the coding editor that attacks or abuses our servers or other people.</li>
       </ul>
@@ -147,7 +175,14 @@ export default async function TermsPage({
       <p>
         The Platform includes AI features (Codo) that explain concepts and help with code. Your questions are processed by Google&apos;s
         Gemini AI service; we do not send your name with them. AI answers can be wrong or incomplete. They are a study aid, not a
-        replacement for your teacher. Do not type personal details or passwords into the AI chat.
+        replacement for your teacher. Do not type personal details or passwords into the AI chat. If Codo gives an answer that is
+        wrong, harmful or not suitable for children, please tell us through Help &amp; Support in the app or at {LEGAL.supportEmail}. We
+        review every report and improve Codo.
+      </p>
+      <p>
+        <b>AI-made animation videos.</b> Some of our animation videos are created with the help of AI. Because of this, some
+        pictures, people, places or objects in them may not look exactly like the real thing. Please ignore such differences: these
+        videos are made only to help you learn.
       </p>
 
       <h2>8. Tests, scores and certificates</h2>
