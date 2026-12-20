@@ -82,7 +82,7 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
       if (d.status === "compilation_error" && d.compile_output) setOutput(<Block label="Compilation Error" bad text={d.compile_output} />);
       else if (d.status === "runtime_error" && d.stderr) setOutput(<Block label="Runtime Error" bad text={d.stderr} />);
       else if (d.status === "time_limit") setOutput(<Block label="Time Limit Exceeded" bad text="Your code took too long to run (limit: 2 seconds)." />);
-      else setOutput(<Block label="Executed Successfully" text={d.stdout || "No output produced."} extra={d.stderr && d.stdout ? d.stderr : ""} stats={d.time ? `⏱ ${d.time}s` : ""} />);
+      else setOutput(<Block label="Executed Successfully" text={d.stdout || "No output produced."} extra={d.stderr && d.stdout ? d.stderr : ""} stats={<RunStats time={formatSeconds(d.time)} memory={formatMemoryKb(d.memory)} />} />);
     } catch (e) { setOutput(<Err>{e instanceof Error ? e.message : "Could not reach the code runner."}</Err>); }
     finally { setBusy(""); }
   };
@@ -102,6 +102,8 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
             <div className={`rounded-lg p-3 font-bold ${d.passed ? "bg-emerald-400/15 text-emerald-300" : "bg-red-400/15 text-red-300"}`}>
               {d.passed ? "✅ Accepted — All Test Cases Passed!" : `❌ ${d.message || "Some test cases failed."}`}
             </div>
+            {/* Slowest test case's time and the highest memory (same as the mobile app) */}
+            <RunStats time={typeof d.time === "string" ? d.time : null} memory={typeof d.memory === "string" ? d.memory : null} />
             <div className="mt-2 space-y-2">
               {(d.results as TestResult[] | undefined)?.map((tc) => (
                 <div key={tc.test_case} className={`rounded-lg border p-2 text-sm ${tc.passed ? "border-emerald-400/30" : "border-red-400/30"}`}>
@@ -214,13 +216,38 @@ function Info({ label, text }: { label: string; text: string }) {
 function Err({ children }: { children: React.ReactNode }) {
   return <span className="font-semibold text-red-300">{children}</span>;
 }
-function Block({ label, text, bad, extra, stats }: { label: string; text: string; bad?: boolean; extra?: string; stats?: string }) {
+function Block({ label, text, bad, extra, stats }: { label: string; text: string; bad?: boolean; extra?: string; stats?: React.ReactNode }) {
   return (
     <div>
       <div className={`mb-2 inline-block rounded px-2 py-0.5 text-xs font-bold ${bad ? "bg-red-400/20 text-red-300" : "bg-emerald-400/20 text-emerald-300"}`}>{label}</div>
       <pre className={`whitespace-pre-wrap font-mono text-xs ${bad ? "text-red-200" : "text-white/90"}`}>{text}</pre>
       {extra && <pre className="mt-2 whitespace-pre-wrap border-t border-white/10 pt-2 font-mono text-xs text-amber-300">{extra}</pre>}
-      {stats && <div className="mt-2 text-xs text-white/40">{stats}</div>}
+      {stats}
+    </div>
+  );
+}
+
+/** Runner seconds ("0.012") → "0.012s"; null when unknown. */
+function formatSeconds(t: unknown): string | null {
+  const n = Number(t);
+  return t == null || t === "" || !Number.isFinite(n) ? null : `${n.toFixed(3)}s`;
+}
+/** Runner kilobytes → "812 KB" or "2.43 MB"; null when unknown. */
+function formatMemoryKb(kb: unknown): string | null {
+  const n = Number(kb);
+  if (kb == null || !Number.isFinite(n) || n <= 0) return null;
+  return n >= 1024 ? `${(n / 1024).toFixed(2)} MB` : `${Math.round(n)} KB`;
+}
+/** "⏱ Execution Time · 💾 Memory Used" (same as the mobile app); nothing when the runner gave neither. */
+function RunStats({ time, memory }: { time: string | null; memory: string | null }) {
+  if (!time && !memory) return null;
+  return (
+    <div className="mt-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-white/55">
+        {time && <span>⏱ Execution Time: <b className="text-white/90">{time}</b></span>}
+        {memory && <span>💾 Memory Used: <b className="text-white/90">{memory}</b></span>}
+      </div>
+      <div className="mt-1 text-[11.5px] text-white/40">Time and memory can change a little on every run.</div>
     </div>
   );
 }

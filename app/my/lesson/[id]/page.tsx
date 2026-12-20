@@ -16,7 +16,12 @@ import ExerciseTab from "@/components/my/ExerciseTab";
 import RateTab from "@/components/my/RateTab";
 import AskTab from "@/components/my/AskTab";
 import { EXPIRY_DAYS, downloadLessonHls, downloadPdf, getOffline, offlineKey } from "../../offline";
-import { stopCodoVoice, useLessonVideoPause, useLessonVideoResume } from "../../media";
+import { stopCodoVoice, useLessonVideoPause, useLessonVideoResume, useQuizAttempted } from "../../media";
+import CodoPrompt from "@/components/my/CodoPrompt";
+
+// Lessons Codo already asked "take the quiz?" for in this visit (never asks twice,
+// even after going to the next lesson and coming back).
+const codoPromptedLessons = new Set<string>();
 import { celebrate } from "../../celebrate";
 
 type Lesson = { id: string; title: string; duration?: string | null; isFree: boolean; hasVideo?: boolean };
@@ -83,6 +88,7 @@ function LessonInner() {
   const [hlsFailed, setHlsFailed] = useState(false);
   const [ended, setEnded] = useState(false);
   const marked = useRef(false);
+  const [watched90, setWatched90] = useState(""); // lesson id whose video passed 90% on this visit
   const [react, setReact] = useState<Reactions>({ likes: 0, dislikes: 0, views: 0, userReaction: null });
   const [saved, setSaved] = useState(false);
   const [boardOpen, setBoardOpen] = useState(false);
@@ -151,6 +157,7 @@ function LessonInner() {
   const onTime = useCallback((cur: number, dur: number) => {
     if (!dur || !Number.isFinite(dur) || marked.current || cur / dur < 0.9) return;
     marked.current = true;
+    setWatched90(lessonId);
     const firstTime = !done.has(lessonId); // confetti only the first time (not on every rewatch)
     api(`/api/lessons/${encodeURIComponent(lessonId)}/progress`, { method: "POST", json: { completed: true } })
       .then(() => { setDone((s) => new Set(s).add(lessonId)); refreshCoins(); if (firstTime) celebrate("small"); })
@@ -200,6 +207,7 @@ function LessonInner() {
   // (opening the tab alone does not pause it) and plays again once that is completed.
   // It also pauses for the board / PDF, and Codo stops talking on every tab change.
   const videoBox = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const pauseVideo = useCallback(() => { videoBox.current?.querySelectorAll("video").forEach((v) => { if (!v.paused) v.pause(); }); }, []);
   const pausedByPractice = useRef<{ v: HTMLVideoElement; src: string }[]>([]);
   useLessonVideoPause(() => {
@@ -229,7 +237,49 @@ function LessonInner() {
     if (k !== tab) stopCodoVoice();
     setTab(k); setVisited((v) => new Set(v).add(k));
   };
-  const goNext = () => nextLesson && router.push(`/my/lesson/${nextLesson.id}?course=${courseId}`);
+  // ── Codo's "take the quiz?" nudge (same as the mobile and desktop apps) ──
+  // Watched ≥90% of this lesson, it has a quiz the student hasn't tried yet, and
+  // they try to leave (Next, the playlist, the menu, any link): Codo asks once per
+  // lesson. "Take the Quiz" stays and opens the Quiz tab; "Not now" carries on.
+  const [quizInfo, setQuizInfo] = useState<{ lessonId: string; count: number; attempted: boolean } | null>(null);
+  const [nudge, setNudge] = useState<null | (() => void)>(null);
+  useEffect(() => {
+    let live = true;
+    apiCached(`/api/quiz?lessonId=${encodeURIComponent(lessonId)}`, (d) => {
+      if (live) setQuizInfo({ lessonId, count: (d.quizzes || []).length, attempted: !!d.attempted });
+    }, { skipIfFresh: true }).catch(() => {});
+    return () => { live = false; };
+  }, [lessonId]);
+  useQuizAttempted((id) => setQuizInfo((q) => (q && q.lessonId === id ? { ...q, attempted: true } : q)));
+  const shouldNudge = watched90 === lessonId && !!quizInfo && quizInfo.lessonId === lessonId
+    && quizInfo.count > 0 && !quizInfo.attempted && !codoPromptedLessons.has(lessonId);
+  const maybeNudge = useCallback((proceed: () => void): boolean => {
+    if (!shouldNudge) return false;
+    codoPromptedLessons.add(lessonId);
+    setNudge(() => proceed);
+    return true;
+  }, [shouldNudge, lessonId]);
+  // Any link inside the classroom while the nudge is due: hold it and ask first.
+  useEffect(() => {
+    if (!shouldNudge) return;
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || url.pathname === location.pathname) return;
+      e.preventDefault(); e.stopPropagation();
+      maybeNudge(() => router.push(url.pathname + url.search + url.hash));
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [shouldNudge, maybeNudge, router]);
+
+  const goNext = () => {
+    if (!nextLesson) return;
+    const go = () => router.push(`/my/lesson/${nextLesson.id}?course=${courseId}`);
+    if (!maybeNudge(go)) go();
+  };
 
   if (error) {
     return <div className="mx-auto max-w-xl pt-12 text-center text-white/70">{error}<div className="mt-4"><Link href="/my/courses" className="text-violet-300 underline">Back to courses</Link></div></div>;
@@ -335,9 +385,14 @@ function LessonInner() {
             )}
           </div>
           {boardOpen && <LessonBoardModal lessonId={lessonId} onClose={() => setBoardOpen(false)} />}
+          {nudge && (
+            <CodoPrompt scriptKey="lesson_complete_prompt" acceptLabel="Take the Quiz 📝" rejectLabel="Not now"
+              onAccept={() => { setNudge(null); pick("quiz"); requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+              onReject={() => { const go = nudge; setNudge(null); go(); }} />
+          )}
           {pdfOpen && notesUrl && <PdfViewer url={notesUrl} title={`${mod?.title || "Module"} — PPT`} onClose={() => setPdfOpen(false)} />}
 
-          <div className="mt-5 flex gap-1 overflow-x-auto border-b border-white/10">
+          <div ref={tabsRef} className="mt-5 flex scroll-mt-20 gap-1 overflow-x-auto border-b border-white/10">
             {[...TABS.slice(0, 3), TABS[3], ...(streak ? [{ key: "streak" as const, label: "🔥 Streak" }] : []), TABS[4]].map((t) => (
               <button key={t.key} onClick={() => pick(t.key)} className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-bold ${tab === t.key ? "border-violet-400 text-white" : "border-transparent text-white/50 hover:text-white"}`}>{t.label}</button>
             ))}

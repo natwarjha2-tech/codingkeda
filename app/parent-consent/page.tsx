@@ -218,7 +218,8 @@ export default function ParentConsentPage() {
         <p className="text-slate-500 text-sm mb-5">
           {needsParent ? "Thank you. Your parent or guardian is verified. You can use CodingKida without any limit." : "Your details are complete."}
         </p>
-        <button className={btn} onClick={() => router.replace("/dashboard")}>Continue</button>
+        {/* Came from the laptop puzzle contest with answers waiting to be submitted: go back there. */}
+        <button className={btn} onClick={() => router.replace(localStorage.getItem("ck_puzzle_pending") ? "/puzzle" : "/dashboard")}>Continue</button>
       </div>,
     );
   }

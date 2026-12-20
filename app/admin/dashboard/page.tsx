@@ -167,6 +167,16 @@ export default function AdminDashboard() {
             </button>
           )}
 
+          {/* Laptop puzzle contest entries (/puzzle, QR code on pamphlets) */}
+          <button onClick={() => router.push("/admin/puzzle-entries")}
+            className="mb-8 w-full text-left p-5 bg-[#16213e] border border-amber-500/20 hover:border-amber-500/40 rounded-2xl transition-all flex items-center justify-between">
+            <span>
+              <span className="block text-white font-bold text-sm">🏆 Laptop puzzle contest — entries</span>
+              <span className="block text-slate-400 text-xs mt-1">Every student who submitted the /puzzle quiz: score, time, parent name and phone.</span>
+            </span>
+            <span className="text-amber-400 text-xl">›</span>
+          </button>
+
           {/* Super Admin: student devices (device limit support) */}
           {isSuperAdmin && (
             <button onClick={() => router.push("/admin/student-devices")}

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { api, apiCached } from "@/app/my/api";
 import CodoHelp from "./CodoHelp";
-import { pauseLessonVideo, resumeLessonVideo, stopCodoVoice } from "@/app/my/media";
+import { pauseLessonVideo, quizAttempted, resumeLessonVideo, stopCodoVoice } from "@/app/my/media";
+import CodoPrompt from "./CodoPrompt";
 import { celebrate } from "@/app/my/celebrate";
 
 type Quiz = { id: string; question: string; options: string[] };
@@ -24,6 +25,11 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
   const scoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // "Quiz complete!" popup with confetti for a moment when the score opens (same as the mobile app).
   const [donePopup, setDonePopup] = useState(false);
+  // Codo's thank-you after the quiz (once per lesson): the lesson it is showing for.
+  const [thanksFor, setThanksFor] = useState("");
+  const thanksShown = useRef(new Set<string>());
+  const lessonRef = useRef(lessonId);
+  useEffect(() => { lessonRef.current = lessonId; }, [lessonId]);
   const resultsRef = useRef(results);
   useEffect(() => { resultsRef.current = results; }, [results]);
   useEffect(() => () => { if (scoreTimer.current) clearTimeout(scoreTimer.current); }, []);
@@ -61,6 +67,7 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
         json: { quizId: q.id, selected: sel, courseId, lessonId, timeTaken: Math.round((Date.now() - started.current) / 1000) },
       });
       setResults((s) => ({ ...s, [q.id]: { correct: !!d.correct, correctAnswer: d.correctAnswer, explanation: d.explanation, selected: sel } }));
+      quizAttempted(lessonId);
       // Last question answered correctly: show the score after a short moment.
       // Wrong: stay on the question so Codo's help is visible ("See my score" button).
       if (isLast && d.correct) scoreTimer.current = setTimeout(openScore, 2000);
@@ -82,7 +89,12 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
     setDonePopup(true);
     const all = quizzes ?? [];
     celebrate(all.length > 0 && Object.values(resultsRef.current).filter((x) => x.correct).length === all.length ? "big" : "small");
-    setTimeout(() => setDonePopup(false), 2500);
+    const forLesson = lessonId;
+    setTimeout(() => {
+      setDonePopup(false);
+      // Then Codo says thank you (once per lesson) — same as the mobile and desktop apps.
+      if (!thanksShown.current.has(forLesson) && forLesson === lessonRef.current) { thanksShown.current.add(forLesson); setThanksFor(forLesson); }
+    }, 2500);
   }
   const next = () => { stopCodoVoice(); setIdx((i) => i + 1); setSel(null); setMsg(""); };
   const retry = () => { setResults({}); setIdx(0); setSel(null); setReward(""); setShowScore(false); setAttempted(true); started.current = Date.now(); };
@@ -91,6 +103,7 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
 
   return (
     <div className={full ? "fixed inset-0 z-[85] overflow-y-auto bg-[#0a0814]/97 p-4 md:p-10" : ""}>
+    {thanksFor === lessonId && <CodoPrompt scriptKey="quiz_complete_thanks" rejectLabel="Yay! 🎉" onReject={() => setThanksFor("")} />}
     {donePopup && (
       <div className="fixed inset-0 z-[150] flex items-center justify-center bg-[#141030]/60 p-6" onClick={() => setDonePopup(false)}>
         <div className="w-full max-w-sm ck-pop rounded-[28px] border-[3px] border-emerald-300/60 bg-[#1b1733] p-8 text-center shadow-[0_10px_40px_rgba(22,163,74,0.35)]">

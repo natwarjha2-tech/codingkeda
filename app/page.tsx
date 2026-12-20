@@ -19,6 +19,7 @@ import { getPublicLiveClasses } from "@/app/services/live-public.service";
 import { getPublicWeekly } from "@/app/services/weekly-public.service";
 import { getSocialProof } from "@/app/services/social-proof.service";
 import RoleStrip from "@/components/home/RoleStrip";
+import PuzzleContestBanner, { PuzzleContestStrip } from "@/components/home/PuzzleContestBanner";
 import StudentVoices from "@/components/home/StudentVoices";
 import { connection } from "next/server";
 
@@ -66,9 +67,19 @@ export default function Home() {
       <Navbar />
       <ScrollToHash />
 
+      {/* Puzzle competition strip: first thing visitors see (hides itself a week after the result) */}
+      <Suspense fallback={null}>
+        <PuzzleContestStrip />
+      </Suspense>
+
       {/* 1st screen: puzzle, class chips, free start, live pills, real numbers */}
       <Suspense fallback={<HomeHero />}>
         <HeroWithData />
+      </Suspense>
+
+      {/* Puzzle competition: 1st rank is awarded a laptop (hides itself a week after the result) */}
+      <Suspense fallback={null}>
+        <PuzzleContestBanner />
       </Suspense>
 
       {/* Who are you? Kid / parent / school */}

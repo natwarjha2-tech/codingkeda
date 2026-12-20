@@ -39,6 +39,33 @@ model User {
   referralsMade        Referral[]            @relation("Referrer")
   referralReceived     Referral?             @relation("Referred")
   dailyActivity        DailyActivity[]
+  puzzleEntry          PuzzleEntry?
+}
+
+/// Laptop contest puzzle (/puzzle, reached from the QR code on pamphlets and banners).
+/// One scored attempt per registered student. Names and parent contact are copied
+/// from the student's profile when they submit, so the admin list stays readable.
+/// Deleted with the account (onDelete: Cascade).
+model PuzzleEntry {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  studentName  String   @default("")
+  studentClass String   @default("")
+  parentName   String   @default("")
+  parentPhone  String   @default("")
+  email        String   @default("")
+  score        Int
+  total        Int
+  /// Measured by the server: from handing out the questions to pressing Submit (registration time not counted).
+  timeTakenMs  Int      @default(0)
+  /// Question ids shown and the answers picked, comma-separated (for checking a result later).
+  questionIds  String   @default("")
+  answers      String   @default("")
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([score, timeTakenMs])
+  @@index([createdAt])
 }
 
 // One row per referral relationship (a referred user + their referrer).

@@ -39,6 +39,24 @@ export function useLessonVideoResume(resume: () => void) {
   }, []);
 }
 
+const QUIZ_ATTEMPTED = "ck:quiz-attempted";
+
+/** The student answered a quiz question (Codo no longer asks "take the quiz?" for this lesson). */
+export function quizAttempted(lessonId: string) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(QUIZ_ATTEMPTED, { detail: lessonId }));
+}
+
+/** Run `fn(lessonId)` when someone calls quizAttempted(). */
+export function useQuizAttempted(fn: (lessonId: string) => void) {
+  const ref = useRef(fn);
+  useEffect(() => { ref.current = fn; });
+  useEffect(() => {
+    const on = (e: Event) => ref.current(String((e as CustomEvent).detail || ""));
+    window.addEventListener(QUIZ_ATTEMPTED, on);
+    return () => window.removeEventListener(QUIZ_ATTEMPTED, on);
+  }, []);
+}
+
 /** Run `stop` when someone calls stopCodoVoice() or the page is hidden. */
 export function useCodoStop(stop: () => void) {
   const fn = useRef(stop);
