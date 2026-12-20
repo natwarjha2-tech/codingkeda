@@ -22,6 +22,27 @@ export function PageHeader({ icon, title, sub, right, back = "/my/profile" }: { 
   );
 }
 
+/**
+ * Pill tab bar, same as the mobile app's report / progress tabs: equal pills, the active one
+ * filled purple with white text (inline colours so the light theme never recolours it).
+ */
+export function PillTabs<K extends string>({ tabs, value, onChange, className = "" }: { tabs: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; className?: string }) {
+  return (
+    <div role="tablist" className={`flex gap-2 rounded-2xl border border-white/10 bg-[#161626]/75 p-1.5 ${className}`}>
+      {tabs.map(([k, label]) => {
+        const on = value === k;
+        return (
+          <button key={k} role="tab" aria-selected={on} onClick={() => onChange(k)}
+            className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm font-extrabold transition ${on ? "shadow-[0_4px_14px_rgba(124,58,237,0.35)]" : "border-transparent text-slate-400 hover:bg-white/5 hover:text-slate-200"}`}
+            style={on ? { background: "#7C3AED", borderColor: "#7C3AED", color: "#fff" } : undefined}>
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Panel({ title, icon, sub, right, children, className = "" }: { title?: React.ReactNode; icon?: React.ReactNode; sub?: string; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={`rounded-2xl border border-white/10 bg-[#161626]/75 p-5 ${className}`}>

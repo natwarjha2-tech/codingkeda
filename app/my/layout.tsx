@@ -2,20 +2,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Bookmark, BookOpen, Terminal, Download, Globe, Gift, GraduationCap, Home, Info, Receipt, Star, Store, LogOut, Menu, RefreshCw, Trophy, User, Video, X, Zap } from "lucide-react";
+import { BarChart3, Bookmark, BookOpen, Terminal, Download, Globe, Gift, GraduationCap, Home, Info, Receipt, Star, Store, LogOut, Menu, Moon, RefreshCw, Sun, Trophy, User, Video, X, Zap } from "lucide-react";
 import { CoinsModal, LeaderboardModal, NotificationBell } from "@/components/my/Panels";
 import { clearLocalSession, getToken, isGuestSession, logoutUser } from "@/services/auth";
 import { apiCached, cacheClearUser, cacheDetectUserChange, cachePrefetchAll, cacheSet, tokenTag } from "./api";
 import { MyContext, type MyUser } from "./MyContext";
 import { useLearningTime } from "./useLearningTime";
-import { applyThemeClass, useThemeMode } from "./theme-mode";
+import { applyThemeClass, setThemeMode, useThemeMode } from "./theme-mode";
 import "./theme.css";
 import { kidsFont } from "@/app/lib/fonts";
 
 /**
  * Logged-in student area (/my/*). Mirrors the desktop app: left sidebar,
- * top bar with coins + profile. Light (default) or Dark "Purple night", chosen in
- * My Profile, same as the mobile app (see theme-mode.ts / theme.css). Anyone without a login is
+ * top bar with coins + profile. Light (default) or Dark "Purple night", switched with
+ * the round 🌙/☀️ button in the top bar, same colours as the mobile app (see theme-mode.ts / theme.css). Anyone without a login is
  * sent to /login and returned here afterwards.
  */
 /** Each item has its own colour (icon tile + active glow) so kids can find pages by colour. */
@@ -245,7 +245,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <MyContext.Provider value={{ user, coins, refreshCoins }}>
-      <div className={L ? `${kidsFont.className} flex min-h-screen bg-[#F7F6FB] text-[#1E1B4B]` : `${kidsFont.className} flex min-h-screen bg-[#0f0f1a] text-white`}>
+      <div className={L ? `${kidsFont.className} ck-room flex min-h-screen bg-[#F7F6FB] text-[#1E1B4B]` : `${kidsFont.className} ck-room flex min-h-screen bg-[#0f0f1a] text-white`}>
         <div className="sticky top-0 hidden h-screen md:block">{sidebar}</div>
 
         {open && (
@@ -289,6 +289,15 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
                   : "flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-gradient-to-r from-amber-400/15 to-orange-500/10 px-3 py-1.5 transition hover:-translate-y-px hover:from-amber-400/25"}>
                 <span className="text-base leading-none">🪙</span>
                 <span className={`text-sm font-extrabold ${L ? "font-black text-[#7C2D12]" : "text-amber-300"}`}>{coins}</span>
+              </button>
+
+              {/* Light / Dark — one round button that flips (🌙 in light, ☀️ in dark), like the app's editor toggle. */}
+              <button onClick={() => setThemeMode(L ? "dark" : "light")}
+                title={L ? "Switch to Dark mode" : "Switch to Light mode"} aria-label={L ? "Switch to Dark mode" : "Switch to Light mode"}
+                className={ib + (L ? " hover:bg-[#EDE9FE]" : " hover:bg-violet-500/20")}>
+                <span key={mode} className="ck-flip flex">
+                  {L ? <Moon size={16} className="text-[#6D28D9]" /> : <Sun size={16} className="text-amber-300" />}
+                </span>
               </button>
 
               {/* Rewards: Refer & Earn + CK Mall — next to coins, where kids spend/earn them */}

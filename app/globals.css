@@ -45,4 +45,16 @@ body {
 @keyframes ck-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 50% { transform: rotate(12deg); } 75% { transform: rotate(-6deg); } }
 .ck-pop { animation: ck-pop .45s cubic-bezier(.34,1.56,.64,1); }
 .ck-wiggle { animation: ck-wiggle .6s .25s linear; }
-@media (prefers-reduced-motion: reduce) { .ck-pop, .ck-wiggle { animation: none; } }
+/* My Classroom readability floor (market standard: labels ≥ 12px, small text ≥ 12.5px;
+   kids' apps go larger, not smaller). Bumps the tiny sizes in one place instead of per page.
+   8–9px badge text inside small circles is left as is. */
+.ck-room .text-\[10px\], .ck-room .text-\[10\.5px\], .ck-room .text-\[11px\] { font-size: 12px; }
+.ck-room .text-\[11\.5px\], .ck-room .text-\[12px\] { font-size: 12.5px; }
+.ck-room .text-xs { font-size: 12.5px; line-height: 1.45; }
+.ck-room .text-sm { font-size: 14.5px; }
+/* Light mode: purple / pink / blue gradient buttons always get white text (readable contrast). */
+html.ck-light .ck-room :is(button, a):is([class*="from-violet-5"], [class*="from-violet-6"], [class*="from-purple-5"], [class*="from-purple-6"], [class*="from-fuchsia-5"], [class*="from-fuchsia-6"], [class*="from-pink-5"], [class*="from-indigo-5"], [class*="from-indigo-6"], [class*="from-blue-5"], [class*="from-blue-6"])[class*="bg-gradient-to-"]:not([class*="/"]) { color: #fff; }
+/* Light/Dark button: the icon flips over when the mode changes. */
+@keyframes ck-flip { from { transform: rotateY(90deg) rotate(-60deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.ck-flip { animation: ck-flip .45s cubic-bezier(.34,1.56,.64,1); }
+@media (prefers-reduced-motion: reduce) { .ck-pop, .ck-wiggle, .ck-flip { animation: none; } }

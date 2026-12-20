@@ -9,7 +9,6 @@ import {
 import { api, apiCached } from "../api";
 import { useMy } from "../MyContext";
 import { celebrate } from "../celebrate";
-import { getThemeMode } from "../theme-mode";
 import MonacoEditor, { type EditorHandle } from "@/components/my/MonacoEditor";
 import { CODING_LANGUAGES, getDefaultStarter, langOf } from "@/components/my/monaco";
 import {
@@ -39,8 +38,8 @@ function CodeEditor() {
 
   // theme (shared key with the desktop app)
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  // Follows the app theme (Light / Dark) unless the student picked one here.
-  useEffect(() => { setTheme((localStorage.getItem("ck_ce_theme") as "dark" | "light") || getThemeMode()); }, []);
+  // Dark by default (like the mobile app's editor and LeetCode / Replit); the student's own pick is kept.
+  useEffect(() => { setTheme((localStorage.getItem("ck_ce_theme") as "dark" | "light") || "dark"); }, []);
   const toggleTheme = () => setTheme((t) => { const n = t === "dark" ? "light" : "dark"; localStorage.setItem("ck_ce_theme", n); return n; });
   const L = theme === "light";
   // Palette copied from the desktop app's --ce-* variables (global.css).
@@ -730,7 +729,8 @@ type SolvedRow = {
 };
 type CoinRow = { at: string; coins: number; text: string; source: string; card?: CardData | null };
 /** codingCoins = every coin from coding: Code Arena, lesson coding exercises and the weekly challenge. */
-type CodingScore = { codingCoins: number; solved?: SolvedRow[]; history?: CoinRow[] };
+type SubmissionRow = { id: string; title: string; difficulty?: string; language?: string; passed: boolean; at: string };
+type CodingScore = { codingCoins: number; solved?: SolvedRow[]; history?: CoinRow[]; submissions?: SubmissionRow[] };
 
 /**
  * Coding Score from the server (same numbers on every device): coding coins and the solved
@@ -744,6 +744,7 @@ function ScoreTab({ tick, c, onRank, arenaProblem, onOpen }: {
   const router = useRouter();
   const [s, setS] = useState<CodingScore | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sub, setSub] = useState<"solved" | "coins" | "submissions">("solved");
   useEffect(() => {
     let on = true;
     api("/api/coding-badges").then((d) => { if (on) { setS(d); setFailed(false); } }).catch(() => { if (on) setFailed(true); });
@@ -753,6 +754,7 @@ function ScoreTab({ tick, c, onRank, arenaProblem, onOpen }: {
 
   const solved = s.solved ?? [];
   const history = s.history ?? [];
+  const submissions = s.submissions ?? [];
   /** Practise again: Code Arena problems open here, lesson exercises open in their lesson. */
   const practise = (x: SolvedRow): (() => void) | undefined => {
     const arena = x.kind === "arena" ? arenaProblem(x.problemId) : null;
@@ -775,7 +777,17 @@ function ScoreTab({ tick, c, onRank, arenaProblem, onOpen }: {
           <div className="text-xs font-bold text-white/85">{s.codingCoins > 0 ? "Great coding! Solve more to earn more 🚀" : "Solve your first problem to earn coins 🚀"}</div>
         </div>
       </div>
-      {solved.length === 0 ? (
+      {/* Sub-tabs, same as the mobile app: Solved · Via Coding · My Submissions */}
+      <div className={`flex gap-1 rounded-xl border p-1 ${c.border} ${c.head}`} role="tablist">
+        {([["solved", "🏆 Solved"], ["coins", "🪙 Via Coding"], ["submissions", `📝 My Submissions (${submissions.length})`]] as const).map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={sub === k} onClick={() => setSub(k)}
+            className={`min-w-0 flex-1 rounded-lg px-1 py-1.5 text-xs font-bold leading-tight transition ${sub === k ? "bg-[#6C47FF] text-white shadow" : `${c.muted} hover:bg-black/5`}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {sub === "solved" && (solved.length === 0 ? (
         <div className={`p-8 text-center ${c.muted}`}><div className="mb-2 text-2xl">🧩</div><div className="text-sm">No problems solved yet.<br />Start solving to earn coins!</div></div>
       ) : (
         <>
@@ -797,18 +809,31 @@ function ScoreTab({ tick, c, onRank, arenaProblem, onOpen }: {
             />
           ))}
         </>
-      )}
+      ))}
 
-      <div className={`px-2 pt-2 text-xs font-bold ${c.muted}`}>🪙 Coins earned from coding ({history.length})</div>
-      {history.length === 0 ? (
-        <div className={`px-2 text-xs ${c.muted}`}>No coding coins yet. Solve an exercise or this week&apos;s challenge!</div>
+      {sub === "coins" && (history.length === 0 ? (
+        <div className={`p-6 text-center text-sm ${c.muted}`}>No coding coins yet. Solve an exercise or this week&apos;s challenge!</div>
       ) : history.map((h, i) => (
         <ActivityCard
           key={`${h.at}-${i}`}
           card={h.card ?? { kind: (h.source as ActivityKind) || "reward", icon: "💻", title: h.text, tag: "", path: [], details: [], coins: h.coins }}
           when={activityWhen(h.at)}
         />
-      ))}
+      )))}
+
+      {sub === "submissions" && (submissions.length === 0 ? (
+        <div className={`p-6 text-center text-sm ${c.muted}`}>No submissions yet.</div>
+      ) : submissions.map((x) => (
+        <div key={x.id} className={`rounded-xl border p-3 ${c.card}`}>
+          <div className="flex items-start justify-between gap-2">
+            <div className={`text-sm font-bold ${c.text}`}>{x.passed ? "✅" : "❌"} {x.title}</div>
+            <span className={`shrink-0 text-xs font-extrabold ${x.passed ? "text-[#16A34A]" : "text-[#DC2626]"}`}>{x.passed ? "PASSED" : "NOT PASSED"}</span>
+          </div>
+          <div className={`mt-1 text-xs ${c.muted}`}>
+            {[(x.language || "").toUpperCase(), (x.difficulty || "").toUpperCase(), new Date(x.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(" · ")}
+          </div>
+        </div>
+      )))}
     </div>
   );
 }

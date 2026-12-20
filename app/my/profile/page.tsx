@@ -7,7 +7,7 @@ import { api, apiCached } from "../api";
 import { logoutUser } from "@/services/auth";
 import { Bar, btn } from "@/components/my/ui";
 import DeleteAccountModal from "@/components/my/DeleteAccountModal";
-import { setThemeMode, useThemeMode } from "../theme-mode";
+import { useThemeMode } from "../theme-mode";
 
 type Student = {
   name: string; email: string; createdAt?: string | null; enrolledSince?: string | null; studentName?: string | null; studentDob?: string | null; studentGrade?: string | null;
@@ -126,7 +126,7 @@ export default function ProfilePage() {
 
   const saveBar = (
     <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
-      <button onClick={save} disabled={saving} className={`${btn} bg-gradient-to-r from-violet-600 to-pink-500 shadow-[0_4px_14px_rgba(168,85,247,0.35)] disabled:opacity-60`}>{saving ? "Saving…" : "Save changes"}</button>
+      <button onClick={save} disabled={saving} style={{ color: "#fff" }} className={`${btn} bg-gradient-to-r from-violet-600 to-pink-500 shadow-[0_4px_14px_rgba(168,85,247,0.35)] disabled:opacity-60`}>{saving ? "Saving…" : "Save changes"}</button>
       {msg && <span className={`text-sm font-semibold ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>{msg.text}</span>}
     </div>
   );
@@ -134,8 +134,13 @@ export default function ProfilePage() {
   return (
     <div className="space-y-5 pt-2">
       {/* Profile header */}
-      <section className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-gradient-to-br from-[#3b1d6e] via-[#241a45] to-[#161626] p-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-fuchsia-600/20 blur-3xl" />
+      {/* Light mode: a clean white card with a soft violet → pink wash (like the mobile app's profile card).
+          Dark mode keeps the deep purple gradient. */}
+      <section
+        className={`relative overflow-hidden rounded-3xl border p-6 ${themeMode === "light" ? "" : "border-violet-400/20 bg-gradient-to-br from-[#3b1d6e] via-[#241a45] to-[#161626]"}`}
+        style={themeMode === "light" ? { background: "linear-gradient(115deg,#EDE6FF 0%,#F7F3FF 38%,#FFFFFF 68%,#FFF0F6 100%)", borderColor: "#E3DAFB", boxShadow: "0 10px 30px rgba(124,58,237,0.10)" } : undefined}
+      >
+        <div className={`pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full blur-3xl ${themeMode === "light" ? "" : "bg-fuchsia-600/20"}`} style={themeMode === "light" ? { background: "rgba(236,72,153,0.10)" } : undefined} />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
           <div className="flex min-w-0 items-center gap-5">
             <div className="relative shrink-0">
@@ -168,7 +173,8 @@ export default function ProfilePage() {
               </div>
             )}
             {xp && (
-              <div className="flex min-w-[220px] flex-1 items-center gap-3 rounded-2xl border border-white/10 bg-black/25 px-4 py-3 lg:max-w-xs">
+              <div className={`flex min-w-[220px] flex-1 items-center gap-3 rounded-2xl border px-4 py-3 lg:max-w-xs ${themeMode === "light" ? "" : "border-white/10 bg-black/25"}`}
+                style={themeMode === "light" ? { background: "#FFFFFF", borderColor: "#FCD9A8", boxShadow: "0 4px 14px rgba(245,158,11,0.10)" } : undefined}>
                 <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-[#431407]">
                   <span className="text-[8px] font-extrabold">LEVEL</span><span className="text-xl font-extrabold leading-none">{xp.level}</span>
                 </div>
@@ -208,18 +214,6 @@ export default function ProfilePage() {
             );
           })}
         </nav>
-          {/* Theme: Light (default) or Dark "Purple night" — same as the mobile app */}
-          <div className="border-t border-white/10 px-5 py-4">
-            <div className="mb-2 text-sm font-bold">🌗 Theme</div>
-            <div className="flex gap-2">
-              {([["light", "☀️ Light"], ["dark", "🌙 Dark"]] as const).map(([m, label]) => (
-                <button key={m} onClick={() => setThemeMode(m)} aria-pressed={themeMode === m}
-                  className={`flex-1 rounded-xl border px-3 py-2 text-sm font-extrabold transition hover:-translate-y-0.5 ${themeMode === m ? "border-violet-500 bg-violet-600 text-white" : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
           {/* Profile completeness (LinkedIn-style) fills the column and nudges kids to finish */}
           <div className="mt-auto hidden border-t border-white/10 p-5 lg:block">
             <div className="mb-2 flex items-center justify-between text-xs"><b>Profile complete</b><span className="font-extrabold text-emerald-300">{complete}%</span></div>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { api, apiCached, apiOnce } from "../api";
 import { useMy } from "../MyContext";
-import { Loading, PageHeader, btn } from "@/components/my/ui";
+import { Loading, PageHeader, PillTabs, btn } from "@/components/my/ui";
 import ActivityCard, { achievementCard, activityWhen, coinCard, type CardData } from "@/components/my/ActivityCard";
 import { medalIcon } from "@/app/lib/medals";
 import type { DayActivity } from "@/app/lib/day-activity";
@@ -90,6 +90,8 @@ export default function ReportPage() {
   const [profile, setProfile] = useState<{ name: string; parentName: string; parentContact: string }>({ name: "", parentName: "", parentContact: "" });
   const [viewAbs, setViewAbs] = useState<number | null>(null);
   const [badgeSel, setBadgeSel] = useState<string | null>(null);
+  // Same 3 tabs as the mobile app's My Report.
+  const [tab, setTab] = useState<"overview" | "earned" | "learning">("overview");
   const [refreshing, setRefreshing] = useState(false);
   const [day, setDay] = useState<ReturnType<typeof buildDayDetail> | null>(null);
   const [dayAct, setDayAct] = useState<DayActivity | null>(null);
@@ -354,6 +356,9 @@ export default function ReportPage() {
       <PageHeader icon="📊" back="/my/dashboard" title={<><span>My </span><span className="bg-gradient-to-r from-violet-400 to-pink-500 bg-clip-text text-transparent">Report</span></>} sub="Your learning journey at a glance 🚀"
         right={<button onClick={() => load(true)} disabled={refreshing} className={`${btn} border border-violet-400/25 bg-violet-500/5 text-violet-300 disabled:opacity-60`}>{refreshing ? "⏳" : "🔄"} Refresh</button>} />
 
+      <PillTabs value={tab} onChange={setTab} tabs={[["overview", "📊 Overview"], ["earned", "🏅 Earned"], ["learning", "📚 Course Progress"]] as const} />
+
+      {tab === "overview" && <>
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiCard href="/my/enrolled" emoji="📚" color="#8B5CF6" value={dash.enrolledCount ?? courses.length} label="Courses Enrolled" sub="view all →" />
@@ -471,7 +476,9 @@ export default function ReportPage() {
           </section>
         </div>
       </div>
+      </>}
 
+      {tab === "earned" && (
       <div className="grid items-stretch gap-4 lg:grid-cols-2">
         {/* Achievements */}
         <section className="rounded-2xl border border-white/10 bg-[#161626]/75 p-4">
@@ -519,8 +526,10 @@ export default function ReportPage() {
           )}
         </section>
       </div>
+      )}
 
       {/* Course progress — expandable (modules → lessons) */}
+      {tab === "learning" && (
       <section className="rounded-2xl border border-white/10 bg-[#161626]/75 p-4">
         <h2 className="mb-3 text-base font-extrabold">📖 Course Progress</h2>
         {courses.length === 0 ? <div className="text-sm text-slate-400">No courses enrolled yet.</div> : (
@@ -562,6 +571,7 @@ export default function ReportPage() {
           </div>
         )}
       </section>
+      )}
 
       {/* Day detail popup */}
       {day && (

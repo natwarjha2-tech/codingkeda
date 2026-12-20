@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { apiCached } from "../api";
-import { EmptyState, Loading, PageHeader, Stars } from "@/components/my/ui";
+import { useThemeMode } from "../theme-mode";
+import { EmptyState, Loading, PageHeader, PillTabs, Stars } from "@/components/my/ui";
 import { medalIcon } from "@/app/lib/medals";
 
 /**
@@ -48,6 +49,9 @@ export default function ProgressPage() {
   const [d, setD] = useState<Data | null>(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const themeMode = useThemeMode();
+  // Same 3 tabs as the mobile app's Student Progress.
+  const [tab, setTab] = useState<"overview" | "improve" | "detail">("overview");
 
   const load = () => { setErr(""); apiCached<Data>("/api/student/progress", setD).catch((e) => setErr(e.message || "Failed to load progress.")); };
   useEffect(load, []);
@@ -91,9 +95,14 @@ export default function ProgressPage() {
     <div className="w-full space-y-5 pt-2">
       {header}
 
+      <PillTabs value={tab} onChange={setTab} tabs={[["overview", "📊 Overview"], ["improve", "🎯 Improve"], ["detail", "🔍 Course Detail"]] as const} />
+
+      {tab === "overview" && <>
       {/* 1. How am I doing? */}
-      <section className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-gradient-to-br from-[#2e1a4a]/70 via-[#1c1636] to-[#161626] p-6">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-fuchsia-600/15 blur-3xl" />
+      {/* Light: soft lavender → white → blue card like the mobile app; Dark: deep purple gradient. */}
+      <section className={`relative overflow-hidden rounded-3xl border p-6 ${themeMode === "light" ? "" : "border-violet-400/20 bg-gradient-to-br from-[#2e1a4a]/70 via-[#1c1636] to-[#161626]"}`}
+        style={themeMode === "light" ? { background: "linear-gradient(135deg,#F3EEFF 0%,#FFFFFF 50%,#EEF5FF 100%)", borderColor: "#E3DAFB", boxShadow: "0 10px 30px rgba(124,58,237,0.08)" } : undefined}>
+        <div className={`pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full blur-3xl ${themeMode === "light" ? "" : "bg-fuchsia-600/15"}`} style={themeMode === "light" ? { background: "rgba(236,72,153,0.08)" } : undefined} />
         <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr_auto]">
           <Ring pct={score} size={150} stroke={12} from="#8b5cf6" to="#ec4899">
             <div className="text-4xl font-black">{score}<span className="text-lg text-slate-400">%</span></div>
@@ -135,9 +144,10 @@ export default function ProgressPage() {
         <Skill emoji="📝" title="Quizzes" color="#8b5cf6" pct={q?.accuracy ?? 0} main={`${q?.accuracy ?? 0}%`} sub={`accuracy · ${q?.attempted ?? 0}/${q?.totalQuizzes ?? 0} taken · ${q?.correct ?? 0} correct`} rating={q?.rating} />
         <Skill emoji="💻" title="Exercises" color="#06b6d4" pct={e?.passRate ?? 0} main={`${e?.passRate ?? 0}%`} sub={`pass rate · ${e?.passed ?? 0}/${e?.totalExercises ?? 0} passed`} rating={e?.rating} />
       </section>
+      </>}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
-        {/* 3. What to do next */}
+      {tab === "improve" && (
+        /* 3. What to do next */
         <section className="rounded-2xl border border-white/10 bg-[#161626]/75 p-5">
           <h2 className="mb-1 text-lg font-extrabold">🎯 What to do next</h2>
           <p className="mb-4 text-xs text-slate-400">Small steps that raise your score the fastest</p>
@@ -161,7 +171,9 @@ export default function ProgressPage() {
             </div>
           )}
         </section>
+      )}
 
+      {tab === "detail" && <>
         {/* Mastery overview */}
         <section className="rounded-2xl border border-white/10 bg-[#161626]/75 p-5">
           <h2 className="mb-1 text-lg font-extrabold">🏅 Mastery overview</h2>
@@ -177,7 +189,6 @@ export default function ProgressPage() {
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-slate-500">Mastered = video watched, quiz 80%+ and exercises passed.</p>
         </section>
-      </div>
 
       {/* 4. Course mastery */}
       <section className="rounded-2xl border border-white/10 bg-[#161626]/75 p-5">
@@ -251,6 +262,7 @@ export default function ProgressPage() {
           </div>
         )}
       </section>
+      </>}
     </div>
   );
 }
