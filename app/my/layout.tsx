@@ -8,12 +8,14 @@ import { clearLocalSession, getToken, isGuestSession, logoutUser } from "@/servi
 import { apiCached, cacheClearUser, cacheDetectUserChange, cachePrefetchAll, cacheSet, tokenTag } from "./api";
 import { MyContext, type MyUser } from "./MyContext";
 import { useLearningTime } from "./useLearningTime";
-import { isBrightRoute } from "./theme";
+import { applyThemeClass, useThemeMode } from "./theme-mode";
+import "./theme.css";
 import { kidsFont } from "@/app/lib/fonts";
 
 /**
  * Logged-in student area (/my/*). Mirrors the desktop app: left sidebar,
- * top bar with coins + profile, dark purple theme. Anyone without a login is
+ * top bar with coins + profile. Light (default) or Dark "Purple night", chosen in
+ * My Profile, same as the mobile app (see theme-mode.ts / theme.css). Anyone without a login is
  * sent to /login and returned here afterwards.
  */
 /** Each item has its own colour (icon tile + active glow) so kids can find pages by colour. */
@@ -157,8 +159,12 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   };
 
-  // Bright "Sunny Classroom" look for pages that have been redone (see theme.ts).
-  const L = isBrightRoute(pathname);
+  // Light / Dark (same as the mobile app). Light uses the bright "Sunny Classroom" bar + sidebar.
+  const mode = useThemeMode();
+  const L = mode === "light";
+  useEffect(() => { applyThemeClass(mode); }, [mode]);
+  // Leaving My Classroom: the website pages keep their own look.
+  useEffect(() => () => applyThemeClass(null), []);
 
   if (!ready) {
     return L
@@ -167,13 +173,13 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
           <img src="/codo.jpg" alt="" className="h-16 w-16 animate-bounce rounded-2xl object-cover ring-4 ring-white shadow-lg" />
           Getting your classroom ready…
         </div>
-      : <div className="min-h-screen bg-[#0B0E14] flex items-center justify-center text-white/60 font-semibold">Loading your classroom…</div>;
+      : <div className={`${kidsFont.className} min-h-screen bg-[#0f0f1a] flex items-center justify-center text-white/60 font-semibold`}>Loading your classroom…</div>;
   }
 
   const initial = (user?.name || "?").trim().charAt(0).toUpperCase();
 
   const sidebar = (
-    <aside className={`flex h-full w-60 flex-col ${L ? "border-r-2 border-[#EDE9FE] bg-white" : "border-r border-white/[0.07] bg-[#1a1a2e]"}`}>
+    <aside className={`ck-keep flex h-full w-60 flex-col ${L ? "border-r-2 border-[#EDE9FE] bg-white" : "border-r border-white/[0.07] bg-[#1a1a2e]"}`}>
       <Link href="/my/dashboard" className={`group flex items-center gap-2.5 px-5 py-5 text-[1.15rem] font-extrabold ${L ? "border-b-2 border-[#F5F3FF] font-black text-[#1E1B4B]" : "border-b border-white/[0.07] text-white"}`}>
         {/* CodingKida logo (same image as the About page) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -239,7 +245,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <MyContext.Provider value={{ user, coins, refreshCoins }}>
-      <div className={L ? `${kidsFont.className} flex min-h-screen bg-[#F7F6FB] text-[#1E1B4B]` : "flex min-h-screen bg-[#0f0f1a] text-white"}>
+      <div className={L ? `${kidsFont.className} flex min-h-screen bg-[#F7F6FB] text-[#1E1B4B]` : `${kidsFont.className} flex min-h-screen bg-[#0f0f1a] text-white`}>
         <div className="sticky top-0 hidden h-screen md:block">{sidebar}</div>
 
         {open && (
@@ -250,12 +256,12 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className={`sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 backdrop-blur md:px-6 ${L ? "bg-[#F7F6FB]/90" : "bg-[#0f0f1a]/95"}`}>
+          <header className={`ck-keep sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 backdrop-blur md:px-6 ${L ? "bg-[#F7F6FB]/90" : "bg-[#0f0f1a]/95"}`}>
             <button className={`rounded-lg p-2 md:hidden ${L ? "text-[#5B21B6]" : "text-white/80"}`} onClick={() => setOpen((o) => !o)} aria-label="Menu">
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
             {/* Pages can portal a title here (e.g. the lesson page) so no extra row is needed. */}
-            <div id="my-topbar-slot" className="flex min-w-0 items-center gap-3 empty:hidden" />
+            <div id="my-topbar-slot" className="ck-page flex min-w-0 items-center gap-3 empty:hidden" />
             <div className="flex-1" />
 
             <div className="flex items-center gap-1.5 sm:gap-2">
@@ -360,7 +366,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
             </div>
           </header>
           {guest && (
-            <div className={`mx-4 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl px-4 py-2.5 text-sm md:mx-6 ${L ? "border-2 border-[#FDE68A] bg-[#FFF7E6]" : "border border-amber-400/30 bg-gradient-to-r from-amber-500/15 via-pink-500/10 to-violet-500/10"}`}>
+            <div className={`ck-keep mx-4 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl px-4 py-2.5 text-sm md:mx-6 ${L ? "border-2 border-[#FDE68A] bg-[#FFF7E6]" : "border border-amber-400/30 bg-gradient-to-r from-amber-500/15 via-pink-500/10 to-violet-500/10"}`}>
               <span className="text-lg">👋</span>
               <span className={`min-w-0 flex-1 font-semibold ${L ? "font-bold text-[#92400E]" : "text-amber-100"}`}>
                 You&apos;re trying CodingKida as a <b>guest</b>. Quizzes, coins and badges all work, but they&apos;re deleted when you leave.
@@ -374,20 +380,20 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
         {panel === "board" && <LeaderboardModal onClose={() => setPanel(null)} />}
         {leaveTo && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 px-4" onClick={() => !leaving && setLeaveTo(null)}>
-            <div className={`w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl ${L ? "border-2 border-[#EDE9FE] bg-white text-[#1E1B4B]" : "border border-white/10 bg-[#1a1a2e]"}`} onClick={(e) => e.stopPropagation()}>
+            <div className={`ck-keep w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl ${L ? "border-2 border-[#EDE9FE] bg-white text-[#1E1B4B]" : "border border-white/10 bg-[#1a1a2e]"}`} onClick={(e) => e.stopPropagation()}>
               <div className="text-5xl">🚪</div>
               <h2 className="mt-3 text-xl font-extrabold">Are you leaving?</h2>
               <p className={`mt-2 text-sm ${L ? "text-[#4B5563]" : "text-slate-300"}`}>
-                You&apos;re in guest mode. If you leave My Classroom, your coins, badges, quiz answers and progress will be <b className="text-pink-300">deleted</b>.
+                You&apos;re in guest mode. If you leave My Classroom, your coins, badges, quiz answers and progress will be <b className={L ? "text-[#DB2777]" : "text-pink-300"}>deleted</b>.
               </p>
               <p className="mt-2 text-xs text-slate-400">Sign up for free to keep everything next time.</p>
               <div className="mt-5 flex flex-col gap-2">
                 <button onClick={() => setLeaveTo(null)} disabled={leaving}
-                  className="rounded-xl bg-gradient-to-r from-violet-600 to-pink-500 px-5 py-2.5 text-sm font-extrabold disabled:opacity-60">
+                  className="rounded-xl bg-gradient-to-r from-violet-600 to-pink-500 px-5 py-2.5 text-sm font-extrabold text-white disabled:opacity-60">
                   Stay and keep learning
                 </button>
                 <button onClick={() => endGuest(leaveTo)} disabled={leaving}
-                  className="rounded-xl border border-red-400/30 px-5 py-2.5 text-sm font-bold text-red-300 hover:bg-red-500/10 disabled:opacity-60">
+                  className={`rounded-xl border border-red-400/30 px-5 py-2.5 text-sm font-bold hover:bg-red-500/10 disabled:opacity-60 ${L ? "text-[#DC2626]" : "text-red-300"}`}>
                   {leaving ? "Deleting guest data…" : "Yes, leave and delete"}
                 </button>
               </div>

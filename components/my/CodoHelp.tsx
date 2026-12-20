@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/app/my/api";
 import { codoErrorText } from "@/app/my/codo-messages";
+import { useCodoStop } from "@/app/my/media";
+import CodoReport from "./CodoReport";
 
 type Source = { name: string; fileUrl: string | null; snippet: string };
 
@@ -19,6 +21,8 @@ export default function CodoHelp({ kind, itemId }: { kind: "quiz" | "exercise"; 
   const audio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => () => { audio.current?.pause(); }, []);
+  // Tab change / page hidden: Codo stops talking (same as the mobile app).
+  useCodoStop(() => audio.current?.pause());
   useEffect(() => { setStage("hint"); setItems([]); setErr(""); audio.current?.pause(); }, [itemId]);
 
   const ask = async () => {
@@ -60,6 +64,7 @@ export default function CodoHelp({ kind, itemId }: { kind: "quiz" | "exercise"; 
           {it.sources.length > 0 && (
             <div className="mt-2 text-[11px] text-slate-400">📚 From your course material: {it.sources.map((s) => s.name).filter(Boolean).join(", ")}</div>
           )}
+          <CodoReport text={it.text} context={`${kind}:${itemId}`} />
         </div>
       ))}
       {err && <div className="mt-2 text-sm text-amber-300">{err}</div>}

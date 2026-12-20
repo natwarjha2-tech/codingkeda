@@ -5,6 +5,8 @@ import Link from "next/link";
 import { api, apiCached } from "@/app/my/api";
 import MonacoEditor from "./MonacoEditor";
 import CodoHelp from "./CodoHelp";
+import { pauseLessonVideo } from "@/app/my/media";
+import { celebrate } from "@/app/my/celebrate";
 import { Card, Empty } from "./QuizTab";
 
 const LANGS = [
@@ -64,6 +66,7 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
   const hints = Array.isArray(ex.hints) ? ex.hints.join(" | ") : ex.hints || "";
 
   const run = async () => {
+    pauseLessonVideo();
     if (!code.trim()) { setOutput(<Err>Please write some code before running.</Err>); setPanel("output"); return; }
     setBusy("run"); setPanel("output"); setOutput(<span className="text-white/60">Running…</span>);
     try {
@@ -78,6 +81,7 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
   };
 
   const submit = async () => {
+    pauseLessonVideo();
     if (!code.trim()) { setResults(<Err>Please write your solution before submitting.</Err>); setPanel("results"); return; }
     setBusy("submit"); setPanel("results"); setResults(<span className="text-white/60">Running against test cases…</span>);
     try {
@@ -85,7 +89,7 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
         const d = await api("/api/code/submit", { method: "POST", json: { exerciseId: ex.id, source_code: code, language_id: judge0, courseId } });
         if (!d.success) { setResults(<Err>{d.message || "Submission failed."}</Err>); return; }
         setPassed(!!d.passed);
-        if (d.passed) onCoins();
+        if (d.passed) { onCoins(); celebrate("small"); }
         setResults(
           <div>
             <div className={`rounded-lg p-3 font-bold ${d.passed ? "bg-emerald-400/15 text-emerald-300" : "bg-red-400/15 text-red-300"}`}>
@@ -106,6 +110,7 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
       } else {
         const d = await api("/api/exercise", { method: "POST", json: { exerciseId: ex.id, code, courseId, language: lang } });
         setPassed(!!d.passed);
+        if (d.passed) celebrate("small");
         setResults(<div className={`rounded-lg p-3 font-bold ${d.passed ? "bg-emerald-400/15 text-emerald-300" : "bg-amber-400/15 text-amber-300"}`}>{d.passed ? "✅ " : "⚠️ "}{d.message || (d.passed ? "Correct! Well done! 🎉" : "Not quite right. Keep trying!")}</div>);
       }
     } catch (e) { setResults(<Err>{e instanceof Error ? e.message : "Could not submit. Try again."}</Err>); }

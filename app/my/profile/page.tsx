@@ -7,6 +7,7 @@ import { api, apiCached } from "../api";
 import { logoutUser } from "@/services/auth";
 import { Bar, btn } from "@/components/my/ui";
 import DeleteAccountModal from "@/components/my/DeleteAccountModal";
+import { setThemeMode, useThemeMode } from "../theme-mode";
 
 type Student = {
   name: string; email: string; createdAt?: string | null; enrolledSince?: string | null; studentName?: string | null; studentDob?: string | null; studentGrade?: string | null;
@@ -37,6 +38,7 @@ export default function ProfilePage() {
   const [coins, setCoins] = useState(0);
   const [badges, setBadges] = useState(0);
   const [tab, setTab] = useState<Tab>("student");
+  const themeMode = useThemeMode();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pwd, setPwd] = useState({ cur: "", nw: "", cf: "" });
@@ -206,6 +208,18 @@ export default function ProfilePage() {
             );
           })}
         </nav>
+          {/* Theme: Light (default) or Dark "Purple night" — same as the mobile app */}
+          <div className="border-t border-white/10 px-5 py-4">
+            <div className="mb-2 text-sm font-bold">🌗 Theme</div>
+            <div className="flex gap-2">
+              {([["light", "☀️ Light"], ["dark", "🌙 Dark"]] as const).map(([m, label]) => (
+                <button key={m} onClick={() => setThemeMode(m)} aria-pressed={themeMode === m}
+                  className={`flex-1 rounded-xl border px-3 py-2 text-sm font-extrabold transition hover:-translate-y-0.5 ${themeMode === m ? "border-violet-500 bg-violet-600 text-white" : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           {/* Profile completeness (LinkedIn-style) fills the column and nudges kids to finish */}
           <div className="mt-auto hidden border-t border-white/10 p-5 lg:block">
             <div className="mb-2 flex items-center justify-between text-xs"><b>Profile complete</b><span className="font-extrabold text-emerald-300">{complete}%</span></div>

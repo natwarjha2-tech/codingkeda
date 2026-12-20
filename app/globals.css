@@ -39,3 +39,10 @@ body {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+/* Quiz-complete popup (classroom): card pops in, trophy wiggles — same as the mobile app. */
+@keyframes ck-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes ck-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 50% { transform: rotate(12deg); } 75% { transform: rotate(-6deg); } }
+.ck-pop { animation: ck-pop .45s cubic-bezier(.34,1.56,.64,1); }
+.ck-wiggle { animation: ck-wiggle .6s .25s linear; }
+@media (prefers-reduced-motion: reduce) { .ck-pop, .ck-wiggle { animation: none; } }

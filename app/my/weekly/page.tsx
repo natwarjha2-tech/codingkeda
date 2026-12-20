@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiCached } from "../api";
 import { useMy } from "../MyContext";
+import { celebrate } from "../celebrate";
 import { Loading, PageHeader } from "@/components/my/ui";
 import MonacoEditor, { type EditorHandle } from "@/components/my/MonacoEditor";
 import { getDefaultStarter } from "@/components/my/monaco";
@@ -67,7 +68,7 @@ export default function WeeklyChallengePage() {
     try {
       const d: Result = await api("/api/weekly-coding/submit", { method: "POST", json: { exerciseId: ex.id, source_code: code, language_id: JUDGE0[lang] ?? 62 } });
       setResult(d);
-      if (d.passed) { refreshCoins(); load(true); }
+      if (d.passed) { refreshCoins(); load(true); celebrate("big"); }
     } catch (e) { setSubmitErr(e instanceof Error ? e.message : "Submission failed. Please try again."); }
     finally { setBusy(false); }
   };

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowRight, Send } from "lucide-react";
 import { api, ApiError } from "../api";
 import { codoErrorText } from "../codo-messages";
+import { useCodoStop } from "../media";
+import CodoReport from "@/components/my/CodoReport";
 
 type Msg = { role: "user" | "codo"; text: string; out?: boolean };
 type Sparks = { balance: number; freeLeftToday: number; dailyFree: number; canAsk: boolean; guest: boolean };
@@ -107,6 +109,8 @@ export default function CodoPage() {
     } catch { /* no voice right now — the text is still there */ }
     finally { if (token === voiceToken.current) setLoadingVoice(null); }
   };
+  // Page hidden (another browser tab / minimised): Codo stops talking.
+  useCodoStop(stopVoice);
   const toggleVoice = () => setVoiceOn((v) => {
     const n = !v;
     localStorage.setItem("ck_codo_voice", n ? "on" : "off");
@@ -215,6 +219,7 @@ export default function CodoPage() {
                     )}
                   </div>
                   {m.role === "codo" ? <div className="space-y-0.5"><Rich text={m.text} /></div> : <div className="whitespace-pre-wrap">{m.text}</div>}
+                  {m.role === "codo" && !m.out && !sparks?.guest && <CodoReport text={m.text} context="mentor" />}
                   {m.out && (
                     <Link href={sparks?.guest ? "/signup" : "/my/sparks"}
                       className="mt-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2 text-xs font-extrabold text-[#431407]">

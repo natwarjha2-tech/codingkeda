@@ -16,6 +16,8 @@ import ExerciseTab from "@/components/my/ExerciseTab";
 import RateTab from "@/components/my/RateTab";
 import AskTab from "@/components/my/AskTab";
 import { EXPIRY_DAYS, downloadLessonHls, downloadPdf, getOffline, offlineKey } from "../../offline";
+import { stopCodoVoice, useLessonVideoPause } from "../../media";
+import { celebrate } from "../../celebrate";
 
 type Lesson = { id: string; title: string; duration?: string | null; isFree: boolean; hasVideo?: boolean };
 type Material = { id: string; title: string; fileUrl: string };
@@ -149,10 +151,11 @@ function LessonInner() {
   const onTime = useCallback((cur: number, dur: number) => {
     if (!dur || !Number.isFinite(dur) || marked.current || cur / dur < 0.9) return;
     marked.current = true;
+    const firstTime = !done.has(lessonId); // confetti only the first time (not on every rewatch)
     api(`/api/lessons/${encodeURIComponent(lessonId)}/progress`, { method: "POST", json: { completed: true } })
-      .then(() => { setDone((s) => new Set(s).add(lessonId)); refreshCoins(); })
+      .then(() => { setDone((s) => new Set(s).add(lessonId)); refreshCoins(); if (firstTime) celebrate("small"); })
       .catch(() => { marked.current = false; });
-  }, [lessonId, refreshCoins]);
+  }, [lessonId, refreshCoins, done]);
 
   // Offline download (browser storage, 30 days — same as the desktop app).
   const uid = user?.id || "";
@@ -193,7 +196,29 @@ function LessonInner() {
     }
   };
 
-  const pick = (k: TabKey) => { setTab(k); setVisited((v) => new Set(v).add(k)); };
+  // Same as the mobile app: the lesson video pauses when the quiz, an exercise,
+  // the PPT or the leaderboard opens, and Codo stops talking on every tab change.
+  const videoBox = useRef<HTMLDivElement>(null);
+  const pauseVideo = useCallback(() => { videoBox.current?.querySelectorAll("video").forEach((v) => { if (!v.paused) v.pause(); }); }, []);
+  useLessonVideoPause(pauseVideo);
+  // Page hidden (another browser tab / minimised): pause, and carry on when the student comes back.
+  useEffect(() => {
+    let pausedByHide: HTMLVideoElement[] = [];
+    const onVis = () => {
+      const vids = Array.from(videoBox.current?.querySelectorAll("video") || []);
+      if (document.hidden) { pausedByHide = vids.filter((v) => !v.paused); pausedByHide.forEach((v) => v.pause()); }
+      else { pausedByHide.forEach((v) => { if (v.isConnected && v.paused) v.play().catch(() => {}); }); pausedByHide = []; }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+  useEffect(() => { if (boardOpen || pdfOpen) pauseVideo(); }, [boardOpen, pdfOpen, pauseVideo]);
+
+  const pick = (k: TabKey) => {
+    if (k !== tab) stopCodoVoice();
+    if (k === "quiz" || k === "exercise") pauseVideo();
+    setTab(k); setVisited((v) => new Set(v).add(k));
+  };
   const goNext = () => nextLesson && router.push(`/my/lesson/${nextLesson.id}?course=${courseId}`);
 
   if (error) {
@@ -251,7 +276,7 @@ function LessonInner() {
 
       <div className="grid gap-4 pt-1 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0">
-          <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">{videoArea}</div>
+          <div ref={videoBox} className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">{videoArea}</div>
 
           {/* Engagement bar — one line: reactions · views · quality | Save · Download · Leaderboard · Subscribe · Next */}
           <div className="relative z-10 mt-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/[0.07] bg-gradient-to-r from-[#1a1530] via-[#161626] to-[#1a1530] p-1.5 xl:flex-nowrap">

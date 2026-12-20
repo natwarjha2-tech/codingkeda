@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { api } from "../../api";
+import { celebrate } from "../../celebrate";
 import CertificateViewer from "@/components/my/CertificateViewer";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -57,6 +58,7 @@ function FinalTest() {
       const r = await api("/api/final-test/submit", { method: "POST", json: { attemptId, answers } });
       try { localStorage.removeItem(`ck_final_answers_${attemptId}`); } catch { /* ignore */ }
       setView({ k: "result", r, auto });
+      if (r?.passed) celebrate("big");
       loadStatus();
     } catch (e) {
       submitted.current = false;

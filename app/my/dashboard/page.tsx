@@ -309,7 +309,7 @@ function StatCard({ i, color, tint, icon, emoji, value, suffix, label, sub, cta,
   const shown = useCountUp(value);
   return (
     <Link href={href} className="pro-card pro-in group relative flex flex-col justify-between gap-3 overflow-hidden p-5" style={{ animationDelay: `${0.05 + i * 0.07}s` }}>
-      <span className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-60 transition duration-500 group-hover:scale-125" style={{ background: tint }} />
+      <span className="pro-blob pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-60 transition duration-500 group-hover:scale-125" style={{ background: tint }} />
       <div className="relative flex items-center justify-between">
         <span className="flex h-12 w-12 items-center justify-center rounded-xl transition duration-300 group-hover:-rotate-6 group-hover:scale-110" style={{ background: tint }}>
           {emoji ? <span className="text-[28px] leading-none">{emoji}</span> : <img src={icon} alt="" className="h-8 w-8 object-contain" />}

@@ -5,6 +5,7 @@ import { api } from "@/app/my/api";
 import { useMy } from "@/app/my/MyContext";
 import { getToken } from "@/services/auth";
 import { Card } from "./QuizTab";
+import CodoReport from "./CodoReport";
 import { ChatMessageMenu, ChatRulesNotice, HiddenUsers, MessageMenuButton, useChatModeration, type MenuTarget } from "./ChatModeration";
 
 type Msg = { id: string; senderId: string; senderRole: string; senderName: string; text: string; createdAt: string; removed?: boolean };
@@ -108,6 +109,7 @@ export default function AskTab({ lessonId }: { lessonId: string }) {
                   {canMenu && <MessageMenuButton onClick={() => setMenu({ kind: "lesson", messageId: m.id, senderId: m.senderId, senderName: m.senderName, canHide: !teacher })} />}
                 </div>
                 <div className={`whitespace-pre-wrap ${m.removed ? "italic text-white/40" : ""}`}>{m.text}</div>
+                {ai && !m.removed && <CodoReport text={m.text} context="asknow" />}
               </div>
             </div>
           );

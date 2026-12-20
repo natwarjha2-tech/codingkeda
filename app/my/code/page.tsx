@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { api, apiCached } from "../api";
 import { useMy } from "../MyContext";
+import { celebrate } from "../celebrate";
+import { getThemeMode } from "../theme-mode";
 import MonacoEditor, { type EditorHandle } from "@/components/my/MonacoEditor";
 import { CODING_LANGUAGES, getDefaultStarter, langOf } from "@/components/my/monaco";
 import {
@@ -37,7 +39,8 @@ function CodeEditor() {
 
   // theme (shared key with the desktop app)
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  useEffect(() => { setTheme((localStorage.getItem("ck_ce_theme") as "dark" | "light") || "dark"); }, []);
+  // Follows the app theme (Light / Dark) unless the student picked one here.
+  useEffect(() => { setTheme((localStorage.getItem("ck_ce_theme") as "dark" | "light") || getThemeMode()); }, []);
   const toggleTheme = () => setTheme((t) => { const n = t === "dark" ? "light" : "dark"; localStorage.setItem("ck_ce_theme", n); return n; });
   const L = theme === "light";
   // Palette copied from the desktop app's --ce-* variables (global.css).
@@ -318,7 +321,7 @@ function CodeEditor() {
         addSubmission(who, p.id, { status: d.passed ? "accepted" : "wrong_answer", passed: !!d.passed, language: lang, passedCount, totalCount: results.length });
         setHistory(getSubmissions(who, p.id));
         analyze(code);
-        if (d.passed) showReward(d); // /api/code/submit already gave the reward
+        if (d.passed) { showReward(d); celebrate("small"); } // /api/code/submit already gave the reward
         return;
       }
 
@@ -346,7 +349,7 @@ function CodeEditor() {
       analyze(code);
       addSubmission(who, p.id, { status: allPassed ? "accepted" : "wrong_answer", passed: allPassed, language: lang, passedCount, totalCount: results.length });
       setHistory(getSubmissions(who, p.id));
-      if (allPassed) finishAccepted(p);
+      if (allPassed) { finishAccepted(p); celebrate("small"); }
     } catch (e) {
       setOut([{ kind: "err", text: e instanceof Error ? e.message : "Connection failed." }]);
     } finally { setBusy(""); }
@@ -428,7 +431,7 @@ function CodeEditor() {
   const tbBtn = `${TB.base} ${c.btn}`;
 
   return (
-    <div className={`-mx-4 md:-mx-6 flex h-[calc(100vh-48px)] overflow-hidden ${c.bg} ${c.text}`}>
+    <div className={`ck-keep -mx-4 md:-mx-6 flex h-[calc(100vh-48px)] overflow-hidden ${c.bg} ${c.text}`}>
       {/* LEFT: problem list */}
       <div className={`flex h-full flex-col overflow-hidden border-r transition-all duration-200 ${c.panel} ${c.border} ${leftOpen ? "w-[320px] min-w-[280px]" : "w-0 min-w-0 border-r-0"}`}>
         <div className={`flex items-center justify-between border-b px-4 py-3.5 ${c.border}`}>
