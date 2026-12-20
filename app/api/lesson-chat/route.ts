@@ -73,7 +73,9 @@ export async function POST(req: NextRequest) {
     const chatOff = await chatOffByParent(user);
     if (chatOff) return chatOff;
 
-    const { lessonId, text, parentId } = await req.json();
+    // askTo (optional, mobile app): "teacher" = the question goes only to the teacher (no Codo
+    // answer). Missing or anything else = Codo answers first and the teacher is notified (as before).
+    const { lessonId, text, parentId, askTo } = await req.json();
     if (!lessonId?.trim()) return apiError(400, "lessonId is required.");
 
     // Sender display name (JWT has no name — fetch once).
@@ -88,6 +90,7 @@ export async function POST(req: NextRequest) {
       senderName: sender?.name || "User",
       text,
       parentId,
+      skipAi: askTo === "teacher",
     });
 
     if (!result.ok) return apiError(result.status, result.message || "Failed to send message.");

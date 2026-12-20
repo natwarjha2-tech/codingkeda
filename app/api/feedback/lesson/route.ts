@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { apiSuccess, apiError } from "@/app/lib/response";
+import { extractUser } from "@/app/lib/middleware";
 
 /**
  * GET /api/feedback/lesson?lessonId=xxx
@@ -22,8 +23,13 @@ export async function GET(req: NextRequest) {
     let totalRating = 0;
     const formattedReviews: Array<{ rating: number; feedback: string; createdAt: Date; studentName: string }> = [];
 
+    // Newest first: keep only each person's latest rating (older duplicates don't count).
+    const seen = new Set<string>();
     for (const review of reviews) {
       const data = review.answers as any;
+      const who = String(data?.userId || review.email || review.id);
+      if (seen.has(who)) continue;
+      seen.add(who);
       if (data && data.rating) {
         const rating = Math.min(5, Math.max(1, Math.round(data.rating)));
         ratingCounts[rating as keyof typeof ratingCounts]++;
@@ -40,7 +46,25 @@ export async function GET(req: NextRequest) {
     const totalReviews = formattedReviews.length;
     const avgRating = totalReviews > 0 ? Math.round((totalRating / totalReviews) * 10) / 10 : 0;
 
-    return apiSuccess({ lessonId, avgRating, totalReviews, ratingCounts, reviews: formattedReviews });
+    // Signed in: this student's own rating, so the app can show "You rated this lesson".
+    let myRating: { rating: number; feedback: string } | null = null;
+    const me = extractUser(req);
+    if (me?.userId) {
+      const mine = await prisma.surveyResponse.findFirst({
+        where: {
+          AND: [
+            { answers: { path: ["userId"], equals: me.userId } },
+            { answers: { path: ["lessonId"], equals: lessonId } },
+          ],
+        },
+        orderBy: { createdAt: "desc" },
+        select: { answers: true },
+      }).catch(() => null);
+      const a = mine?.answers as { rating?: number; feedback?: string } | undefined;
+      if (a?.rating) myRating = { rating: Math.min(5, Math.max(1, Math.round(a.rating))), feedback: a.feedback || "" };
+    }
+
+    return apiSuccess({ lessonId, avgRating, totalReviews, ratingCounts, reviews: formattedReviews, myRating });
   } catch {
     return apiError(500, "Internal server error");
   }

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import { requireAuth } from "@/app/lib/middleware";
+import { extractUser, requireAuth } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { gradeWithAI, aiUnavailableResponse } from "@/app/lib/ai-grading";
@@ -25,6 +25,23 @@ export async function GET(req: NextRequest) {
         explanation: true, tags: true, timeComplexity: true, spaceComplexity: true,
       },
     });
+
+    // Signed in: say which exercises this student already tried / solved, so the
+    // app can show "You attempted this exercise before" on any device (like the quiz).
+    const user = extractUser(req);
+    if (user?.userId && exercises.length > 0) {
+      try {
+        const subs = await prisma.exerciseSubmission.groupBy({
+          by: ["exerciseId", "passed"],
+          where: { userId: user.userId, exerciseId: { in: exercises.map((e) => e.id) } },
+        });
+        const tried = new Set(subs.map((s) => s.exerciseId));
+        const solved = new Set(subs.filter((s) => s.passed).map((s) => s.exerciseId));
+        return apiSuccess({
+          exercises: exercises.map((e) => ({ ...e, attempted: tried.has(e.id), solved: solved.has(e.id) })),
+        });
+      } catch { /* status is optional — fall through to the plain list */ }
+    }
 
     return apiSuccess({ exercises });
   } catch {

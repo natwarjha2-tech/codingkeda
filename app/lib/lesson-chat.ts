@@ -168,6 +168,8 @@ export async function postLessonMessage(opts: {
   senderName: string;
   text: string;
   parentId?: string | null;
+  /** Student chose "Ask teacher": no Codo answer, the teacher is still notified. */
+  skipAi?: boolean;
 }): Promise<PostMessageResult> {
   const text = (opts.text || "").trim();
   if (!text) return { ok: false, status: 400, message: "Message text is required." };
@@ -223,7 +225,7 @@ export async function postLessonMessage(opts: {
   // material immediately. The teacher is STILL notified (model B) so a human
   // can review/add to the answer. Best-effort — never blocks the student's
   // message or the teacher escalation below.
-  if (senderRole === "student") {
+  if (senderRole === "student" && !opts.skipAi) {
     try {
       await maybePostAiReply({
         lessonId: ctx.lessonId,
