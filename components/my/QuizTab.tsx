@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, apiCached } from "@/app/my/api";
 import CodoHelp from "./CodoHelp";
-import { pauseLessonVideo, stopCodoVoice } from "@/app/my/media";
+import { pauseLessonVideo, resumeLessonVideo, stopCodoVoice } from "@/app/my/media";
 import { celebrate } from "@/app/my/celebrate";
 
 type Quiz = { id: string; question: string; options: string[] };
@@ -73,9 +73,11 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
     } finally { setBusy(false); }
   };
 
-  // Opening the score: Codo stops talking, then a short celebration.
+  // Opening the score: Codo stops talking, then a short celebration,
+  // and the lesson video carries on if answering the quiz had paused it.
   function openScore() {
     stopCodoVoice();
+    resumeLessonVideo();
     setShowScore(true);
     setDonePopup(true);
     const all = quizzes ?? [];
@@ -103,7 +105,7 @@ export default function QuizTab({ lessonId, courseId, onCoins }: { lessonId: str
     <Card>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-lg font-extrabold">Quiz</h3>
-        <button onClick={() => { if (full) stopCodoVoice(); else pauseLessonVideo(); setFull((f) => !f); }} className="rounded-lg border border-violet-400/35 bg-violet-500/15 px-3 py-1.5 text-xs font-bold text-violet-300">{full ? "✕ Close" : "⛶ Open full page"}</button>
+        <button onClick={() => { if (full) stopCodoVoice(); setFull((f) => !f); }} className="rounded-lg border border-violet-400/35 bg-violet-500/15 px-3 py-1.5 text-xs font-bold text-violet-300">{full ? "✕ Close" : "⛶ Open full page"}</button>
       </div>
       <p className="mb-3 text-xs text-white/50">Test what you&apos;ve learned</p>
 

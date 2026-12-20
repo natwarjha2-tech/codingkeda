@@ -5,7 +5,7 @@
 /* ── Page ── */
 html.ck-light{color-scheme:light}
 html.ck-dark{color-scheme:dark}
-html.ck-light body{background:#F6F7FB;color:#1E2233}
+html.ck-light body{background:#F4F1FE;color:#1E2233}
 html.ck-dark body{background:#17142B}
 
 /* ── Light: white text and translucent-white fills become ink; colour shades flip so pale text on dark becomes deep text on light ── */
@@ -384,7 +384,7 @@ html.ck-light .bg-\[\#07070d\]:not([class*="hover:bg-"]:hover):not(.ck-keep *:no
 html.ck-light .bg-\[\#0e0e18\]:not([class*="hover:bg-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *),
 html.ck-light .bg-\[\#12101f\]:not([class*="hover:bg-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *),
 html.ck-light .bg-\[\#0d0b1e\]:not([class*="hover:bg-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *),
-html.ck-light .bg-\[\#0f0f1a\]:not([class*="hover:bg-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){background-color:#F6F7FB}
+html.ck-light .bg-\[\#0f0f1a\]:not([class*="hover:bg-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){background-color:#F4F1FE}
 html.ck-light .from-\[\#0d0b2a\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *),
 html.ck-light .from-\[\#1b1240\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *),
 html.ck-light .from-\[\#1a1530\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-gradient-from:#F8F6FE}
@@ -420,7 +420,7 @@ html.ck-light .hover\:text-\[\#fcd34d\]:hover:not(.ck-keep *:not(.ck-page *)):no
 html.ck-light .via-\[\#14112b\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *),
 html.ck-light .via-\[\#241a45\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *),
 html.ck-light .via-\[\#1c1636\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-gradient-via:#F8F6FE}
-html.ck-light .to-\[\#0f0f1a\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-gradient-to:#F6F7FB}
+html.ck-light .to-\[\#0f0f1a\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-gradient-to:#F4F1FE}
 html.ck-light .border-\[\#161626\]:not([class*="hover:border-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *),
 html.ck-light .border-\[\#241a45\]:not([class*="hover:border-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){border-color:#E4E6EF}
 html.ck-light .text-\[\#7C3AED\]:not([class*="hover:text-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){color:#4c10b2}
@@ -431,7 +431,7 @@ html.ck-light .group:hover .group-hover\:bg-\[\#1d1636\]:not(.ck-keep *:not(.ck-
 html.ck-light .bg-\[\#1b1733\]:not([class*="hover:bg-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){background-color:#F8F6FE}
 html.ck-light .ring-\[\#17122b\]:not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-ring-color:#E4E6EF}
 html.ck-light .bg-\[\#0f0f1a\]\/95:not([class*="hover:bg-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){background-color:rgba(246,247,251,0.95)}
-html.ck-light .ring-offset-\[\#0f0f1a\]:not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-ring-offset-color:#F6F7FB}
+html.ck-light .ring-offset-\[\#0f0f1a\]:not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-ring-offset-color:#F4F1FE}
 html.ck-light .via-\[\#161626\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-gradient-via:#FFFFFF}
 html.ck-light .bg-\[\#161626\]\/80:not([class*="hover:bg-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){background-color:rgba(255,255,255,0.8)}
 html.ck-light .to-\[\#161626\]:not([class*="hover:from-"]:hover):not([class*="hover:via-"]:hover):not([class*="hover:to-"]:hover):not(.ck-keep *:not(.ck-page *)):not(.ck-keep):not(.pro *){--tw-gradient-to:#FFFFFF}

@@ -33,7 +33,7 @@ export function PillTabs<K extends string>({ tabs, value, onChange, className = 
         const on = value === k;
         return (
           <button key={k} role="tab" aria-selected={on} onClick={() => onChange(k)}
-            className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm font-extrabold transition ${on ? "shadow-[0_4px_14px_rgba(124,58,237,0.35)]" : "border-transparent text-slate-400 hover:bg-white/5 hover:text-slate-200"}`}
+            className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm font-extrabold transition ${on ? "shadow-[0_4px_14px_rgba(124,58,237,0.35)]" : "border-transparent text-slate-400 hover:bg-violet-500/10 hover:text-slate-200"}`}
             style={on ? { background: "#7C3AED", borderColor: "#7C3AED", color: "#fff" } : undefined}>
             {label}
           </button>

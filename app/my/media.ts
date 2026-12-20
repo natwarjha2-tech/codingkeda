@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 /**
  * Media rules shared by the classroom (same as the mobile app):
  *  - Codo's voice stops when the student changes tab, opens something else or hides the page.
- *  - The lesson video pauses when the quiz or an exercise starts.
+ *  - The lesson video pauses when the student starts answering the quiz or an exercise
+ *    (not when the tab is only opened), and plays again once it is completed.
  */
 const STOP_CODO = "ck:stop-codo";
 const PAUSE_LESSON = "ck:pause-lesson-video";
@@ -14,9 +15,28 @@ export function stopCodoVoice() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(STOP_CODO));
 }
 
-/** Pause the lesson video (the quiz or an exercise is starting). */
+const RESUME_LESSON = "ck:resume-lesson-video";
+
+/** Pause the lesson video (the student has started answering the quiz or an exercise). */
 export function pauseLessonVideo() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(PAUSE_LESSON));
+}
+
+/** Carry on with the lesson video after the quiz or exercise is done
+ *  (only plays again if pauseLessonVideo() was what paused it). */
+export function resumeLessonVideo() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(RESUME_LESSON));
+}
+
+/** Run `resume` when someone calls resumeLessonVideo(). */
+export function useLessonVideoResume(resume: () => void) {
+  const fn = useRef(resume);
+  useEffect(() => { fn.current = resume; });
+  useEffect(() => {
+    const on = () => fn.current();
+    window.addEventListener(RESUME_LESSON, on);
+    return () => window.removeEventListener(RESUME_LESSON, on);
+  }, []);
 }
 
 /** Run `stop` when someone calls stopCodoVoice() or the page is hidden. */

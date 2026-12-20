@@ -9,6 +9,7 @@ import {
 import { api, apiCached } from "../api";
 import { useMy } from "../MyContext";
 import { celebrate } from "../celebrate";
+import { useThemeMode } from "../theme-mode";
 import MonacoEditor, { type EditorHandle } from "@/components/my/MonacoEditor";
 import { CODING_LANGUAGES, getDefaultStarter, langOf } from "@/components/my/monaco";
 import {
@@ -38,8 +39,10 @@ function CodeEditor() {
 
   // theme (shared key with the desktop app)
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  // Dark by default (like the mobile app's editor and LeetCode / Replit); the student's own pick is kept.
-  useEffect(() => { setTheme((localStorage.getItem("ck_ce_theme") as "dark" | "light") || "dark"); }, []);
+  // Same as the classroom's Light / Dark by default. The editor's own toggle can switch just the editor;
+  // switching the classroom theme again (top-bar button) clears that, so both match again.
+  const appMode = useThemeMode();
+  useEffect(() => { setTheme((localStorage.getItem("ck_ce_theme") as "dark" | "light") || appMode); }, [appMode]);
   const toggleTheme = () => setTheme((t) => { const n = t === "dark" ? "light" : "dark"; localStorage.setItem("ck_ce_theme", n); return n; });
   const L = theme === "light";
   // Palette copied from the desktop app's --ce-* variables (global.css).

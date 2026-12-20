@@ -14,7 +14,7 @@ import { kidsFont } from "@/app/lib/fonts";
 
 /**
  * Logged-in student area (/my/*). Mirrors the desktop app: left sidebar,
- * top bar with coins + profile. Light (default) or Dark "Purple night", switched with
+ * top bar with coins + profile. Dark "Purple night" (default) or Light, switched with
  * the round 🌙/☀️ button in the top bar, same colours as the mobile app (see theme-mode.ts / theme.css). Anyone without a login is
  * sent to /login and returned here afterwards.
  */
@@ -168,7 +168,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
 
   if (!ready) {
     return L
-      ? <div className={`${kidsFont.className} flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F7F6FB] font-bold text-[#6D28D9]`}>
+      ? <div className={`${kidsFont.className} flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F4F1FE] font-bold text-[#6D28D9]`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/codo.jpg" alt="" className="h-16 w-16 animate-bounce rounded-2xl object-cover ring-4 ring-white shadow-lg" />
           Getting your classroom ready…
@@ -245,7 +245,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <MyContext.Provider value={{ user, coins, refreshCoins }}>
-      <div className={L ? `${kidsFont.className} ck-room flex min-h-screen bg-[#F7F6FB] text-[#1E1B4B]` : `${kidsFont.className} ck-room flex min-h-screen bg-[#0f0f1a] text-white`}>
+      <div className={L ? `${kidsFont.className} ck-room flex min-h-screen bg-[#F4F1FE] text-[#1E1B4B]` : `${kidsFont.className} ck-room flex min-h-screen bg-[#0f0f1a] text-white`}>
         <div className="sticky top-0 hidden h-screen md:block">{sidebar}</div>
 
         {open && (
@@ -256,7 +256,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className={`ck-keep sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 backdrop-blur md:px-6 ${L ? "bg-[#F7F6FB]/90" : "bg-[#0f0f1a]/95"}`}>
+          <header className={`ck-keep sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 backdrop-blur md:px-6 ${L ? "bg-[#F4F1FE]/90" : "bg-[#0f0f1a]/95"}`}>
             <button className={`rounded-lg p-2 md:hidden ${L ? "text-[#5B21B6]" : "text-white/80"}`} onClick={() => setOpen((o) => !o)} aria-label="Menu">
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -334,7 +334,7 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
               {/* Profile: account things only */}
               <div className="relative">
                 <button onClick={() => { setMenu((m) => !m); setDrop(null); }} title="Your account"
-                  className={`flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-pink-500 text-sm font-extrabold text-white ring-2 ring-offset-2 transition hover:scale-105 ${L ? "ring-[#F9A8D4] ring-offset-[#F7F6FB]" : "ring-violet-400/40 ring-offset-[#0f0f1a]"}`}>
+                  className={`flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-pink-500 text-sm font-extrabold text-white ring-2 ring-offset-2 transition hover:scale-105 ${L ? "ring-[#F9A8D4] ring-offset-[#F4F1FE]" : "ring-violet-400/40 ring-offset-[#0f0f1a]"}`}>
                   {initial}
                 </button>
                 {menu && (
@@ -431,7 +431,7 @@ function Drop({ id, open, setOpen, title, trigger, triggerCls, head, children, w
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(null)} />
           <div className={`absolute right-0 top-12 z-40 w-64 overflow-hidden rounded-2xl shadow-2xl ${light ? "border-2 border-[#EDE9FE] bg-white text-[#1E1B4B]" : "border border-white/10 bg-[#1a1a2e]"}`}>
-            <div className={`flex flex-col gap-0.5 px-4 py-3 ${light ? "border-b-2 border-[#F5F3FF] bg-[#F7F6FB]" : "border-b border-white/10 bg-white/[0.03]"}`}>{head}</div>
+            <div className={`flex flex-col gap-0.5 px-4 py-3 ${light ? "border-b-2 border-[#F5F3FF] bg-[#F4F1FE]" : "border-b border-white/10 bg-white/[0.03]"}`}>{head}</div>
             <div className="p-1.5" onClick={() => setOpen(null)}>{children}</div>
           </div>
         </>

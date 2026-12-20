@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Light / Dark for My Classroom — same as the mobile app:
- * Light is the default, Dark is "Purple night", and the choice is saved on this device.
+ * Dark ("Purple night") is the default here (the mobile app starts Light); the choice is saved on this device.
  * The classroom layout puts `ck-light` or `ck-dark` on <html>; app/my/theme.css does the colours.
  */
 export type ThemeMode = "light" | "dark";
@@ -12,11 +12,15 @@ const KEY = "ck_theme";
 const EVENT = "ck:theme";
 
 export function getThemeMode(): ThemeMode {
-  try { return localStorage.getItem(KEY) === "dark" ? "dark" : "light"; } catch { return "light"; }
+  // Dark ("purple night") until the student picks Light with the top-bar button.
+  try { return localStorage.getItem(KEY) === "light" ? "light" : "dark"; } catch { return "dark"; }
 }
 
 export function setThemeMode(mode: ThemeMode) {
-  try { localStorage.setItem(KEY, mode); } catch { /* private mode: still switches for this visit */ }
+  try {
+    localStorage.setItem(KEY, mode);
+    localStorage.removeItem("ck_ce_theme"); // the code editor follows the classroom again
+  } catch { /* private mode: still switches for this visit */ }
   applyThemeClass(mode);
   window.dispatchEvent(new Event(EVENT));
 }
@@ -37,5 +41,5 @@ function subscribe(cb: () => void) {
 
 /** Current mode; re-renders when it changes (also from another tab). */
 export function useThemeMode(): ThemeMode {
-  return useSyncExternalStore(subscribe, getThemeMode, () => "light");
+  return useSyncExternalStore(subscribe, getThemeMode, () => "dark");
 }

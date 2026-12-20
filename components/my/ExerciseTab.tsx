@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play, Send } from "lucide-react";
 import Link from "next/link";
 import { api, apiCached } from "@/app/my/api";
 import MonacoEditor from "./MonacoEditor";
 import CodoHelp from "./CodoHelp";
-import { pauseLessonVideo } from "@/app/my/media";
+import { pauseLessonVideo, resumeLessonVideo } from "@/app/my/media";
 import { celebrate } from "@/app/my/celebrate";
 import { Card, Empty } from "./QuizTab";
 
@@ -61,6 +61,13 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
   const [panel, setPanel] = useState<"output" | "results">("output");
   const [busy, setBusy] = useState<"" | "run" | "submit">("");
   const [passed, setPassed] = useState(false);
+  // The lesson video pauses when the student starts writing (once per exercise),
+  // runs or submits; it plays again when the exercise is passed.
+  const typedOnce = useRef(false);
+  const onCode = (v: string) => {
+    if (!typedOnce.current) { typedOnce.current = true; pauseLessonVideo(); }
+    setCode(v);
+  };
 
   const judge0 = LANGS.find((l) => l.id === lang)?.judge0 ?? 62;
   const hints = Array.isArray(ex.hints) ? ex.hints.join(" | ") : ex.hints || "";
@@ -89,7 +96,7 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
         const d = await api("/api/code/submit", { method: "POST", json: { exerciseId: ex.id, source_code: code, language_id: judge0, courseId } });
         if (!d.success) { setResults(<Err>{d.message || "Submission failed."}</Err>); return; }
         setPassed(!!d.passed);
-        if (d.passed) { onCoins(); celebrate("small"); }
+        if (d.passed) { onCoins(); celebrate("small"); resumeLessonVideo(); }
         setResults(
           <div>
             <div className={`rounded-lg p-3 font-bold ${d.passed ? "bg-emerald-400/15 text-emerald-300" : "bg-red-400/15 text-red-300"}`}>
@@ -110,7 +117,7 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
       } else {
         const d = await api("/api/exercise", { method: "POST", json: { exerciseId: ex.id, code, courseId, language: lang } });
         setPassed(!!d.passed);
-        if (d.passed) celebrate("small");
+        if (d.passed) { celebrate("small"); resumeLessonVideo(); }
         setResults(<div className={`rounded-lg p-3 font-bold ${d.passed ? "bg-emerald-400/15 text-emerald-300" : "bg-amber-400/15 text-amber-300"}`}>{d.passed ? "✅ " : "⚠️ "}{d.message || (d.passed ? "Correct! Well done! 🎉" : "Not quite right. Keep trying!")}</div>);
       }
     } catch (e) { setResults(<Err>{e instanceof Error ? e.message : "Could not submit. Try again."}</Err>); }
@@ -156,11 +163,11 @@ function ExerciseItem({ ex, courseId, lessonId, onCoins }: { ex: Exercise; cours
       </div>
       {coding ? (
         <div className="mt-2 h-80 overflow-hidden rounded-xl border border-white/10">
-          <MonacoEditor value={code} resetKey={`${ex.id}:${lang}`} language={lang} theme="dark" onChange={setCode} />
+          <MonacoEditor value={code} resetKey={`${ex.id}:${lang}`} language={lang} theme="dark" onChange={onCode} />
         </div>
       ) : (
         <textarea
-          value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={onKey} spellCheck={false}
+          value={code} onChange={(e) => onCode(e.target.value)} onKeyDown={onKey} spellCheck={false}
           rows={6} placeholder="Write your solution here…"
           className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-black/50 p-4 font-mono text-sm text-violet-200 outline-none focus:border-violet-400"
         />

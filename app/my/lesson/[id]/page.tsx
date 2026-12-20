@@ -16,7 +16,7 @@ import ExerciseTab from "@/components/my/ExerciseTab";
 import RateTab from "@/components/my/RateTab";
 import AskTab from "@/components/my/AskTab";
 import { EXPIRY_DAYS, downloadLessonHls, downloadPdf, getOffline, offlineKey } from "../../offline";
-import { stopCodoVoice, useLessonVideoPause } from "../../media";
+import { stopCodoVoice, useLessonVideoPause, useLessonVideoResume } from "../../media";
 import { celebrate } from "../../celebrate";
 
 type Lesson = { id: string; title: string; duration?: string | null; isFree: boolean; hasVideo?: boolean };
@@ -196,11 +196,22 @@ function LessonInner() {
     }
   };
 
-  // Same as the mobile app: the lesson video pauses when the quiz, an exercise,
-  // the PPT or the leaderboard opens, and Codo stops talking on every tab change.
+  // The lesson video pauses when the student starts answering the quiz or an exercise
+  // (opening the tab alone does not pause it) and plays again once that is completed.
+  // It also pauses for the board / PDF, and Codo stops talking on every tab change.
   const videoBox = useRef<HTMLDivElement>(null);
   const pauseVideo = useCallback(() => { videoBox.current?.querySelectorAll("video").forEach((v) => { if (!v.paused) v.pause(); }); }, []);
-  useLessonVideoPause(pauseVideo);
+  const pausedByPractice = useRef<{ v: HTMLVideoElement; src: string }[]>([]);
+  useLessonVideoPause(() => {
+    const playing = Array.from(videoBox.current?.querySelectorAll("video") || []).filter((v) => !v.paused);
+    playing.forEach((v) => v.pause());
+    if (playing.length) pausedByPractice.current = playing.map((v) => ({ v, src: v.currentSrc }));
+  });
+  useLessonVideoResume(() => {
+    // Only the same video that was paused (never another lesson's video).
+    pausedByPractice.current.forEach(({ v, src }) => { if (v.isConnected && v.currentSrc === src && v.paused && !v.ended) v.play().catch(() => {}); });
+    pausedByPractice.current = [];
+  });
   // Page hidden (another browser tab / minimised): pause, and carry on when the student comes back.
   useEffect(() => {
     let pausedByHide: HTMLVideoElement[] = [];
@@ -216,7 +227,6 @@ function LessonInner() {
 
   const pick = (k: TabKey) => {
     if (k !== tab) stopCodoVoice();
-    if (k === "quiz" || k === "exercise") pauseVideo();
     setTab(k); setVisited((v) => new Set(v).add(k));
   };
   const goNext = () => nextLesson && router.push(`/my/lesson/${nextLesson.id}?course=${courseId}`);

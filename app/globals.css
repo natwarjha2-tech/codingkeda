@@ -52,6 +52,12 @@ body {
 .ck-room .text-\[11\.5px\], .ck-room .text-\[12px\] { font-size: 12.5px; }
 .ck-room .text-xs { font-size: 12.5px; line-height: 1.45; }
 .ck-room .text-sm { font-size: 14.5px; }
+/* Light mode "soft lavender": lavender page, white cards that float (lavender edge + soft purple shadow). */
+html.ck-light body { background: #F4F1FE; }
+html.ck-light .ck-room :is(section, a, div):is([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-xl"])[class*="border"]:is([class*="bg-[#161626]"], [class*="bg-[#12121f]"], [class*="bg-[#1a1a2e]"], [class*="bg-white/[0.02]"], [class*="bg-white/[0.03]"], [class*="bg-white/[0.04]"], [class*="bg-white/5"]):not(.ck-keep *) {
+  border-color: #E6DEFB !important;
+  box-shadow: 0 8px 24px -12px rgba(91, 33, 182, 0.18), 0 1px 2px rgba(91, 33, 182, 0.04);
+}
 /* Light mode: purple / pink / blue gradient buttons always get white text (readable contrast). */
 html.ck-light .ck-room :is(button, a):is([class*="from-violet-5"], [class*="from-violet-6"], [class*="from-purple-5"], [class*="from-purple-6"], [class*="from-fuchsia-5"], [class*="from-fuchsia-6"], [class*="from-pink-5"], [class*="from-indigo-5"], [class*="from-indigo-6"], [class*="from-blue-5"], [class*="from-blue-6"])[class*="bg-gradient-to-"]:not([class*="/"]) { color: #fff; }
 /* Light/Dark button: the icon flips over when the mode changes. */
