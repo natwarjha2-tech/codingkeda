@@ -43,11 +43,18 @@ export async function GET(req: NextRequest) {
     const inMemory = storedSolutions.get(problemId);
     if (inMemory) return apiSuccess({ solution: inMemory });
 
+    // Problem was deleted / never existed (e.g. stale list cached on a phone):
+    // answer 404 instead of a 500 server error.
+    if (!exercise && !(await fetchProblem(problemId))) {
+      return apiError(404, "This problem is no longer available. Please refresh the problem list.");
+    }
+
     // Not yet generated — generate NOW and return
     const generated = await generateAndStore(problemId);
     if (generated) return apiSuccess({ solution: generated });
 
-    return apiError(500, "Could not generate solution. Try again later.");
+    // AI temporarily unavailable — 503 (try again later), not a server crash
+    return apiError(503, "Could not generate solution. Try again later.");
   } catch {
     return apiError(500, "Internal server error.");
   }

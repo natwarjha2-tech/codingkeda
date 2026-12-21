@@ -15,7 +15,7 @@ import { apiSuccess } from "@/app/lib/response";
 // Fallbacks used only if the env vars are not configured. WhatsApp must be in
 // international format (country code + number, digits only, no + or spaces).
 const DEFAULT_SUPPORT_WHATSAPP = "919999999999";
-const DEFAULT_SUPPORT_EMAIL = "support@codingkida.com";
+const DEFAULT_SUPPORT_EMAIL = "codingkidaiscooking@gmail.com";
 
 export const dynamic = "force-dynamic";
 

@@ -17,7 +17,7 @@ export default function AboutPage() {
   const [courses, setCourses] = useState<string>("—");
   const [students, setStudents] = useState<string>("—");
   const [rating, setRating] = useState<{ v: string; sub: string }>({ v: "—", sub: "No ratings yet" });
-  const [email, setEmail] = useState("support@codingkida.com");
+  const [email, setEmail] = useState("codingkidaiscooking@gmail.com");
 
   useEffect(() => {
     apiCached("/api/courses", (d) => {

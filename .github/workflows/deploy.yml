@@ -20,32 +20,18 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          # Video quality encoding (video-processor.ts) shells out to ffmpeg/
-          # ffprobe, and builds can be slow — give it room.
-          command_timeout: 20m
+          # Builds can be slow (the first safe deploy also installs a second copy
+          # of the dependencies) — give it room.
+          command_timeout: 30m
+          # Safe deploy: the new version is built in a second folder, started on
+          # port 3001 and health-checked; visitors move to it only when it is
+          # healthy (no half-built site, no 500/502 during deploys). If it is not
+          # healthy, the deploy fails and the live site stays as it was.
+          # Steps and details: deploy/safe-deploy.sh (the latest version from
+          # main is used).
           script: |
             set -e
             cd ~/codingkeda
-            echo "== Pulling latest code =="
-            git pull origin main
-            echo "== Ensuring ffmpeg is installed (needed by video-processor) =="
-            # Self-healing: install ffmpeg only when missing (e.g. a fresh EC2
-            # instance). A no-op on an instance that already has it.
-            if ! command -v ffmpeg >/dev/null 2>&1; then
-              echo "ffmpeg not found — installing..."
-              sudo apt-get update && sudo apt-get install -y ffmpeg
-            else
-              echo "ffmpeg present: $(ffmpeg -version | head -1)"
-            fi
-            echo "== Installing dependencies =="
-            npm install
-            echo "== Generating Prisma client =="
-            npx prisma generate
-            echo "== Applying DB migrations (idempotent — no-op when none pending) =="
-            npx prisma migrate deploy
-            echo "== Building Next.js =="
-            NODE_OPTIONS="--max-old-space-size=3072" npm run build
-            echo "== Restarting app (PM2) =="
-            pm2 restart codingkeda
-            pm2 save
-            echo "== Deploy complete =="
+            git fetch --quiet origin main
+            git show origin/main:deploy/safe-deploy.sh > /tmp/ck-safe-deploy.sh
+            bash /tmp/ck-safe-deploy.sh

@@ -13,7 +13,7 @@ import type { GeminiFailure } from "@/app/lib/gemini";
  */
 export type CodoErrorCode = "CODO_BUSY" | "CODO_SLOW" | "CODO_UNAVAILABLE" | "CODO_CANT_ANSWER" | "CODO_ERROR";
 
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "support@codingkida.com";
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "codingkidaiscooking@gmail.com";
 const NO_SPARK_USED = "Don't worry, this question did not use any of your Codo Sparks.";
 const CONTACT = `If this keeps happening, please write to CodingKida support at ${SUPPORT_EMAIL}.`;
 

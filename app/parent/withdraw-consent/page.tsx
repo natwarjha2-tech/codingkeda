@@ -77,7 +77,7 @@ export default function WithdrawConsentPage() {
             For parents and legal guardians. When you withdraw consent, your child can no longer use lessons, Codo AI help,
             chat, live classes or the code editor, and we stop using their data for learning. This takes effect straight away.
             To delete the account and its data as well, write to{" "}
-            <a className="text-purple-700 underline" href="mailto:support@codingkida.com">support@codingkida.com</a>.
+            <a className="text-purple-700 underline" href="mailto:codingkidaiscooking@gmail.com">codingkidaiscooking@gmail.com</a>.
           </p>
 
           {!ready ? null : step === "form" ? (
@@ -106,7 +106,7 @@ export default function WithdrawConsentPage() {
             <div className="rounded-2xl border border-green-300 bg-green-50 p-5 text-sm text-green-900">
               If that email has a CodingKida account with a parent email on file, we sent a link to the parent email. Open it
               within 30 minutes. If nothing arrives, check spam or write to{" "}
-              <a className="underline" href="mailto:support@codingkida.com">support@codingkida.com</a>.
+              <a className="underline" href="mailto:codingkidaiscooking@gmail.com">codingkidaiscooking@gmail.com</a>.
             </div>
           ) : step === "confirm" ? (
             <div className="rounded-2xl border border-red-200 p-5 space-y-4">
@@ -125,7 +125,7 @@ export default function WithdrawConsentPage() {
             <div className="rounded-2xl border border-green-300 bg-green-50 p-5 text-sm text-green-900">
               Consent withdrawn for <b>{child}</b>. They can no longer use CodingKida learning features. We emailed you a
               confirmation. To delete the account and data, write to{" "}
-              <a className="underline" href="mailto:support@codingkida.com">support@codingkida.com</a>.
+              <a className="underline" href="mailto:codingkidaiscooking@gmail.com">codingkidaiscooking@gmail.com</a>.
             </div>
           )}
         </div>
