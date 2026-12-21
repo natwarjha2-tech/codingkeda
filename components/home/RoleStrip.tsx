@@ -52,7 +52,8 @@ export default function RoleStrip() {
           </div>
 
           {/* Parent */}
-          <Link href="/#parents" data-codo="Parents 👨‍👩‍👧 tap here to see how we keep kids safe and track progress!" className="group flex flex-col rounded-[28px] border-2 border-b-8 border-[#FDE68A] bg-[#FFF7E6] p-6 hover:-translate-y-1 transition-transform">
+          {/* Plain anchor (like "#courses" in pricing): next/link did not scroll to a section on the same page. */}
+          <a href="#parents" data-codo="Parents 👨‍👩‍👧 tap here to see how we keep kids safe and track progress!" className="group flex flex-col rounded-[28px] border-2 border-b-8 border-[#FDE68A] bg-[#FFF7E6] p-6 hover:-translate-y-1 transition-transform">
             <div className="flex items-center gap-3">
               <span className="w-14 h-14 rounded-full bg-white flex items-center justify-center text-3xl shadow-sm">👨‍👩‍👧</span>
               <h3 className="text-2xl font-black text-[#1E1B4B]">I&apos;m a parent</h3>
@@ -62,7 +63,7 @@ export default function RoleStrip() {
               {PARENT.map((p) => <li key={p} className="rounded-full bg-white px-3 py-1 text-xs font-black text-[#374151]">{p}</li>)}
             </ul>
             <span className="mt-auto pt-5"><span className="inline-block rounded-2xl border-b-[5px] border-[#B45309] bg-[#F59E0B] px-5 py-2.5 font-black text-white">Why parents choose us →</span></span>
-          </Link>
+          </a>
 
           {/* School */}
           <Link href="/for-schools" data-codo="Teachers and schools 🏫 tap here for the school programme and a free demo!" className="group flex flex-col rounded-[28px] border-2 border-b-8 border-[#7DD3FC] bg-[#E0F2FE] p-6 hover:-translate-y-1 transition-transform">

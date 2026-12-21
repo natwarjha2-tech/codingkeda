@@ -34,7 +34,7 @@ export default function Footer() {
 
         {[
           { title: "Learn", links: [["All courses", "/courses"], ["Free learning", "/free-learning"], ["Live classes", "/live-classes"], ["Free tutorials", "/learn"], ["Code playground", "/playground"], ["Weekly challenge", "/weekly-challenge"], ["Pricing", "/pricing"]] },
-          { title: "CodingKida", links: [["About us", "/about"], ["For schools", "/for-schools"], ["For parents", "/#parents"], ["Verify a certificate", "/verify"], ["Download the app", "/download"]] },
+          { title: "CodingKida", links: [["About us", "/about"], ["For schools", "/for-schools"], ["For parents", "/#parents"], ["Parent controls", "/parent/controls"],["Verify a certificate", "/verify"], ["Download the app", "/download"]] },
           { title: "Help", links: [["FAQ", "/faq"], ["Support", "/support"], ["Contact us", "/contact"], ["Privacy Policy", legalLinks["Privacy Policy"]], ["Terms of Service", legalLinks["Terms of Service"]], ["Refund Policy", "/refund-policy"], ["Delete account", "/delete-account"]] },
         ].map((col) => (
           <div key={col.title}>

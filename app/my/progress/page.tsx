@@ -115,7 +115,11 @@ export default function ProgressPage() {
             </div>
             <div className="mt-1.5 flex items-center gap-2"><Stars value={d.overallRating} size="text-xl" /><b className="text-sm">{d.overallRating} / 5</b></div>
             <p className="mt-2 max-w-md text-sm text-slate-300">
-              {score < 75 ? "Use the next steps below to raise it 📈" : "Amazing work — keep it up! 🎉"}
+              {score < 75 ? (
+                <>See the{" "}
+                  <button type="button" onClick={() => setTab("improve")} className="font-bold text-violet-300 underline hover:text-violet-200">🎯 Improve</button>
+                  {" "}tab to raise it 📈</>
+              ) : "Amazing work — keep it up! 🎉"}
             </p>
             {/* How the learning score is made: average of the three */}
             <div className="mt-3 flex max-w-lg flex-wrap items-center gap-2 text-xs font-bold">

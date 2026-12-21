@@ -25,5 +25,11 @@ export async function GET() {
 
   const supportEmail = (process.env.SUPPORT_EMAIL || DEFAULT_SUPPORT_EMAIL).trim();
 
-  return apiSuccess({ supportWhatsapp, supportEmail });
+  // Mobile app update prompt (version names like "1.0.1", the app.json "version").
+  // Empty = no prompt. Below latest → "New version available" (Later / Update);
+  // below min → "Update required" (only Update).
+  const androidLatestVersion = (process.env.APP_ANDROID_LATEST_VERSION || "").trim();
+  const androidMinVersion = (process.env.APP_ANDROID_MIN_VERSION || "").trim();
+
+  return apiSuccess({ supportWhatsapp, supportEmail, androidLatestVersion, androidMinVersion });
 }
