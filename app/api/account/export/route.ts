@@ -31,6 +31,7 @@ export async function GET(req: NextRequest) {
     const [
       account, student, enrollments, progress, payments, quizAttempts, exerciseSubmissions,
       weeklyStreakAttempts, coins, coinTransactions, certificates, notifications, chatMessages, consentEvents,
+      practiceSubmissions,
     ] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
@@ -49,6 +50,7 @@ export async function GET(req: NextRequest) {
       prisma.notification.findMany({ where: { userId }, take }),
       prisma.lessonChatMessage.findMany({ where: { senderId: userId }, take }),
       prisma.consentEvent.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, take }),
+      prisma.practiceSubmission.findMany({ where: { userId }, take }),
     ]);
 
     const body = {
@@ -61,6 +63,7 @@ export async function GET(req: NextRequest) {
       payments,
       quizAttempts,
       exerciseSubmissions,
+      codeArenaAndWeeklySubmissions: practiceSubmissions,
       weeklyStreakAttempts,
       coins,
       coinTransactions,

@@ -247,16 +247,33 @@ function CodeEditor() {
   };
 
   /* ── run / submit ── */
-  const analyze = (code: string) => {
-    if (code.trim().length < 10) return;
+  // Complexity of the student's own code: AI, ONLY when they tap "My Complexity"
+  // (no longer after every Run/Submit, to save AI credit and avoid timeouts).
+  const aiComplexity = () => {
+    setAiMenu(false);
+    const code = editor.current?.getValue() || "";
+    const s = langSolution();
+    const expected = s && (s.timeComplexity || s.tc)
+      ? <div className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-2 text-xs font-semibold text-emerald-400">🎯 Expected (optimal): ⏱ {s.timeComplexity || s.tc} | 💾 {s.spaceComplexity || s.sc || "?"}</div>
+      : null;
+    if (code.trim().length < 10) {
+      setAiPanel({ title: "📊 My Complexity", body: <div><div className="text-amber-400">Write some code first, then check its complexity.</div>{expected}</div> });
+      return;
+    }
+    setAiPanel({ title: "📊 My Complexity", body: <div><div className="text-slate-400">🤖 Checking your code…</div>{expected}</div> });
     api("/api/code/analyze-complexity", { method: "POST", json: { code, language: lang } })
       .then((d) => {
-        if (d?.timeComplexity && d?.spaceComplexity) {
-          setUserCx({ tc: d.timeComplexity, sc: d.spaceComplexity });
-          setOut((o) => [...o, { kind: "node", node: <div className="mt-2 flex gap-3 rounded-lg border border-violet-400/20 bg-violet-500/10 px-3 py-1.5 text-xs font-semibold"><span className="text-violet-300">📊 TC: {d.timeComplexity}</span><span className="text-amber-300">📊 SC: {d.spaceComplexity}</span></div> }]);
-        }
+        if (!d?.timeComplexity || !d?.spaceComplexity) throw new Error("");
+        setUserCx({ tc: d.timeComplexity, sc: d.spaceComplexity });
+        setAiPanel({ title: "📊 My Complexity", body: (
+          <div>
+            <div className="text-xs text-slate-400">Your {lang.toUpperCase()} code:</div>
+            <div className="mt-2 flex gap-2 text-sm font-bold"><span className="rounded-md bg-violet-500/15 px-2 py-1 text-violet-300">⏱ TC: {d.timeComplexity}</span><span className="rounded-md bg-amber-400/10 px-2 py-1 text-amber-300">💾 SC: {d.spaceComplexity}</span></div>
+            {expected}
+          </div>
+        ) });
       })
-      .catch(() => {});
+      .catch((e) => setAiPanel({ title: "📊 My Complexity", body: <div><div className="text-amber-400">{e instanceof Error && e.message ? e.message : "AI is busy right now. Please try again in a moment."}</div>{expected}</div> }));
   };
 
   const runResultLines = (d: any, submitMode = false): Line[] => {
@@ -280,7 +297,6 @@ function CodeEditor() {
     try {
       const d = await api("/api/code/run", { method: "POST", json: { source_code: code, language_id: langOf(lang).judge0Id, stdin } });
       setOut(runResultLines(d));
-      if (d?.success) analyze(code);
     } catch (e) { setOut([{ kind: "err", text: e instanceof Error ? e.message : "Connection failed." }]); }
     finally { setBusy(""); }
   };
@@ -302,7 +318,7 @@ function CodeEditor() {
   // tutorial examples are not on the server and get nothing.
   const finishAccepted = (p: Problem) => {
     if (p.id.startsWith("my-") || p.id.startsWith("example-")) return;
-    api("/api/coding-score/earn", { method: "POST", json: { problemId: p.id } }).then(showReward).catch(() => {});
+    api("/api/coding-score/earn", { method: "POST", json: { problemId: p.id, language: lang } }).then(showReward).catch(() => {});
   };
 
   const submit = async () => {
@@ -322,7 +338,6 @@ function CodeEditor() {
         setOut([{ kind: "node", node: <TcResults passed={!!d.passed} message={d.message} results={results} total={results.length} /> }]);
         addSubmission(who, p.id, { status: d.passed ? "accepted" : "wrong_answer", passed: !!d.passed, language: lang, passedCount, totalCount: results.length });
         setHistory(getSubmissions(who, p.id));
-        analyze(code);
         if (d.passed) { showReward(d); celebrate("small"); } // /api/code/submit already gave the reward
         return;
       }
@@ -331,7 +346,6 @@ function CodeEditor() {
       if (tcs.length === 0) {
         const d = await api("/api/code/run", { method: "POST", json: { source_code: code, language_id: judge0, stdin } });
         setOut(runResultLines(d, true));
-        if (d?.success) analyze(code);
         return;
       }
 
@@ -348,7 +362,6 @@ function CodeEditor() {
       const passedCount = results.filter((r) => r.passed).length;
       const allPassed = passedCount === results.length;
       setOut([{ kind: "node", node: <TcResults passed={allPassed} message={`${passedCount}/${results.length} test cases passed.`} results={results} total={results.length} /> }]);
-      analyze(code);
       addSubmission(who, p.id, { status: allPassed ? "accepted" : "wrong_answer", passed: allPassed, language: lang, passedCount, totalCount: results.length });
       setHistory(getSubmissions(who, p.id));
       if (allPassed) { finishAccepted(p); celebrate("small"); }
@@ -584,6 +597,7 @@ function CodeEditor() {
                           <button onClick={aiHints} className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-violet-500/15"><Lightbulb size={13} className="text-amber-400" /> Hints</button>
                           <button onClick={aiAlgo} className="flex w-full items-center gap-2 border-t border-white/10 px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-violet-500/15"><Network size={13} className="text-sky-400" /> Algorithm</button>
                           <button onClick={aiOptimal} className="flex w-full items-center gap-2 border-t border-white/10 px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-violet-500/15"><Code2 size={13} className="text-emerald-400" /> Optimal Solution</button>
+                          <button onClick={aiComplexity} className="flex w-full items-center gap-2 border-t border-white/10 px-3.5 py-2.5 text-left text-xs font-semibold hover:bg-violet-500/15"><span className="text-[13px] leading-none">📊</span> My Complexity</button>
                         </div>
                       </>
                     )}

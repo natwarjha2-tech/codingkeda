@@ -1,6 +1,6 @@
 /**
  * Unit tests — notification service (app/lib/notification.ts) [Phase 7, batch B]
- *   • createNotification — happy path, outbox, duplicate (P2002 + message), rethrow
+ *   • createNotification — happy path, no push queued, duplicate (P2002 + message), rethrow
  *   • getNotifications / getUnreadCount — cursor + unread count
  *   • markAsRead / markAllAsRead / deleteNotification / clearAllNotifications
  *   • event wrappers — notifyCourseEnrolled, notifyPaymentFailed, notifyAchievement,
@@ -58,22 +58,18 @@ const baseInput = {
 };
 
 describe("createNotification", () => {
-  it("creates the notification + outbox entry on the happy path", async () => {
+  it("creates the in-app notification on the happy path", async () => {
     mCreate.mockResolvedValue({ id: "n1" } as never);
-    mOutboxCreate.mockResolvedValue({ id: "o1" } as never);
-
     const res = await createNotification(baseInput as never);
     expect(res).toEqual({ id: "n1" });
-    expect(mOutboxCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ notificationId: "n1", status: "pending" }) })
-    );
   });
 
-  it("still returns the notification when outbox creation fails", async () => {
+  it("does not queue a phone push (push notifications are turned off)", async () => {
+    mOutboxCreate.mockClear();
     mCreate.mockResolvedValue({ id: "n2" } as never);
-    mOutboxCreate.mockRejectedValue(new Error("outbox down"));
     const res = await createNotification(baseInput as never);
     expect(res).toEqual({ id: "n2" });
+    expect(mOutboxCreate).not.toHaveBeenCalled();
   });
 
   it("returns null on a P2002 duplicate", async () => {

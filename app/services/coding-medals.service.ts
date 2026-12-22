@@ -13,6 +13,40 @@ export interface CodingCoinRecord {
 }
 export interface CodingSubmissionRecord {
   id: string; title: string; difficulty: string; language: string; passed: boolean; status: string; at: string;
+  /** "exercise" (lesson), "arena" (Code Arena) or "weekly" (weekly challenge). */
+  kind?: "exercise" | "arena" | "weekly";
+}
+
+const PRACTICE_LANGS = new Set(["c", "java", "python", "javascript"]);
+
+/**
+ * Save a Code Arena / weekly challenge solve for the "My Submissions" list
+ * (separate table: lesson XP, progress and leaderboards are not affected).
+ * The same solve sent twice within a minute is saved once. Never throws.
+ */
+export async function recordPracticeSubmission(input: {
+  userId: string; exerciseId: string; kind: "arena" | "weekly";
+  title: string; difficulty?: string | null; language?: string | null;
+}): Promise<void> {
+  try {
+    const language = input.language && PRACTICE_LANGS.has(input.language) ? input.language : null;
+    const recent = await prisma.practiceSubmission.findFirst({
+      where: {
+        userId: input.userId, exerciseId: input.exerciseId, kind: input.kind, language,
+        createdAt: { gte: new Date(Date.now() - 60_000) },
+      },
+      select: { id: true },
+    });
+    if (recent) return;
+    await prisma.practiceSubmission.create({
+      data: {
+        userId: input.userId, exerciseId: input.exerciseId, kind: input.kind,
+        title: input.title.slice(0, 200), difficulty: input.difficulty ?? null, language, passed: true,
+      },
+    });
+  } catch {
+    /* the list is a convenience: never fail the solve because of it */
+  }
 }
 /**
  * One solved coding problem (first solve). `lessonId`/`courseId` are set for lesson
@@ -148,18 +182,27 @@ export async function getCodingMedals(userId: string): Promise<CodingSummary> {
   return { badges, codingCoins, history, solved };
 }
 
-/** The student's recent code submissions (lesson exercises and the weekly challenge), newest first. */
+/** The student's recent code submissions (lesson exercises, Code Arena and weekly challenge solves), newest first. */
 export async function getCodingSubmissions(userId: string, take = 100): Promise<CodingSubmissionRecord[]> {
-  const rows = await prisma.exerciseSubmission.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-    take,
-    select: {
-      id: true, passed: true, status: true, language: true, createdAt: true,
-      exercise: { select: { title: true, difficulty: true } },
-    },
-  });
-  return rows.map((r) => ({
+  const [rows, practice] = await Promise.all([
+    prisma.exerciseSubmission.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take,
+      select: {
+        id: true, passed: true, status: true, language: true, createdAt: true,
+        exercise: { select: { title: true, difficulty: true } },
+      },
+    }),
+    // Code Arena + weekly challenge solves (separate table, see recordPracticeSubmission).
+    prisma.practiceSubmission.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take,
+      select: { id: true, kind: true, title: true, difficulty: true, language: true, passed: true, createdAt: true },
+    }),
+  ]);
+  const lesson: CodingSubmissionRecord[] = rows.map((r) => ({
     id: r.id,
     title: r.exercise?.title ?? "Coding exercise",
     difficulty: r.exercise?.difficulty ?? "",
@@ -167,5 +210,17 @@ export async function getCodingSubmissions(userId: string, take = 100): Promise<
     passed: r.passed,
     status: r.status,
     at: r.createdAt.toISOString(),
+    kind: "exercise",
   }));
+  const other: CodingSubmissionRecord[] = practice.map((r) => ({
+    id: r.id,
+    title: r.title,
+    difficulty: r.difficulty ?? "",
+    language: r.language ?? "",
+    passed: r.passed,
+    status: "accepted",
+    at: r.createdAt.toISOString(),
+    kind: r.kind === "weekly" ? "weekly" : "arena",
+  }));
+  return [...lesson, ...other].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, take);
 }

@@ -26,7 +26,7 @@ const PHONE_RE = /^\+?[0-9 ()\-]{7,20}$/;
 const TEAM_EMAIL =
   process.env.SCHOOL_LEADS_EMAIL ||
   process.env.SUPPORT_EMAIL ||
-  "codingkidaiscooking@gmail.com";
+  "support@codingkida.com";
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) =>

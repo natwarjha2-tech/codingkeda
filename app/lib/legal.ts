@@ -11,8 +11,8 @@ export const LEGAL = {
   cin: "U85499UW2026PTC257319",
   gstin: "09AAOCC1529R1ZX",
   address: "B-128, First Floor, Sector-2, Noida, Gautam Buddha Nagar, Uttar Pradesh 201301, India",
-  supportEmail: "codingkidaiscooking@gmail.com",
-  privacyEmail: "codingkidaiscooking@gmail.com",
+  supportEmail: "support@codingkida.com",
+  privacyEmail: "support@codingkida.com",
   phone: "+91 92205 88872",
   /** Grievance Officer (IT Rules 2021) — also the contact for DPDP requests. */
   grievanceOfficer: "Seema Kumari",

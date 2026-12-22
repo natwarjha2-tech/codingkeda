@@ -10,7 +10,7 @@ export const CODO_OFFLINE =
   "📶 Codo couldn't reach CodingKida. Please check your internet connection and ask again.";
 export const CODO_DOWN =
   "🛠️ CodingKida is having a technical problem right now. It's not your fault. Please try again in a few minutes. " +
-  "If this keeps happening, please write to CodingKida support at codingkidaiscooking@gmail.com.";
+  "If this keeps happening, please write to CodingKida support at support@codingkida.com.";
 
 export function codoErrorText(e: unknown): string {
   if (e instanceof ApiError) {

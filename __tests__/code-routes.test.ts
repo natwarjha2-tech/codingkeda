@@ -379,35 +379,53 @@ describe("POST /api/code/compile-check", () => {
 // POST /api/code/analyze-complexity
 // ─────────────────────────────────────────────────────────────
 describe("POST /api/code/analyze-complexity", () => {
+  // Each test uses different code: answers are cached by code + language.
+  it("401 without a token (it spends AI credit)", async () => {
+    const res = await analyzeRoute(makeReq({ code: "for i in range(1): print(i)", language: "python" }));
+    expect(res.status).toBe(401);
+  });
+
   it("400 when the code is too short", async () => {
-    const res = await analyzeRoute(makeReq({ code: "x", language: "python" }));
+    const res = await analyzeRoute(makeReq({ code: "x", language: "python" }, freshToken()));
     expect(res.status).toBe(400);
   });
 
   it("503 when Gemini is not configured", async () => {
     mGeminiCfg.mockReturnValue(false);
-    const res = await analyzeRoute(makeReq({ code: "for i in range(10): print(i)", language: "python" }));
+    const res = await analyzeRoute(makeReq({ code: "for i in range(10): print(i)", language: "python" }, freshToken()));
     expect(res.status).toBe(503);
   });
 
   it("returns time & space complexity on success", async () => {
     mGeminiJSON.mockResolvedValue({ timeComplexity: "O(n)", spaceComplexity: "O(1)" } as never);
-    const res = await analyzeRoute(makeReq({ code: "for i in range(n): print(i)", language: "python" }));
+    const res = await analyzeRoute(makeReq({ code: "for i in range(n): print(i)", language: "python" }, freshToken()));
     const body = await readJson(res);
     expect(res.status).toBe(200);
     expect(body.timeComplexity).toBe("O(n)");
     expect(body.spaceComplexity).toBe("O(1)");
   });
 
+  it("the same code is answered from the cache without a second AI call", async () => {
+    mGeminiJSON.mockResolvedValue({ timeComplexity: "O(n^2)", spaceComplexity: "O(1)" } as never);
+    const code = "for i in range(n):\n    for j in range(n): print(i, j)";
+    await analyzeRoute(makeReq({ code, language: "python" }, freshToken()));
+    const res = await analyzeRoute(makeReq({ code: code + "\n\n   ", language: "python" }, freshToken()));
+    const body = await readJson(res);
+    expect(res.status).toBe(200);
+    expect(body.timeComplexity).toBe("O(n^2)");
+    expect(body.cached).toBe(true);
+    expect(mGeminiJSON).toHaveBeenCalledTimes(1);
+  });
+
   it("503 when the AI returns an incomplete result", async () => {
     mGeminiJSON.mockResolvedValue(null as never);
-    const res = await analyzeRoute(makeReq({ code: "for i in range(n): print(i)", language: "python" }));
+    const res = await analyzeRoute(makeReq({ code: "while n > 0: n = n // 2", language: "python" }, freshToken()));
     expect(res.status).toBe(503);
   });
 
   it("500 when the AI call throws", async () => {
     mGeminiJSON.mockRejectedValue(new Error("ai down"));
-    const res = await analyzeRoute(makeReq({ code: "for i in range(n): print(i)", language: "python" }));
+    const res = await analyzeRoute(makeReq({ code: "print(sum(range(n)))", language: "python" }, freshToken()));
     expect(res.status).toBe(500);
   });
 });

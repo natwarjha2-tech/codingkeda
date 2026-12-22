@@ -1,49 +1,9 @@
 import crypto from "crypto";
 import { PUZZLE_QUESTIONS, type PuzzleQuestion } from "./questions";
+import { PUZZLE_CONTEST } from "./config";
 
-/**
- * Laptop contest puzzle (/puzzle) — settings and server-side timing.
- *
- * Winner rules (shown on the page and in the Terms):
- *   1. Most correct answers.
- *   2. Tie → least time taken, measured by the SERVER in milliseconds
- *      (from handing out the questions to pressing Submit; registering is not counted).
- *   3. Still tied → those students get one more CodingKida challenge to decide the winner.
- *
- * Every date and text the page shows comes from here (edit here only).
- */
-export const PUZZLE_CONTEST = {
-  prize: "Laptop",
-  questionCount: 5,
-  /** Entries accepted from (IST). */
-  startsAt: "2026-12-25T00:00:00+05:30",
-  /** Entries accepted until (IST). Leaves a week for a tie-break challenge before the announcement. */
-  closesAt: "2027-03-24T23:59:59+05:30",
-  /** Winner announced on (IST). */
-  announceOn: "2027-03-31T00:00:00+05:30",
-} as const;
-
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-export const CONTEST_DATES = {
-  start: fmtDate(PUZZLE_CONTEST.startsAt),
-  close: fmtDate(PUZZLE_CONTEST.closesAt),
-  announce: fmtDate(PUZZLE_CONTEST.announceOn),
-};
-
-/** "open" between the start and close dates. PUZZLE_ALWAYS_OPEN=1 (server env) opens it early for testing. */
-export function contestState(now = Date.now()): "not_started" | "open" | "closed" {
-  if (process.env.PUZZLE_ALWAYS_OPEN === "1") return "open";
-  if (now < Date.parse(PUZZLE_CONTEST.startsAt)) return "not_started";
-  if (now > Date.parse(PUZZLE_CONTEST.closesAt)) return "closed";
-  return "open";
-}
-
-/** Home page banner: shown until a week after the result is announced. */
-export function showContestBanner(now = Date.now()): boolean {
-  if (process.env.PUZZLE_ALWAYS_OPEN === "1") return true;
-  return now <= Date.parse(PUZZLE_CONTEST.announceOn) + 7 * 24 * 60 * 60 * 1000;
-}
+/** Puzzle competition — questions, answers and server-side timing (server only). Settings live in ./config. */
+export * from "./config";
 
 // ── Signed tokens (no database row until a registered student submits) ─────────────
 // start  token: which questions (and option order) were handed out, and when (ms).

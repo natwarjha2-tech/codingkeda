@@ -23,7 +23,8 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 
 jest.mock("@/app/lib/prisma", () => ({
   prisma: {
-    surveyResponse: { create: jest.fn() },
+    // findFirst resolves undefined → no earlier rating, so the route creates a new one.
+    surveyResponse: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
     userCoins: { findUnique: jest.fn() },
     coinTransaction: { findMany: jest.fn() },
     userDiscount: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn() },

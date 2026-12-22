@@ -8,7 +8,7 @@ import { logger } from "@/app/lib/logger";
  * POST /api/school-inquiries — "Request a demo" form on /for-schools.
  *
  * Validates the form, then emails the team (SCHOOL_LEADS_EMAIL, else
- * SUPPORT_EMAIL, else codingkidaiscooking@gmail.com) and sends a confirmation to the
+ * SUPPORT_EMAIL, else support@codingkida.com) and sends a confirmation to the
  * requester. Nothing is written to the database yet: a SchoolInquiry table
  * needs approval first. If the team email cannot be sent, the request fails,
  * so a lead is never silently lost.
@@ -16,7 +16,7 @@ import { logger } from "@/app/lib/logger";
 
 const limiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 5 }); // 5 per hour per IP
 
-const TEAM_EMAIL = process.env.SCHOOL_LEADS_EMAIL || process.env.SUPPORT_EMAIL || "codingkidaiscooking@gmail.com";
+const TEAM_EMAIL = process.env.SCHOOL_LEADS_EMAIL || process.env.SUPPORT_EMAIL || "support@codingkida.com";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));

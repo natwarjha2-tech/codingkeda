@@ -6,7 +6,7 @@
  * 
  * Features:
  * - Idempotent creation (DB unique constraint on [userId, idempotencyKey])
- * - Outbox pattern for reliable delivery
+ * - In-app only (phone push notifications are turned off; no outbox entries)
  * - Cursor-based sync for clients
  * - User-scoped access (all queries filtered by userId)
  */
@@ -23,8 +23,7 @@ import {
 // ═══════════════════════════════════════════════════════
 
 /**
- * Create a notification for a user (idempotent).
- * Also creates an outbox entry for push delivery.
+ * Create a notification for a user (idempotent). Shown in the app's notification list.
  * Returns the notification or null if duplicate.
  */
 export async function createNotification(
@@ -47,18 +46,9 @@ export async function createNotification(
       },
     });
 
-    // Create outbox entry for push delivery (non-blocking if fails)
-    try {
-      await prisma.notificationOutbox.create({
-        data: {
-          notificationId: notification.id,
-          userId: input.userId,
-          status: "pending",
-        },
-      });
-    } catch {
-      // Outbox creation failure should not fail notification creation
-    }
+    // In-app notifications only: phone push notifications are turned off (22 Dec 2026),
+    // so no push-delivery (outbox) entry is created. Students see it in the app's
+    // notification list the next time they open it.
 
     return { id: notification.id };
   } catch (err: unknown) {

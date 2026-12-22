@@ -16,7 +16,7 @@ const pretty = (d: string) => (d.length === 12 && d.startsWith("91") ? `+91 ${d.
 
 export default function HelpPage() {
   const [wa, setWa] = useState("");
-  const [email, setEmail] = useState("codingkidaiscooking@gmail.com");
+  const [email, setEmail] = useState("support@codingkida.com");
   const [open, setOpen] = useState<number | null>(null);
 
   useEffect(() => {

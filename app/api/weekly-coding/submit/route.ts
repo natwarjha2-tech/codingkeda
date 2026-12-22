@@ -5,7 +5,8 @@ import { apiSuccess, apiError } from "@/app/lib/response";
 import { checkParentConsent } from "@/app/services/parent-consent.service";
 import { createRateLimiter } from "@/app/lib/rate-limit";
 import { logger } from "@/app/lib/logger";
-import { executeCode, isExecutionAvailable, VALID_LANGUAGE_IDS, MAX_SOURCE_CODE_SIZE } from "@/app/lib/code-runner";
+import { executeCode, isExecutionAvailable, VALID_LANGUAGE_IDS, MAX_SOURCE_CODE_SIZE, LANGUAGE_NAMES } from "@/app/lib/code-runner";
+import { recordPracticeSubmission } from "@/app/services/coding-medals.service";
 import { notifyWeeklyMedal } from "@/app/lib/notification";
 import { XP_REWARDS } from "@/app/services/xp.service";
 import { currentWeek, weeklyExercise, awardWeekly, weekLabel, istDateLabel } from "@/app/services/weekly-coding.service";
@@ -77,6 +78,11 @@ export async function POST(req: NextRequest) {
     let rank: number | null = null;
     let medal: { key: string; label: string; icon: string } | null = null;
     if (allPassed) {
+      // Every passing weekly solve goes into "My Submissions" (separate table).
+      await recordPracticeSubmission({
+        userId: user!.userId, exerciseId, kind: "weekly",
+        title: ex.title, difficulty: ex.difficulty, language: LANGUAGE_NAMES[languageId] ?? null,
+      });
       const courseId = ex.lesson?.module?.courseId ?? null;
       const r = await awardWeekly(user!.userId, week.key, ex.title, courseId);
       if (r) {

@@ -6,6 +6,7 @@ import { apiError, apiSuccess } from "@/app/lib/response";
 import { isGuestRole } from "@/app/lib/guest";
 import { logger } from "@/app/lib/logger";
 import { PUZZLE_CONTEST, scoreFinished } from "@/app/lib/puzzle/contest";
+import { currentContestState, noteNewParticipant } from "@/app/lib/puzzle/participants";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,8 @@ export async function POST(req: NextRequest) {
   const r = scoreFinished(body?.finishToken);
   if ("error" in r) return apiError(400, r.error);
   if (r.finishedAt < Date.parse(PUZZLE_CONTEST.startsAt) && process.env.PUZZLE_ALWAYS_OPEN !== "1") return apiError(400, "The contest hadn't started when these answers were given.");
-  if (r.finishedAt > Date.parse(PUZZLE_CONTEST.closesAt) && process.env.PUZZLE_ALWAYS_OPEN !== "1") return apiError(400, "These answers were given after the contest closed.");
+  // After the close date entries are still accepted until the minimum number of students has taken part.
+  if (r.finishedAt > Date.parse(PUZZLE_CONTEST.closesAt) && (await currentContestState(r.finishedAt)) === "closed") return apiError(400, "These answers were given after the contest closed.");
 
   try {
     const existing = await prisma.puzzleEntry.findUnique({ where: { userId: user.userId }, select: entrySelect });
@@ -52,6 +54,7 @@ export async function POST(req: NextRequest) {
       },
       select: entrySelect,
     });
+    noteNewParticipant();
     logger.info("puzzle", "entry_saved", { score: r.score });
     return apiSuccess({ alreadySubmitted: false, entry }, 201);
   } catch (err) {

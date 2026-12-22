@@ -28,6 +28,7 @@ model User {
   student              Student?
   quizAttempts         QuizAttempt[]
   exerciseSubmissions  ExerciseSubmission[]
+  practiceSubmissions  PracticeSubmission[]
   weeklyStreakAttempts WeeklyStreakAttempt[]
   coins                UserCoins?
   coinTransactions     CoinTransaction[]
@@ -402,6 +403,25 @@ model QuizAttempt {
   @@index([courseId])
   @@index([lessonId])
   @@index([userId, lessonId]) // Composite: achievements + leaderboard queries
+}
+
+/// Code Arena and weekly challenge solves, shown in the student's "My Submissions" list.
+/// Kept apart from ExerciseSubmission on purpose: lesson XP, course progress and the
+/// exercise leaderboards count ExerciseSubmission, and must not change. No link to
+/// Exercise, so deleting a problem never removes a student's history.
+model PracticeSubmission {
+  id         String   @id @default(uuid())
+  userId     String
+  exerciseId String? // the problem's id at the time (no foreign key, see above)
+  kind       String // "arena" | "weekly"
+  title      String
+  difficulty String?
+  language   String?
+  passed     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model ExerciseSubmission {
