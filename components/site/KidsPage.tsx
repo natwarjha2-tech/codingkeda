@@ -3,31 +3,33 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { kidsFont } from "@/app/lib/fonts";
 
-/** Shared frame for the bright public pages: navbar, cream background, footer. */
+/** Shared frame for the bright public pages: light navbar, soft background, footer with a "start free" band. */
 export default function KidsPage({ children }: { children: ReactNode }) {
   return (
-    <main className={`${kidsFont.className} min-h-screen bg-[#FFFBF5] text-[#1E1B4B]`}>
-      <Navbar />
+    <main className={`${kidsFont.className} ck-site min-h-screen text-[#1E1B4B]`}>
+      <Navbar variant="light" />
       <div className="pt-16">{children}</div>
-      <Footer />
+      <Footer cta />
     </main>
   );
 }
 
-/** Big friendly page header used at the top of each public page. */
-export function PageHeader({ badge, title, text, tint = "from-[#EDE9FE] via-[#FFF7E6] to-[#E0F2FE]" }: {
-  badge?: string; title: ReactNode; text?: ReactNode; tint?: string;
+/** Page header used at the top of each public page: soft colour mesh, dot grid, eyebrow, big title. */
+export function PageHeader({ badge, title, text, tint }: {
+  badge?: string; title: ReactNode; text?: ReactNode;
+  /** Optional Tailwind gradient (e.g. "from-[#FEF3C7] via-[#FFFBF5] to-[#EDE9FE]") laid over the mesh. */
+  tint?: string;
 }) {
   return (
-    <section className={`relative overflow-hidden bg-gradient-to-br ${tint} px-5 py-14 md:py-20`}>
-      <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/50" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-20 -left-10 w-56 h-56 rounded-full bg-[#FFD84D]/30" />
-      <div className="relative max-w-5xl mx-auto text-center">
-        {badge && (
-          <span className="inline-block rounded-full bg-white px-4 py-1.5 text-sm font-black text-[#6D28D9] border-2 border-[#DDD6FE]">{badge}</span>
-        )}
-        <h1 className="mt-4 text-4xl md:text-6xl font-black leading-tight text-[#1E1B4B]">{title}</h1>
-        {text && <p className="mt-4 text-lg md:text-xl text-[#4B5563] max-w-3xl mx-auto">{text}</p>}
+    <section className="ck-mesh relative overflow-hidden px-5 pt-14 pb-14 md:pt-20 md:pb-20">
+      {tint && <div aria-hidden className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${tint} opacity-60`} />}
+      <div aria-hidden className="ck-dots ck-fade-mask pointer-events-none absolute inset-0" />
+      <div aria-hidden className="pointer-events-none absolute -top-24 right-[8%] h-72 w-72 rounded-full bg-[#C4B5FD]/40 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 left-[6%] h-64 w-64 rounded-full bg-[#FDE68A]/50 blur-3xl" />
+      <div className="relative mx-auto max-w-5xl text-center">
+        {badge && <span className="ck-eyebrow">{badge}</span>}
+        <h1 className="mt-5 text-4xl font-black leading-[1.08] text-[#1E1B4B] md:text-6xl">{title}</h1>
+        {text && <p className="mx-auto mt-5 max-w-3xl text-lg leading-relaxed text-[#5B5F77] md:text-xl">{text}</p>}
       </div>
     </section>
   );

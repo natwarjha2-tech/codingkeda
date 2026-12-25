@@ -21,7 +21,12 @@ const links = [
   { label: "Pricing",       href: "/pricing" },
 ];
 
-export default function Navbar() {
+/**
+ * variant "light": white glass bar for the bright public website (home + KidsPage pages).
+ * variant "dark" (default): unchanged look for the admin pages, /dashboard and /profile.
+ */
+export default function Navbar({ variant = "dark" }: { variant?: "dark" | "light" } = {}) {
+  const L = variant === "light";
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -114,14 +119,18 @@ export default function Navbar() {
 
 
   return (
-    <nav className={`fixed top-0 w-full z-50 border-b border-white/8 transition-all duration-300 ${scrolled ? "bg-[#0f0f1a]/98" : "bg-[#0f0f1a]/85"} backdrop-blur-xl ${hidden ? "-translate-y-full" : "translate-y-0"}`}>
+    <nav className={`fixed top-0 w-full z-50 transition-all duration-300 backdrop-blur-xl ${
+      L
+        ? `border-b ${scrolled ? "bg-white/90 border-[#ECE8F8] shadow-[0_8px_30px_-18px_rgba(76,29,149,0.35)]" : "bg-white/70 border-transparent"}`
+        : `border-b border-white/8 ${scrolled ? "bg-[#0f0f1a]/98" : "bg-[#0f0f1a]/85"}`
+    } ${hidden ? "-translate-y-full" : "translate-y-0"}`}>
       <div className="px-4 md:px-10 flex items-center h-16 gap-4 relative">
         {/* MOBILE: Hamburger + Logo (left) */}
         <div className="flex md:hidden items-center gap-2">
-          <button className="text-white p-1" onClick={() => setOpen(!open)} aria-label="Menu">
+          <button className={`${L ? "text-[#1E1B4B]" : "text-white"} p-1`} onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <Link href="/" className="flex items-center gap-1.5 font-extrabold text-sm text-white">
+          <Link href="/" className={`flex items-center gap-1.5 font-extrabold text-sm ${L ? "text-[#1E1B4B]" : "text-white"}`}>
             <Image src="/logo.jpg" alt="CodingKida" width={26} height={26} className="rounded-md object-contain" />
             <span>Coding<span style={{color:"#ef4444"}}>K</span><span style={{color:"#f59e0b"}}>i</span><span style={{color:"#22c55e"}}>d</span>a</span>
           </Link>
@@ -144,34 +153,41 @@ export default function Navbar() {
             </Link>
           ) : (
             <button onClick={() => openAuthModal()}
-              className="text-xs font-semibold text-white bg-purple-600 px-3.5 py-2 rounded-lg whitespace-nowrap">
+              className={`text-xs font-semibold text-white bg-purple-600 px-3.5 py-2 whitespace-nowrap ${L ? "rounded-xl shadow-[0_6px_16px_-6px_rgba(124,58,237,0.6)]" : "rounded-lg"}`}>
               Login/Register
             </button>
           )}
         </div>
 
         {/* DESKTOP: Logo (left) — UNCHANGED */}
-        <Link href="/" className="hidden md:flex items-center gap-2 font-extrabold text-xl text-white flex-shrink-0">
-          <Image src="/logo.jpg" alt="CodingKida" width={36} height={36} className="rounded-md object-contain" />
+        <Link href="/" className={`hidden md:flex items-center gap-2 font-extrabold text-xl flex-shrink-0 ${L ? "text-[#1E1B4B]" : "text-white"}`}>
+          <Image src="/logo.jpg" alt="CodingKida" width={36} height={36} className={`rounded-md object-contain ${L ? "shadow-sm ring-1 ring-[#ECE8F8]" : ""}`} />
           <span>Coding<span style={{color:"#ef4444"}}>K</span><span style={{color:"#f59e0b"}}>i</span><span style={{color:"#22c55e"}}>d</span>a</span>
         </Link>
 
         {/* Search Bar - near logo */}
         <div className="hidden xl:flex ml-2">
-          <SearchBar placeholder="Search for courses..." className="max-w-xs w-64" />
+          <SearchBar placeholder="Search for courses..." className="max-w-xs w-64" tone={L ? "light" : "dark"} />
         </div>
 
         {/* Nav links - centered */}
-        <div className="hidden md:flex items-center gap-4 lg:gap-6 ml-4 lg:ml-8">
-          {links.map((l) => (
-            <Link key={l.label} href={l.href}
-              className={`text-sm font-medium transition-colors whitespace-nowrap ${pathname === l.href ? "text-white" : "text-slate-400 hover:text-white"}`}
-            >
-              {l.label}
-            </Link>
-          ))}
+        <div className={`hidden md:flex items-center ml-4 lg:ml-8 ${L ? "gap-1 lg:gap-1.5" : "gap-4 lg:gap-6"}`}>
+          {links.map((l) => {
+            const active = pathname === l.href || (l.href !== "/" && pathname?.startsWith(`${l.href}/`));
+            return (
+              <Link key={l.label} href={l.href}
+                className={L
+                  ? `rounded-full px-3.5 py-2 text-sm font-bold transition-colors whitespace-nowrap ${active ? "bg-[#F1ECFE] text-[#6D28D9]" : "text-[#4B4F6B] hover:bg-[#F6F3FF] hover:text-[#1E1B4B]"}`
+                  : `text-sm font-medium transition-colors whitespace-nowrap ${pathname === l.href ? "text-white" : "text-slate-400 hover:text-white"}`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
           <Link href="/download"
-            className="hidden lg:flex text-slate-400 hover:text-white text-sm font-medium transition-colors whitespace-nowrap items-center gap-1.5">
+            className={L
+              ? "hidden lg:flex rounded-full px-3.5 py-2 text-[#4B4F6B] hover:bg-[#F6F3FF] hover:text-[#1E1B4B] text-sm font-bold transition-colors whitespace-nowrap items-center gap-1.5"
+              : "hidden lg:flex text-slate-400 hover:text-white text-sm font-medium transition-colors whitespace-nowrap items-center gap-1.5"}>
             <span>⬇</span> App
           </Link>
         </div>
@@ -195,7 +211,7 @@ export default function Navbar() {
                   )}
                 </button>
                 {profileDropdown && (
-                  <div className="absolute right-0 mt-2 w-56 bg-[#16213e] border border-white/10 rounded-xl shadow-xl overflow-hidden z-50">
+                  <div className={`absolute right-0 mt-2 w-56 bg-[#16213e] border border-white/10 rounded-xl shadow-xl overflow-hidden z-50 ${L ? "ck-navmenu-light" : ""}`}>
                     {/* User Info Header */}
                     <div className="px-4 py-3 border-b border-white/8">
                       <p className="text-sm font-semibold text-white truncate">{userInitial === "U" ? "User" : `${userInitial}...`}</p>
@@ -274,7 +290,7 @@ export default function Navbar() {
                   Login <ChevronDown size={15} className={`transition-transform ${loginDropdown ? "rotate-180" : ""}`} />
                 </button>
                 {loginDropdown && (
-                  <div className="absolute right-0 top-full mt-2 w-48 bg-[#16213e] border border-white/10 rounded-xl shadow-xl overflow-hidden z-50">
+                  <div className={`absolute right-0 top-full mt-2 w-48 bg-[#16213e] border border-white/10 rounded-xl shadow-xl overflow-hidden z-50 ${L ? "ck-navmenu-light" : ""}`}>
                     <button onClick={() => { setLoginDropdown(false); setAuthSignup(false); setDesktopAuthOpen(true); }}
                       className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors text-left">
                       <User size={16} className="text-purple-400" /> Student Login
@@ -294,11 +310,11 @@ export default function Navbar() {
 
       {/* Mobile Menu — Portal (full screen overlay, works on all pages) */}
       {open && mounted && createPortal(
-        <div className="md:hidden fixed inset-x-0 top-16 bottom-0 z-[9999] bg-[#0f0f1a] overflow-y-auto">
+        <div className={`md:hidden fixed inset-x-0 top-16 bottom-0 z-[9999] bg-[#0f0f1a] overflow-y-auto ${L ? "ck-navmenu-light ck-navmenu-sheet" : ""}`}>
           <div className="px-5 py-4 flex flex-col gap-4">
             {/* Search inside menu */}
             <div className="pb-3 border-b border-white/8">
-              <SearchBar placeholder="Search for courses..." className="w-full" />
+              <SearchBar placeholder="Search for courses..." className="w-full" tone={L ? "light" : "dark"} />
             </div>
 
             {links.map((l) => (

@@ -5,7 +5,7 @@ import { requireSuperAdmin } from "@/app/lib/middleware";
 import { apiSuccess, apiError } from "@/app/lib/response";
 
 const ALLOWED_TYPES = ["video/mp4", "video/quicktime", "video/x-msvideo"];
-const MAX_SIZE = 500 * 1024 * 1024; // 500MB
+const MAX_SIZE = 1024 * 1024 * 1024; // 1GB (uploaded straight to S3, not through this server)
 
 /**
  * POST /api/admin/demo-video
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
   if (!fileName || !fileType) return apiError(400, "fileName and fileType are required.");
   if (!ALLOWED_TYPES.includes(fileType)) return apiError(400, "Only MP4, MOV, AVI video files allowed.");
-  if (fileSize && fileSize > MAX_SIZE) return apiError(400, "File too large. Max 500MB.");
+  if (fileSize && fileSize > MAX_SIZE) return apiError(400, "File too large. Max 1GB.");
 
   const timestamp = Date.now();
   const cleanName = fileName.replace(/[^a-zA-Z0-9.-]/g, "-").toLowerCase();

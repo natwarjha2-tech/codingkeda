@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getSocialProof } from "@/app/services/social-proof.service";
+import SectionHeading from "@/components/site/SectionHeading";
 
 const stars = (v: number) => {
   const full = Math.round(v);
@@ -19,10 +20,10 @@ export default async function StudentVoices() {
   if (p.ratingCount === 0 && p.reviews.length === 0) return null;
 
   return (
-    <section id="reviews" className="px-5 py-16 md:py-20 bg-[#F5F3FF]">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-center text-3xl md:text-5xl font-black text-[#1E1B4B]">Kids love learning here 💜</h2>
-        <p className="mt-3 text-center text-lg text-[#6B7280]">What students say after their lessons.</p>
+    <section id="reviews" className="ck-reveal relative overflow-hidden px-5 py-16 md:py-24 bg-gradient-to-b from-[#F5F3FF] to-[#FCFBFF]">
+      <div aria-hidden className="ck-dots ck-fade-mask pointer-events-none absolute inset-0" />
+      <div className="relative max-w-6xl mx-auto">
+        <SectionHeading eyebrow="💜 Reviews" title={<>Kids <span className="ck-gradient-text">love</span> learning here</>} text="What students say after their lessons." />
 
         {/* Rating summary: one centred strip under the title (like Google / Trustpilot) */}
         {p.ratingCount > 0 && (

@@ -46,49 +46,52 @@ export default function HomeHero({ stats, nextLive, weeklyTitle }: {
     : [];
 
   return (
-    <section id="hero" className="relative overflow-hidden pt-24 pb-10 md:pt-28 md:pb-14 px-5">
-      {/* playful background shapes */}
-      <div aria-hidden className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#FFD84D]/40 blur-2xl" />
-      <div aria-hidden className="pointer-events-none absolute top-40 -right-20 w-96 h-96 rounded-full bg-[#8B5CF6]/20 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/3 w-72 h-72 rounded-full bg-[#38BDF8]/20 blur-3xl" />
+    <section id="hero" className="ck-mesh relative overflow-hidden pt-24 pb-12 md:pt-32 md:pb-16 px-5">
+      {/* soft colour glows + dot grid */}
+      <div aria-hidden className="ck-dots ck-fade-mask pointer-events-none absolute inset-0" />
+      <div aria-hidden className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#FDE68A]/50 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute top-32 -right-24 w-[28rem] h-[28rem] rounded-full bg-[#A78BFA]/30 blur-3xl" />
 
-      <div className="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
+      <div className="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-12 lg:gap-14 items-center">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white border-2 border-[#FFD84D] px-4 py-1.5 text-sm font-extrabold text-[#B45309] shadow-sm">
-            <Sparkles size={15} /> Coding for Class 1 to 12 · Free to start
+          <span className="ck-eyebrow">
+            <Sparkles size={14} className="text-[#F59E0B]" /> Coding for Class 1 to 12 · Free to start
           </span>
 
-          <h1 className="mt-4 text-4xl md:text-[3.4rem] font-black leading-[1.08] text-[#1E1B4B]">
-            Kids learn coding the{" "}
-            <span className="relative inline-block text-[#7C3AED]">
-              fun way
-              <svg aria-hidden viewBox="0 0 200 12" className="absolute left-0 -bottom-2 w-full h-3 text-[#FFB020]">
+          <h1 className="mt-5 text-[2.6rem] sm:text-5xl md:text-[3.9rem] font-black leading-[1.04] text-[#1E1B4B]">
+            Kids learn coding{" "}
+            <span className="relative inline-block whitespace-nowrap">
+              <span className="ck-gradient-text">the fun way</span>
+              <svg aria-hidden viewBox="0 0 200 12" className="absolute left-0 -bottom-2 w-full h-3 text-[#FBBF24]">
                 <path d="M2 9 Q 50 1 100 7 T 198 5" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
               </svg>
             </span>{" "}
             🚀
           </h1>
 
-          <p className="mt-5 text-lg md:text-xl text-[#4B5563] max-w-xl leading-relaxed">
+          <p className="mt-6 text-lg md:text-xl text-[#5B5F77] max-w-xl leading-relaxed">
             Short videos, quizzes and real coding. Win <b className="text-[#B45309]">medals 🥇</b>, <b className="text-[#B45309]">coins 🪙</b> and{" "}
             <b className="text-[#7C3AED]">XP ⭐</b> while you learn.
           </p>
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/free-learning" data-codo="Hi, I'm Codo! 👋 Tap here to start learning for free!" className="rounded-2xl bg-[#22C55E] px-7 py-4 text-base md:text-lg font-extrabold text-white border-b-[6px] border-[#15803D] hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-all">
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/free-learning" data-codo="Hi, I'm Codo! 👋 Tap here to start learning for free!" className="ck-btn ck-btn-green text-base md:text-lg">
               Start free 🎈
             </Link>
-            <Link href="/courses" data-codo="Python, Java, C, AI and more! Tap to see all our courses 📚" className="rounded-2xl bg-[#7C3AED] px-7 py-4 text-base md:text-lg font-extrabold text-white border-b-[6px] border-[#5B21B6] hover:brightness-110 active:translate-y-0.5 active:border-b-2 transition-all">
+            <Link href="/courses" data-codo="Python, Java, C, AI and more! Tap to see all our courses 📚" className="ck-btn ck-btn-primary text-base md:text-lg">
               Explore courses 📚
             </Link>
+            <button onClick={() => scrollTo("demo-video")} className="ck-btn ck-btn-ghost text-base md:text-lg">
+              <PlayCircle size={20} className="text-[#EF4444]" /> Watch demo
+            </button>
           </div>
 
           {/* Class picker, right in the first screen */}
-          <div className="mt-6">
-            <p className="text-sm font-black text-[#6B7280]">Which class are you in?</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-8">
+            <p className="text-xs font-black uppercase tracking-[0.1em] text-[#8B87A8]">Which class are you in?</p>
+            <div className="mt-3 flex flex-wrap gap-2">
               {CLASSES.map((c) => (
-                <button key={c.label} onClick={() => setSurveyOpen(true)} className={`${c.cls} rounded-full border-2 border-b-4 px-4 py-2 text-sm font-black hover:-translate-y-0.5 transition-transform`}>
+                <button key={c.label} onClick={() => setSurveyOpen(true)} className={`${c.cls} rounded-full border px-4 py-2 text-sm font-black shadow-sm transition hover:-translate-y-0.5 hover:shadow-md`}>
                   {c.e} {c.label}
                 </button>
               ))}
@@ -98,18 +101,15 @@ export default function HomeHero({ stats, nextLive, weeklyTitle }: {
           {/* Live pills */}
           <div className="mt-5 flex flex-wrap gap-2 text-sm font-extrabold">
             {nextLive && (
-              <Link href={`/live-classes/${nextLive.id}`} className="inline-flex items-center gap-2 rounded-full bg-[#FFE4E6] px-4 py-2 text-[#BE123C] border-2 border-[#FDA4AF]">
-                <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-pulse" />
+              <Link href={`/live-classes/${nextLive.id}`} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[#BE123C] ring-1 ring-[#FECDD3] shadow-sm hover:ring-[#FDA4AF]">
+                <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#F87171] opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#EF4444]" /></span>
                 {nextLive.status === "live" ? "Live now: " : "Next live class: "}
                 <span className="max-w-[12rem] truncate">{nextLive.title || "Coding class"}</span>
               </Link>
             )}
-            <Link href="/weekly-challenge" className="inline-flex items-center gap-2 rounded-full bg-[#FFEDD5] px-4 py-2 text-[#C2410C] border-2 border-[#FDBA74]">
+            <Link href="/weekly-challenge" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[#C2410C] ring-1 ring-[#FED7AA] shadow-sm hover:ring-[#FDBA74]">
               🔥 This week: <span className="max-w-[12rem] truncate">{weeklyTitle || "Weekly challenge"}</span>
             </Link>
-            <button onClick={() => scrollTo("demo-video")} className="inline-flex items-center gap-1 rounded-full bg-white px-4 py-2 text-[#1E1B4B] border-2 border-[#E5E7EB]">
-              <PlayCircle size={16} className="text-[#EF4444]" /> Watch demo
-            </button>
           </div>
         </div>
 
@@ -117,20 +117,22 @@ export default function HomeHero({ stats, nextLive, weeklyTitle }: {
         <HeroPuzzle onMore={() => { window.location.href = "/free-learning?tab=puzzles"; }} />
       </div>
 
-      {/* Real numbers (only the ones above zero) */}
+      {/* Real numbers (only the ones above zero), in one clean stats bar */}
       {numbers.length > 0 && (
-        <div className="relative max-w-7xl mx-auto mt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {numbers.map((n) => (
-            <div key={n.l} className="rounded-2xl bg-white/90 border-2 border-[#EDE9FE] px-4 py-3 text-center">
-              <div className="text-2xl md:text-3xl font-black text-[#1E1B4B]">{n.e} {n.t || fmt(n.v)}</div>
-              <div className="text-xs md:text-sm font-bold text-[#6B7280]">{n.l}</div>
-            </div>
-          ))}
-          <div className="col-span-full flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs md:text-sm font-bold text-[#6B7280]">
-            <span>🛡️ Parent-verified profiles</span>
-            <span>📱 Phone + 💻 computer apps</span>
-            <span>🎓 Certificates</span>
-            <span>🤖 AI doubt helper</span>
+        <div className="relative max-w-7xl mx-auto mt-14">
+          {/* flex-wrap + 1px gaps on a tinted card = clean dividers with no empty cells at any count */}
+          <div className="ck-card flex flex-wrap gap-px overflow-hidden !bg-[#F0ECFA]">
+            {numbers.map((n) => (
+              <div key={n.l} className="flex-1 basis-[45%] sm:basis-[30%] lg:basis-0 bg-white px-4 py-5 text-center">
+                <div className="text-2xl md:text-3xl font-black text-[#1E1B4B]"><span className="mr-1">{n.e}</span>{n.t || fmt(n.v)}</div>
+                <div className="mt-0.5 text-xs md:text-sm font-bold text-[#6B7280]">{n.l}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap justify-center gap-2 text-xs md:text-sm font-bold text-[#4B4F6B]">
+            {["🛡️ Parent-verified profiles", "📱 Phone + 💻 computer apps", "🎓 Certificates", "🤖 AI doubt helper"].map((t) => (
+              <span key={t} className="rounded-full bg-white/80 px-3.5 py-1.5 ring-1 ring-[#ECE8F8]">{t}</span>
+            ))}
           </div>
         </div>
       )}
@@ -175,7 +177,7 @@ function HeroPuzzle({ onMore }: { onMore: () => void }) {
         </div>
       </div>
       <div className="relative w-full max-w-md">
-      <div className="relative w-full rounded-[28px] bg-[#1E1B4B] p-5 shadow-[0_30px_80px_-20px_rgba(124,58,237,0.55)] border-4 border-white">
+      <div className="relative w-full rounded-[28px] bg-gradient-to-br from-[#1E1B4B] to-[#2E1065] p-6 shadow-[0_40px_90px_-30px_rgba(124,58,237,0.7)] ring-1 ring-white/10 outline outline-[6px] outline-white/70">
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-[#EF4444]" />
           <span className="w-3 h-3 rounded-full bg-[#FFB020]" />

@@ -33,7 +33,7 @@ export default async function CoursePage({ params }: Props) {
 
   // Same numbers the payment page and the server charge. The main price is this one subject
   // alone; a ZenAlpha subject also shows the price of all 4 together.
-  const plan = priceFor(0, ownTerms(c), singleBase(c.inZenAlpha));
+  const plan = priceFor(0, ownTerms(c), singleBase(c.inZenAlpha, c.title));
   const livePlan = isLivePlanCourse(c.title) ? priceFor(0, null, LIVE_TERMS) : null;
   const bundlePlan = c.inZenAlpha ? priceFor(0, null) : null;
   const accessText = accessLabel(plan.accessDays);
@@ -252,7 +252,7 @@ export default async function CoursePage({ params }: Props) {
             <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#374151] font-semibold">
               <li>✅ Every lesson video and the PPT notes</li>
               <li>✅ Quizzes, coding exercises and medals</li>
-              <li>✅ Live classes and Codo, the AI helper</li>
+              <li>✅ Codo, the AI helper</li>
               <li>✅ Final test and certificate</li>
               <li>✅ Offline downloads to watch without internet</li>
               <li>✅ Progress, coins and XP that stay in sync</li>

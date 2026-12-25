@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import KidsPage, { PageHeader } from "@/components/site/KidsPage";
+import KidsPage from "@/components/site/KidsPage";
 import { CONTEST_DATES, PUZZLE_CONTEST, contestState } from "@/app/lib/puzzle/config";
 import { getParticipantCount } from "@/app/lib/puzzle/participants";
 import PuzzleClient from "./PuzzleClient";
@@ -18,13 +18,9 @@ export default async function PuzzlePage() {
   const state = contestState(Date.now(), participants);
   return (
     <KidsPage>
-      <PageHeader
-        badge="🏆 Puzzle Competition · Classes 1–10"
-        title={<>1st Rank is rewarded with a <span className="text-[#7C3AED]">{PUZZLE_CONTEST.prize}!</span> 💻</>}
-        text={<>A fair skill competition: most correct answers in the least time takes the 1st rank. Ranks 2–{PUZZLE_CONTEST.rewardedRanks} are also rewarded.</>}
-        tint="from-[#FEF3C7] via-[#FFFBF5] to-[#EDE9FE]"
-      />
-      <section className="px-5 py-10 md:py-14">
+      {/* The hero card inside PuzzleClient carries the visible headline; this keeps one h1 for SEO / screen readers. */}
+      <h1 className="sr-only">Puzzle Competition for Classes 1–10: 1st Rank is rewarded with a {PUZZLE_CONTEST.prize}</h1>
+      <section className="ck-mesh px-4 pb-14 pt-8 md:px-5 md:pb-20 md:pt-12">
         <PuzzleClient state={state} prize={PUZZLE_CONTEST.prize} count={PUZZLE_CONTEST.questionCount} dates={CONTEST_DATES}
           participants={participants} minParticipants={PUZZLE_CONTEST.minParticipants} rewardedRanks={PUZZLE_CONTEST.rewardedRanks} />
       </section>

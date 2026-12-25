@@ -64,3 +64,101 @@ html.ck-light .ck-room :is(button, a):is([class*="from-violet-5"], [class*="from
 @keyframes ck-flip { from { transform: rotateY(90deg) rotate(-60deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .ck-flip { animation: ck-flip .45s cubic-bezier(.34,1.56,.64,1); }
 @media (prefers-reduced-motion: reduce) { .ck-pop, .ck-wiggle, .ck-flip { animation: none; } }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Public website design layer (.ck-site = home page + every KidsPage page).
+   NOT used by My Classroom (.ck-room) or the admin pages.
+   These rules are outside Tailwind's layers, so they win over utility classes.
+   ───────────────────────────────────────────────────────────────────────────── */
+.ck-site {
+  --ck-ink: #1E1B4B;
+  --ck-muted: #5B5F77;
+  --ck-violet: #7C3AED;
+  --ck-line: #ECE8F8;
+  --ck-shadow-sm: 0 1px 2px rgba(30, 27, 75, .05), 0 4px 14px -6px rgba(76, 29, 149, .14);
+  --ck-shadow: 0 1px 2px rgba(30, 27, 75, .05), 0 18px 40px -18px rgba(76, 29, 149, .28);
+  --ck-shadow-lg: 0 2px 4px rgba(30, 27, 75, .05), 0 30px 60px -24px rgba(76, 29, 149, .38);
+  background: #FCFBFF;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+.ck-site h1, .ck-site h2 { letter-spacing: -0.02em; }
+.ck-site ::selection { background: #DDD6FE; color: #1E1B4B; }
+.ck-site :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 3px solid #A78BFA; outline-offset: 2px; border-radius: 12px;
+}
+
+/* Cards: the old thick "3D" bottom edge becomes a soft, modern floating shadow.
+   (Chunky buttons keep their playful 5–6px edge; only card-sized edges change.) */
+.ck-site :is([class*="border-b-8"], [class*="border-b-[8px]"], [class*="border-b-[10px]"]),
+.ck-site :is(div, article, li, figure)[class*="border-b-[6px]"] {
+  border-bottom-width: 2px;
+  box-shadow: var(--ck-shadow);
+}
+/* Cards that lift on hover (hover:-translate-y-1) also get a deeper shadow. Small buttons (-0.5) are left alone. */
+.ck-site :is(a, article, figure, li, div)[class*="hover:-translate-y-1 "],
+.ck-site :is(a, article, figure, li, div)[class$="hover:-translate-y-1"] { transition: translate .25s ease, transform .25s ease, box-shadow .25s ease; }
+.ck-site :is(a, article, figure, li, div)[class*="hover:-translate-y-1 "]:hover,
+.ck-site :is(a, article, figure, li, div)[class$="hover:-translate-y-1"]:hover { box-shadow: var(--ck-shadow-lg); }
+
+/* Light navbar menus (Navbar variant="light"): the dark dropdown / mobile sheet turns white. */
+.ck-navmenu-light { background: #fff !important; border-color: #ECE8F8 !important; box-shadow: 0 24px 48px -20px rgba(76, 29, 149, .35) !important; }
+.ck-navmenu-light :is(.text-slate-300, .text-slate-400) { color: #4B4F6B; }
+.ck-navmenu-light :is(.text-white, .hover\:text-white:hover) { color: #1E1B4B; }
+.ck-navmenu-light :is(.hover\:bg-white\/5:hover) { background: #F6F3FF; }
+.ck-navmenu-light :is(.border-white\/8, .border-white\/10, .border-b) { border-color: #ECE8F8; }
+.ck-navmenu-light .bg-white\/8, .ck-navmenu-light .h-px { background: #ECE8F8; }
+.ck-navmenu-sheet > div { gap: .35rem; }
+.ck-navmenu-sheet > div > a { border-radius: 14px; padding: .8rem .9rem; font-size: 1rem; font-weight: 800; }
+.ck-navmenu-sheet > div > a:hover { background: #F6F3FF; }
+
+/* Reusable building blocks */
+.ck-card {
+  background: #fff; border: 1px solid var(--ck-line); border-radius: 24px; box-shadow: var(--ck-shadow-sm);
+  transition: translate .25s ease, transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.ck-card-hover:hover { transform: translateY(-4px); box-shadow: var(--ck-shadow-lg); border-color: #D9CFFB; }
+.ck-eyebrow {
+  display: inline-flex; align-items: center; gap: .5rem; border-radius: 999px; padding: .4rem .9rem;
+  font-size: .8rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+  background: #fff; color: #6D28D9; border: 1px solid #E4DCFB; box-shadow: var(--ck-shadow-sm);
+}
+.ck-gradient-text {
+  background: linear-gradient(100deg, #7C3AED 0%, #C026D3 55%, #F97316 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.ck-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 16px;
+  padding: .95rem 1.6rem; font-weight: 900; line-height: 1.1; transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+}
+.ck-btn:hover { transform: translateY(-2px); }
+.ck-btn:active { transform: translateY(1px); }
+.ck-btn-primary { color: #fff; background: linear-gradient(135deg, #8B5CF6, #6D28D9); box-shadow: 0 4px 0 #4C1D95, 0 12px 28px -10px rgba(109, 40, 217, .6); }
+.ck-btn-green { color: #fff; background: linear-gradient(135deg, #34D399, #16A34A); box-shadow: 0 4px 0 #15803D, 0 12px 28px -10px rgba(22, 163, 74, .55); }
+.ck-btn-sun { color: #78350F; background: linear-gradient(135deg, #FFE27A, #FBBF24); box-shadow: 0 4px 0 #D97706, 0 12px 28px -10px rgba(217, 119, 6, .5); }
+.ck-btn-ghost { color: #4C1D95; background: #fff; border: 1px solid #E4DCFB; box-shadow: var(--ck-shadow-sm); }
+.ck-btn-ghost:hover { border-color: #C4B5FD; }
+.ck-btn-glass { color: #fff; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .35); backdrop-filter: blur(6px); }
+.ck-btn-glass:hover { background: rgba(255, 255, 255, .22); }
+
+/* Backgrounds */
+.ck-dots { background-image: radial-gradient(rgba(124, 58, 237, .13) 1px, transparent 1px); background-size: 22px 22px; }
+.ck-mesh {
+  background:
+    radial-gradient(60% 70% at 10% 0%, rgba(167, 139, 250, .35), transparent 60%),
+    radial-gradient(50% 60% at 95% 10%, rgba(251, 191, 36, .28), transparent 60%),
+    radial-gradient(60% 60% at 70% 100%, rgba(56, 189, 248, .22), transparent 60%),
+    #FCFBFF;
+}
+.ck-fade-mask { -webkit-mask-image: radial-gradient(ellipse at center, #000 40%, transparent 75%); mask-image: radial-gradient(ellipse at center, #000 40%, transparent 75%); }
+
+/* Gentle "rise in" as sections scroll into view (modern browsers; no JavaScript). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .ck-reveal { animation: ck-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+}
+@keyframes ck-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes ck-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.ck-shine { background-size: 200% 100%; animation: ck-shine 6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ck-shine { animation: none; } }

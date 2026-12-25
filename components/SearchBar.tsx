@@ -10,13 +10,17 @@ interface SearchBarProps {
   placeholder?: string;
   className?: string;
   onSearch?: (value: string) => void;
+  /** "light" for the white public-website navbar; default "dark" (unchanged). */
+  tone?: "dark" | "light";
 }
 
 export default function SearchBar({
   placeholder = "Search for courses, projects, or languages...",
   className = "",
   onSearch,
+  tone = "dark",
 }: SearchBarProps) {
+  const L = tone === "light";
   const [value, setValue] = useState("");
   const [focused, setFocused] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -73,13 +77,13 @@ export default function SearchBar({
   return (
     <div ref={wrapperRef} className={`relative ${className}`}>
       <div
-        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/5 border transition-all duration-200 ${
+        className={`flex items-center gap-2 px-4 py-2.5 border transition-all duration-200 ${L ? "rounded-full bg-[#F6F4FC]" : "rounded-lg bg-white/5"} ${
           focused
             ? "border-purple-500 shadow-[0_0_0_3px_rgba(124,58,237,0.15)]"
-            : "border-white/10"
+            : L ? "border-[#ECE8F8]" : "border-white/10"
         }`}
       >
-        <Search size={16} className="text-slate-400 flex-shrink-0" />
+        <Search size={16} className={`${L ? "text-[#8B87A8]" : "text-slate-400"} flex-shrink-0`} />
         <input
           type="text"
           value={value}
@@ -95,7 +99,7 @@ export default function SearchBar({
           }}
           enterKeyHint="search"
           placeholder={placeholder}
-          className="bg-transparent outline-none text-sm text-white placeholder:text-slate-500 w-full"
+          className={`bg-transparent outline-none text-sm w-full ${L ? "text-[#1E1B4B] placeholder:text-[#8B87A8]" : "text-white placeholder:text-slate-500"}`}
         />
         {value && (
           <button onClick={handleClear} className="text-slate-400 hover:text-white transition-colors flex-shrink-0">
@@ -106,7 +110,7 @@ export default function SearchBar({
 
       {/* Suggestions Dropdown */}
       {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-[#16213e] border border-white/10 rounded-xl shadow-xl overflow-hidden z-50">
+        <div className={`absolute top-full left-0 right-0 mt-1 bg-[#16213e] border border-white/10 rounded-xl shadow-xl overflow-hidden z-50 ${L ? "ck-navmenu-light" : ""}`}>
           {suggestions.map((course) => (
             <button
               key={course.id}

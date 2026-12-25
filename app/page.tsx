@@ -63,8 +63,8 @@ function CoursesFallback() {
 
 export default function Home() {
   return (
-    <main className={`${nunito.className} bg-[#FFFBF5] text-[#1E1B4B]`}>
-      <Navbar />
+    <main className={`${nunito.className} ck-site text-[#1E1B4B]`}>
+      <Navbar variant="light" />
       <ScrollToHash />
 
       {/* Puzzle competition strip: first thing visitors see (hides itself a week after the result) */}

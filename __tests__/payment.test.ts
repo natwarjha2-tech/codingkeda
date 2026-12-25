@@ -241,6 +241,20 @@ describe("POST /api/payment/create-order", () => {
     expect(data.accessDays).toBe(90);
   });
 
+  it("Robotics bought alone costs ₹249 (list ₹1,999) even when not marked ZenAlpha, whatever is stored", async () => {
+    mCourseFind.mockResolvedValue({
+      id: "rb", title: "Robotics", inZenAlpha: false, salePrice: 499, listPrice: 999, accessDays: 365,
+    } as never);
+    mEnrollFind.mockResolvedValue(null as never);
+    mockOrdersCreate.mockResolvedValue({ id: "order_rb" });
+    mPayCreate.mockResolvedValue({ id: "pay-rb" } as never);
+    const data = await (await createOrder(authedReq({ courseId: "rb" }))).json();
+    expect(data.plan).toBe("course");
+    expect(data.amount).toBe(249);
+    expect(data.accessDays).toBe(90);
+    expect(mockOrdersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 24900 }));
+  });
+
   it("the live plan for DSA costs ₹999 for 1 year", async () => {
     mCourseFind.mockResolvedValue({ id: "dsa", title: "DSA", inZenAlpha: false } as never);
     mEnrollFind.mockResolvedValue(null as never);

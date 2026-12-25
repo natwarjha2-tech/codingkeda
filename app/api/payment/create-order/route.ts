@@ -34,7 +34,7 @@ function getRazorpay(): Razorpay {
  *    "Include in ZenAlpha") together: ₹699.
  *  - plan "course": one subject. A ZenAlpha subject is sold alone (₹249) only with
  *    `single: true`; without it the request is sold as the ZenAlpha bundle.
- *    Other subjects: ₹499, or the course's own sale terms.
+ *    AI / Cyber Safety / Robotics / GreenTech alone: ₹249. Other subjects: ₹499, or the course's own sale terms.
  * Buying again while access is on extends it (renewal); lifetime access can't be bought again.
  */
 export async function POST(req: NextRequest) {
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
         coveredIds = [course.id];
         // C and DSA recorded lessons always cost the fixed subject price (₹499).
         terms = ownTerms(course);
-        base = singleBase(course.inZenAlpha);
+        base = singleBase(course.inZenAlpha, course.title);
       }
     }
     if (plan === "zenalpha") {

@@ -185,7 +185,7 @@ export async function GET(
         // Any other subject sells alone at the subject price, or at the course's own sale terms.
         purchase: {
           plan: course.inZenAlpha ? "zenalpha" : "course",
-          ...(course.inZenAlpha ? priceFor(0, null) : priceFor(0, ownTerms(course), singleBase(false))),
+          ...(course.inZenAlpha ? priceFor(0, null) : priceFor(0, ownTerms(course), singleBase(false, course.title))),
           ...(course.inZenAlpha ? { single: priceFor(0, ownTerms(course), singleBase(true)) } : {}),
           // C and DSA: the live plan (live classes + recorded lessons) is a separate choice.
           ...(isLivePlanCourse(course.title) ? { live: priceFor(0, null, LIVE_TERMS) } : {}),

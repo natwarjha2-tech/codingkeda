@@ -371,7 +371,7 @@ function DemoVideoUpload({ token }: { token: string }) {
 
     const allowed = ["video/mp4", "video/quicktime", "video/x-msvideo"];
     if (!allowed.includes(file.type)) { setError("Only MP4, MOV, AVI allowed."); return; }
-    if (file.size > 500 * 1024 * 1024) { setError("Max file size 500MB."); return; }
+    if (file.size > 1024 * 1024 * 1024) { setError("Max file size 1GB."); return; }
 
     setError("");
     setSuccess(false);

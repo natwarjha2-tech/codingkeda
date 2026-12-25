@@ -6,8 +6,9 @@
  *   Three standard prices, all for 3 months:
  *   - ZenAlpha bundle (AI, Cyber Safety, Robotics, GreenTech together):
  *     ₹2,000 list, 65% off = ₹699.
- *   - One ZenAlpha subject on its own: ₹500 list, 50% off = ₹249.
- *   - Any other subject (C, DSA, Java, Python ...), recorded lessons: ₹1,000 list, 50% off = ₹499.
+ *   - One ZenAlpha subject on its own (AI, Cyber Safety, Robotics, GreenTech): ₹1,999 list = ₹249.
+ *   - Any other subject (C, DSA), recorded lessons: ₹1,999 list = ₹499.
+ *   A single subject never includes live classes (those are only in the live C / DSA plan).
  *   - Live C or live DSA (live classes + recorded lessons): ₹2,000 list, 50% off = ₹999, for 1 year.
  *   A coupon then takes up to 30% off the price.
  *
@@ -30,6 +31,20 @@ export const LIVE_COURSE_TITLES = [
 ];
 export function isLivePlanCourse(title?: string | null): boolean {
   return LIVE_COURSE_TITLES.includes(String(title ?? "").trim().toLowerCase());
+}
+
+/**
+ * The ZenAlpha subjects, matched on the course title (case does not matter). Sold on their own
+ * they cost the ZenAlpha single price (₹249) even when the course is not marked "Include in ZenAlpha".
+ */
+export const ZEN_SUBJECT_TITLES = [
+  "ai", "artificial intelligence",
+  "cyber safety", "cybersafety", "cyber security",
+  "robotics",
+  "greentech", "green tech", "green technology",
+];
+export function isZenSubjectCourse(title?: string | null): boolean {
+  return ZEN_SUBJECT_TITLES.includes(String(title ?? "").trim().toLowerCase());
 }
 
 export const PLAN_LIST_PRICE = 2000; // ₹, shown struck out
@@ -66,28 +81,33 @@ export const BUNDLE_TERMS: PlanTerms = {
   offPercent: PLAN_OFF_PERCENT,
   accessDays: ACCESS_DAYS,
 };
-/** One ZenAlpha subject bought on its own. */
-export const ZEN_SINGLE_TERMS: PlanTerms = { listPrice: 500, price: 249, offPercent: 50, accessDays: ACCESS_DAYS };
-/** Any other single subject (C, DSA, Java, Python ...), recorded lessons only. */
-export const SUBJECT_TERMS: PlanTerms = { listPrice: 1000, price: 499, offPercent: 50, accessDays: ACCESS_DAYS };
+/** Struck-out price shown for every single subject. */
+export const SUBJECT_LIST_PRICE = 1999;
+const offFrom = (list: number, price: number) => Math.round(((list - price) / list) * 100);
+/** One ZenAlpha subject bought on its own (AI, Cyber Safety, Robotics, GreenTech): ₹249, 88% off. */
+export const ZEN_SINGLE_TERMS: PlanTerms = { listPrice: SUBJECT_LIST_PRICE, price: 249, offPercent: offFrom(SUBJECT_LIST_PRICE, 249), accessDays: ACCESS_DAYS };
+/** Any other single subject (C, DSA), recorded lessons only: ₹499, 75% off. */
+export const SUBJECT_TERMS: PlanTerms = { listPrice: SUBJECT_LIST_PRICE, price: 499, offPercent: offFrom(SUBJECT_LIST_PRICE, 499), accessDays: ACCESS_DAYS };
 /** Live C or live DSA: live classes with a teacher plus the recorded lessons, for 1 year. */
 export const LIVE_TERMS: PlanTerms = { listPrice: 2000, price: 999, offPercent: 50, accessDays: 365 };
 
 /**
  * Sale terms stored on the course row, or null when they must be ignored. C and DSA always use
- * the fixed recorded (₹499) and live (₹999) prices above, whatever is stored on the course.
+ * the fixed recorded (₹499) and live (₹999) prices above, and the ZenAlpha subjects always cost
+ * ₹249, whatever is stored on the course.
  */
 export function ownTerms<T extends CourseTerms & { title?: string | null }>(course: T | null | undefined): CourseTerms | null {
-  if (!course || isLivePlanCourse(course.title)) return null;
+  if (!course || isLivePlanCourse(course.title) || isZenSubjectCourse(course.title)) return null;
   return course;
 }
 
 /**
- * The standard prices that apply to a course sold on its own: a ZenAlpha subject
- * uses the ZenAlpha single price, every other subject uses the subject price.
+ * The standard prices that apply to a course sold on its own: a ZenAlpha subject (marked
+ * "Include in ZenAlpha", or titled AI / Cyber Safety / Robotics / GreenTech) uses the ZenAlpha
+ * single price, every other subject uses the subject price.
  */
-export function singleBase(inZenAlpha: boolean): PlanTerms {
-  return inZenAlpha ? ZEN_SINGLE_TERMS : SUBJECT_TERMS;
+export function singleBase(inZenAlpha: boolean, title?: string | null): PlanTerms {
+  return inZenAlpha || isZenSubjectCourse(title) ? ZEN_SINGLE_TERMS : SUBJECT_TERMS;
 }
 
 const isWhole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n);

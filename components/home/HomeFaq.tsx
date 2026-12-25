@@ -1,4 +1,5 @@
 import { PLAN_PRICE, ACCESS_DAYS, rupees } from "@/app/lib/pricing";
+import SectionHeading from "@/components/site/SectionHeading";
 
 const months = Math.round(ACCESS_DAYS / 30);
 
@@ -14,17 +15,17 @@ const FAQS = [
 /** Common questions, using native <details> so it works without JavaScript. */
 export default function HomeFaq() {
   return (
-    <section id="faq" className="px-5 py-16 md:py-20 bg-white">
+    <section id="faq" className="ck-reveal px-5 py-16 md:py-24 bg-white">
       <div className="max-w-3xl mx-auto">
-        <h2 className="text-center text-3xl md:text-5xl font-black text-[#1E1B4B]">Questions? 🙋</h2>
-        <div className="mt-10 space-y-4">
+        <SectionHeading eyebrow="🙋 FAQ" title={<>Questions? <span className="ck-gradient-text">We&apos;ve got answers</span></>} />
+        <div className="mt-12 space-y-3">
           {FAQS.map((f) => (
-            <details key={f.q} className="group rounded-[20px] border-2 border-[#EDE9FE] bg-[#FAFAFF] px-6 py-4 open:bg-[#F5F3FF]">
+            <details key={f.q} className="group rounded-[20px] bg-[#FCFBFF] px-6 py-5 ring-1 ring-[#ECE8F8] transition open:bg-white open:shadow-[0_18px_40px_-24px_rgba(76,29,149,0.4)] open:ring-[#DDD6FE]">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-black text-[#1E1B4B]">
                 {f.q}
-                <span className="w-8 h-8 shrink-0 rounded-full bg-[#7C3AED] text-white flex items-center justify-center transition-transform group-open:rotate-45">+</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F1ECFE] text-xl text-[#6D28D9] transition-transform duration-300 group-open:rotate-45 group-open:bg-[#7C3AED] group-open:text-white">+</span>
               </summary>
-              <p className="mt-3 text-[#4B5563] leading-relaxed">{f.a}</p>
+              <p className="mt-3 pr-12 leading-relaxed text-[#4B5563]">{f.a}</p>
             </details>
           ))}
         </div>
